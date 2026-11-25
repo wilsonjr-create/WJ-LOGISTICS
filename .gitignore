@@ -1,0 +1,30 @@
+# Java and Maven
+target/
+*.class
+*.log
+*.bak
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+
+# Frontend
+node_modules/
+.next/
+dist/
+out/
+coverage/
+
+# Operating system
+.DS_Store
+Thumbs.db
