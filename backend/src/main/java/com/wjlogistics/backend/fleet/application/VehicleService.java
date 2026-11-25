@@ -4,12 +4,15 @@ import com.wjlogistics.backend.fleet.application.dto.*;
 import com.wjlogistics.backend.fleet.application.exception.*;
 import com.wjlogistics.backend.fleet.domain.*;
 
+import org.springframework.transaction.annotation.Transactional;
+
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Consumer;
 
+@Transactional
 public class VehicleService {
 
     private final VehicleRepository repository;
@@ -41,10 +44,12 @@ public class VehicleService {
         return VehicleResponse.from(repository.save(vehicle));
     }
 
+    @Transactional(readOnly = true)
     public VehicleResponse findById(UUID id) {
         return VehicleResponse.from(requireVehicle(id));
     }
 
+    @Transactional(readOnly = true)
     public List<VehicleResponse> findAll() {
         return repository.findAll()
                 .stream()
@@ -52,6 +57,7 @@ public class VehicleService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
     public List<VehicleResponse> findByStatus(VehicleStatus status) {
         return repository.findByStatus(status)
                 .stream()
@@ -59,6 +65,7 @@ public class VehicleService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
     public List<VehicleResponse> findByType(VehicleType type) {
         return repository.findByType(type)
                 .stream()
@@ -66,6 +73,7 @@ public class VehicleService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
     public long count() {
         return repository.count();
     }
@@ -119,10 +127,13 @@ public class VehicleService {
     private VehicleResponse execute(
             UUID id, Consumer<Vehicle> operation
     ) {
-        Vehicle vehicle = requireVehicle(id);
+        Vehicle vehicle = repository.findByIdForUpdate(id)
+                .orElseThrow(() -> new VehicleNotFoundException(id));
 
         operation.accept(vehicle);
 
         return VehicleResponse.from(repository.save(vehicle));
     }
 }
+
+

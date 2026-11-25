@@ -154,7 +154,7 @@ class VehicleServiceTest {
     void shouldUpdateMileage() {
         Vehicle vehicle = createVehicle();
 
-        when(repository.findById(vehicle.getId()))
+        when(repository.findByIdForUpdate(vehicle.getId()))
                 .thenReturn(Optional.of(vehicle));
 
         when(repository.save(vehicle)).thenReturn(vehicle);
@@ -173,7 +173,7 @@ class VehicleServiceTest {
     void shouldStartTrip() {
         Vehicle vehicle = createVehicle();
 
-        when(repository.findById(vehicle.getId()))
+        when(repository.findByIdForUpdate(vehicle.getId()))
                 .thenReturn(Optional.of(vehicle));
 
         when(repository.save(vehicle)).thenReturn(vehicle);
@@ -191,7 +191,7 @@ class VehicleServiceTest {
 
         vehicle.startMaintenance();
 
-        when(repository.findById(vehicle.getId()))
+        when(repository.findByIdForUpdate(vehicle.getId()))
                 .thenReturn(Optional.of(vehicle));
 
         assertThrows(
@@ -202,3 +202,4 @@ class VehicleServiceTest {
         verify(repository, never()).save(any(Vehicle.class));
     }
 }
+

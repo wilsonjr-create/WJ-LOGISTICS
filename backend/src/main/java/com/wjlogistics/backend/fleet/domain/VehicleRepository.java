@@ -10,6 +10,8 @@ public interface VehicleRepository {
 
     Optional<Vehicle> findById(UUID id);
 
+    Optional<Vehicle> findByIdForUpdate(UUID id);
+
     Optional<Vehicle> findByLicensePlate(String licensePlate);
 
     List<Vehicle> findAll();

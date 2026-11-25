@@ -49,7 +49,7 @@ class VehicleServiceOperationsTest {
             default -> {}
         }
 
-        when(repository.findById(vehicle.getId()))
+        when(repository.findByIdForUpdate(vehicle.getId()))
                 .thenReturn(Optional.of(vehicle));
 
         when(repository.save(vehicle))
@@ -95,7 +95,8 @@ class VehicleServiceOperationsTest {
         assertEquals(expectedStatus, response.status());
         assertEquals(vehicle.getId(), response.id());
 
-        verify(repository).findById(vehicle.getId());
+        verify(repository).findByIdForUpdate(vehicle.getId());
         verify(repository).save(vehicle);
     }
 }
+
