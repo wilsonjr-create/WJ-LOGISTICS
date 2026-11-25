@@ -31,7 +31,35 @@ public class Vehicle {
             BigDecimal loadCapacityKg,
             long mileage
     ) {
-        this.id = UUID.randomUUID();
+        this(
+                UUID.randomUUID(),
+                licensePlate,
+                manufacturer,
+                model,
+                manufacturingYear,
+                type,
+                loadCapacityKg,
+                mileage,
+                VehicleStatus.AVAILABLE,
+                Instant.now(),
+                null
+        );
+    }
+
+    private Vehicle(
+            UUID id,
+            String licensePlate,
+            String manufacturer,
+            String model,
+            int manufacturingYear,
+            VehicleType type,
+            BigDecimal loadCapacityKg,
+            long mileage,
+            VehicleStatus status,
+            Instant createdAt,
+            Instant updatedAt
+    ) {
+        this.id = Objects.requireNonNull(id, "Vehicle ID is required");
 
         this.licensePlate = requireText(
                 licensePlate, "License plate"
@@ -68,9 +96,48 @@ public class Vehicle {
 
         this.loadCapacityKg = loadCapacityKg;
         this.mileage = mileage;
-        this.status = VehicleStatus.AVAILABLE;
-        this.createdAt = Instant.now();
-        this.updatedAt = this.createdAt;
+        this.status = Objects.requireNonNull(status);
+
+        this.createdAt = Objects.requireNonNull(createdAt);
+        this.updatedAt = updatedAt == null
+                ? this.createdAt
+                : updatedAt;
+
+        if (this.updatedAt.isBefore(this.createdAt)) {
+            throw new IllegalArgumentException(
+                    "Updated timestamp cannot precede creation timestamp"
+            );
+        }
+    }
+
+    public static Vehicle restore(
+            UUID id,
+            String licensePlate,
+            String manufacturer,
+            String model,
+            int manufacturingYear,
+            VehicleType type,
+            BigDecimal loadCapacityKg,
+            long mileage,
+            VehicleStatus status,
+            Instant createdAt,
+            Instant updatedAt
+    ) {
+        Objects.requireNonNull(updatedAt, "Updated timestamp is required");
+
+        return new Vehicle(
+                id,
+                licensePlate,
+                manufacturer,
+                model,
+                manufacturingYear,
+                type,
+                loadCapacityKg,
+                mileage,
+                status,
+                createdAt,
+                updatedAt
+        );
     }
 
     private static String requireText(
