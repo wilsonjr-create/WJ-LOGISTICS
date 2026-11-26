@@ -1,5 +1,8 @@
 package com.wjlogistics.backend.fleet.domain;
 
+import com.wjlogistics.backend.fleet.domain.exception.InvalidVehicleDataException;
+import com.wjlogistics.backend.fleet.domain.exception.InvalidVehicleStateException;
+
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.Year;
@@ -73,7 +76,7 @@ public class Vehicle {
 
         if (manufacturingYear < 1900
                 || manufacturingYear > Year.now().getValue() + 1) {
-            throw new IllegalArgumentException(
+            throw new InvalidVehicleDataException(
                     "Invalid manufacturing year"
             );
         }
@@ -83,13 +86,13 @@ public class Vehicle {
 
         if (loadCapacityKg == null
                 || loadCapacityKg.signum() < 0) {
-            throw new IllegalArgumentException(
+            throw new InvalidVehicleDataException(
                     "Invalid load capacity"
             );
         }
 
         if (mileage < 0) {
-            throw new IllegalArgumentException(
+            throw new InvalidVehicleDataException(
                     "Mileage cannot be negative"
             );
         }
@@ -104,7 +107,7 @@ public class Vehicle {
                 : updatedAt;
 
         if (this.updatedAt.isBefore(this.createdAt)) {
-            throw new IllegalArgumentException(
+            throw new InvalidVehicleDataException(
                     "Updated timestamp cannot precede creation timestamp"
             );
         }
@@ -144,7 +147,7 @@ public class Vehicle {
             String value, String field
     ) {
         if (value == null || value.isBlank()) {
-            throw new IllegalArgumentException(
+            throw new InvalidVehicleDataException(
                     field + " is required"
             );
         }
@@ -154,7 +157,7 @@ public class Vehicle {
 
     public void updateMileage(long newMileage) {
         if (newMileage < this.mileage) {
-            throw new IllegalArgumentException(
+            throw new InvalidVehicleDataException(
                     "Mileage cannot decrease"
             );
         }
@@ -205,7 +208,7 @@ public class Vehicle {
 
     private void requireStatus(VehicleStatus expected) {
         if (this.status != expected) {
-            throw new IllegalStateException(
+            throw new InvalidVehicleStateException(
                     "Operation not allowed for vehicle status: "
                             + this.status
             );
@@ -261,3 +264,4 @@ public class Vehicle {
         return updatedAt;
     }
 }
+
