@@ -1,5 +1,7 @@
 package com.wjlogistics.backend.identity.infrastructure;
 
+import com.wjlogistics.backend.shared.security.jwt.RsaIntegrationTestSupport;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -20,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.*;
 @SpringBootTest
 @Testcontainers
 @Transactional
-class UserDatabaseIntegrationTest {
+class UserDatabaseIntegrationTest extends RsaIntegrationTestSupport {
 
     @Container
     @ServiceConnection

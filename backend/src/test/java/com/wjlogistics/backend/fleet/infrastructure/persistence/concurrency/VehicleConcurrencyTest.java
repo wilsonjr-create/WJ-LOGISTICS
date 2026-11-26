@@ -1,5 +1,7 @@
 package com.wjlogistics.backend.fleet.infrastructure.persistence.concurrency;
 
+import com.wjlogistics.backend.shared.security.jwt.RsaIntegrationTestSupport;
+
 import com.wjlogistics.backend.fleet.application.VehicleService;
 import com.wjlogistics.backend.fleet.application.dto.CreateVehicleRequest;
 import com.wjlogistics.backend.fleet.application.dto.VehicleResponse;
@@ -31,7 +33,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
 @Testcontainers
-class VehicleConcurrencyTest {
+class VehicleConcurrencyTest extends RsaIntegrationTestSupport {
 
     @Container
     @ServiceConnection

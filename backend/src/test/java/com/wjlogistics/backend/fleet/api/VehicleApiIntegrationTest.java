@@ -1,5 +1,7 @@
 package com.wjlogistics.backend.fleet.api;
 
+import com.wjlogistics.backend.shared.security.jwt.RsaIntegrationTestSupport;
+
 import com.wjlogistics.backend.fleet.application.VehicleService;
 import com.wjlogistics.backend.fleet.application.dto.CreateVehicleRequest;
 import com.wjlogistics.backend.fleet.application.dto.VehicleResponse;
@@ -31,7 +33,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @Testcontainers
 @Transactional
-class VehicleApiIntegrationTest {
+class VehicleApiIntegrationTest extends RsaIntegrationTestSupport {
 
     @Container
     @ServiceConnection

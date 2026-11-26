@@ -1,5 +1,7 @@
 package com.wjlogistics.backend.fleet.infrastructure.persistence.adapter;
 
+import com.wjlogistics.backend.shared.security.jwt.RsaIntegrationTestSupport;
+
 import com.wjlogistics.backend.fleet.domain.Vehicle;
 import com.wjlogistics.backend.fleet.domain.VehicleRepository;
 import com.wjlogistics.backend.fleet.domain.VehicleStatus;
@@ -28,7 +30,7 @@ import static org.junit.jupiter.api.Assertions.*;
 @SpringBootTest
 @Testcontainers
 @Transactional
-class VehiclePersistenceAdapterTest {
+class VehiclePersistenceAdapterTest extends RsaIntegrationTestSupport {
 
     @Container
     @ServiceConnection

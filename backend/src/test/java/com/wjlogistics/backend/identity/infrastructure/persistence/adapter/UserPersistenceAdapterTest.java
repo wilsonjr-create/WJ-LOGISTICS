@@ -1,5 +1,7 @@
 package com.wjlogistics.backend.identity.infrastructure.persistence.adapter;
 
+import com.wjlogistics.backend.shared.security.jwt.RsaIntegrationTestSupport;
+
 import com.wjlogistics.backend.identity.application.exception.DuplicateEmailException;
 import com.wjlogistics.backend.identity.domain.User;
 import com.wjlogistics.backend.identity.domain.UserRepository;
@@ -26,7 +28,7 @@ import static org.junit.jupiter.api.Assertions.*;
 @SpringBootTest
 @Testcontainers
 @Transactional
-class UserPersistenceAdapterTest {
+class UserPersistenceAdapterTest extends RsaIntegrationTestSupport {
 
     @Container
     @ServiceConnection

@@ -1,5 +1,7 @@
 package com.wjlogistics.backend.fleet.infrastructure.persistence.entity;
 
+import com.wjlogistics.backend.shared.security.jwt.RsaIntegrationTestSupport;
+
 import com.wjlogistics.backend.fleet.domain.Vehicle;
 import com.wjlogistics.backend.fleet.domain.VehicleStatus;
 import com.wjlogistics.backend.fleet.domain.VehicleType;
@@ -26,7 +28,7 @@ import static org.junit.jupiter.api.Assertions.*;
 @SpringBootTest
 @Testcontainers
 @Transactional
-class VehicleJpaEntityTest {
+class VehicleJpaEntityTest extends RsaIntegrationTestSupport {
 
     @Container
     @ServiceConnection
