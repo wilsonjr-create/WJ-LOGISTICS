@@ -1,5 +1,11 @@
 package com.wjlogistics.backend.shared.exception;
 
+import com.wjlogistics.backend.identity.application.exception.InvalidCredentialsException;
+import org.springframework.http.CacheControl;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+
 import com.wjlogistics.backend.fleet.application.exception.VehicleNotFoundException;
 import com.wjlogistics.backend.fleet.application.exception.DuplicateLicensePlateException;
 import org.springframework.http.HttpStatus;
@@ -139,5 +145,23 @@ public class GlobalExceptionHandler {
                 "INVALID_VEHICLE_DATA"
         );
     }
-}
 
+    @ExceptionHandler(InvalidCredentialsException.class)
+    public ResponseEntity<ProblemDetail> handleInvalidCredentials(
+            InvalidCredentialsException exception
+    ) {
+
+        ProblemDetail problem = createProblem(
+                HttpStatus.UNAUTHORIZED,
+                "Unauthorized",
+                "Invalid email or password",
+                "INVALID_CREDENTIALS"
+        );
+
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .cacheControl(CacheControl.noStore())
+                .header(HttpHeaders.PRAGMA, "no-cache")
+                .body(problem);
+    }
+}
