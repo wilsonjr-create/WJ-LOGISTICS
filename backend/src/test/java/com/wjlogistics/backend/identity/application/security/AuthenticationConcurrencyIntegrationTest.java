@@ -34,6 +34,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import org.jspecify.annotations.NonNull;
+
 import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -138,7 +140,7 @@ class AuthenticationConcurrencyIntegrationTest
 
     private void updateAccount(
             UUID userId,
-            Consumer<User> operation
+            Consumer<@NonNull User> operation
     ) {
 
         var transaction =
@@ -270,7 +272,7 @@ class AuthenticationConcurrencyIntegrationTest
 
         updateAccount(
                 user.getId(),
-                User::suspend
+                account -> account.suspend()
         );
 
         assertRejected(future);
@@ -296,7 +298,7 @@ class AuthenticationConcurrencyIntegrationTest
 
         updateAccount(
                 user.getId(),
-                User::deactivate
+                account -> account.deactivate()
         );
 
         assertRejected(future);

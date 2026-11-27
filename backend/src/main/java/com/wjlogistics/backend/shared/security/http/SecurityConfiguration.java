@@ -8,7 +8,6 @@ import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 
 import org.springframework.security.oauth2.jwt.JwtDecoder;
@@ -25,15 +24,15 @@ public class SecurityConfiguration {
     ) throws Exception {
 
         http
-                .csrf(AbstractHttpConfigurer::disable)
+                .csrf(configurer -> configurer.disable())
 
-                .formLogin(AbstractHttpConfigurer::disable)
+                .formLogin(configurer -> configurer.disable())
 
-                .httpBasic(AbstractHttpConfigurer::disable)
+                .httpBasic(configurer -> configurer.disable())
 
-                .logout(AbstractHttpConfigurer::disable)
+                .logout(configurer -> configurer.disable())
 
-                .requestCache(AbstractHttpConfigurer::disable)
+                .requestCache(configurer -> configurer.disable())
 
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(
