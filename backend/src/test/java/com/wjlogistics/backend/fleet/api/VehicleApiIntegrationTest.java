@@ -37,11 +37,14 @@ class VehicleApiIntegrationTest extends RsaIntegrationTestSupport {
 
     @Container
     @ServiceConnection
-    static PostgreSQLContainer postgres =
-            new PostgreSQLContainer("postgres:17-alpine")
-                    .withDatabaseName("wjlogistics_api_test")
-                    .withUsername("test_user")
-                    .withPassword("test_password");
+    static final PostgreSQLContainer postgres =
+            new PostgreSQLContainer("postgres:17-alpine");
+
+    static {
+        postgres.withDatabaseName("wjlogistics_api_test");
+        postgres.withUsername("test_user");
+        postgres.withPassword("test_password");
+    }
 
     @Autowired
     private MockMvc mockMvc;
@@ -260,7 +263,7 @@ class VehicleApiIntegrationTest extends RsaIntegrationTestSupport {
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void shouldRejectRealDuplicateRegistration() throws Exception {
 
-        VehicleResponse vehicle = createVehicle("INT4D56");
+        createVehicle("INT4D56");
 
         try {
             mockMvc.perform(post("/api/v1/vehicles")
@@ -338,4 +341,3 @@ class VehicleApiIntegrationTest extends RsaIntegrationTestSupport {
         }
     }
 }
-

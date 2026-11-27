@@ -33,10 +33,13 @@ class VehicleJpaEntityTest extends RsaIntegrationTestSupport {
     @Container
     @ServiceConnection
     static final PostgreSQLContainer postgres =
-            new PostgreSQLContainer("postgres:17-alpine")
-                    .withDatabaseName("wjlogistics_jpa_test")
-                    .withUsername("test_user")
-                    .withPassword("test_password");
+            new PostgreSQLContainer("postgres:17-alpine");
+
+    static {
+        postgres.withDatabaseName("wjlogistics_jpa_test");
+        postgres.withUsername("test_user");
+        postgres.withPassword("test_password");
+    }
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -162,4 +165,3 @@ class VehicleJpaEntityTest extends RsaIntegrationTestSupport {
         assertEquals(1L, count.longValue());
     }
 }
-

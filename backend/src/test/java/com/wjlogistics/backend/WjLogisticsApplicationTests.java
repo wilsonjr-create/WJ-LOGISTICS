@@ -20,10 +20,13 @@ class WjLogisticsApplicationTests extends RsaIntegrationTestSupport {
     @Container
     @ServiceConnection
     static final PostgreSQLContainer postgres =
-            new PostgreSQLContainer("postgres:17-alpine")
-                    .withDatabaseName("wjlogistics_test")
-                    .withUsername("test_user")
-                    .withPassword("test_password");
+            new PostgreSQLContainer("postgres:17-alpine");
+
+    static {
+        postgres.withDatabaseName("wjlogistics_test");
+        postgres.withUsername("test_user");
+        postgres.withPassword("test_password");
+    }
 
     @Autowired
     private JdbcTemplate jdbcTemplate;

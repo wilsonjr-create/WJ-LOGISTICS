@@ -38,10 +38,13 @@ class VehicleConcurrencyTest extends RsaIntegrationTestSupport {
     @Container
     @ServiceConnection
     static final PostgreSQLContainer postgres =
-            new PostgreSQLContainer("postgres:17-alpine")
-                    .withDatabaseName("wjlogistics_concurrency_test")
-                    .withUsername("test_user")
-                    .withPassword("test_password");
+            new PostgreSQLContainer("postgres:17-alpine");
+
+    static {
+        postgres.withDatabaseName("wjlogistics_concurrency_test");
+        postgres.withUsername("test_user");
+        postgres.withPassword("test_password");
+    }
 
     @Autowired
     private VehicleService service;
@@ -438,6 +441,3 @@ class VehicleConcurrencyTest extends RsaIntegrationTestSupport {
     }
 
 }
-
-
-

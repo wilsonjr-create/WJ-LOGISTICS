@@ -9,7 +9,6 @@ import com.wjlogistics.backend.fleet.domain.VehicleType;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.InvalidDataAccessApiUsageException;
-import org.springframework.dao.InvalidDataAccessApiUsageException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
@@ -35,10 +34,13 @@ class VehiclePersistenceAdapterTest extends RsaIntegrationTestSupport {
     @Container
     @ServiceConnection
     static final PostgreSQLContainer postgres =
-            new PostgreSQLContainer("postgres:17-alpine")
-                    .withDatabaseName("wjlogistics_adapter_test")
-                    .withUsername("test_user")
-                    .withPassword("test_password");
+            new PostgreSQLContainer("postgres:17-alpine");
+
+    static {
+        postgres.withDatabaseName("wjlogistics_adapter_test");
+        postgres.withUsername("test_user");
+        postgres.withPassword("test_password");
+    }
 
     @Autowired
     private VehicleRepository repository;
@@ -269,4 +271,3 @@ class VehiclePersistenceAdapterTest extends RsaIntegrationTestSupport {
     }
 
 }
-

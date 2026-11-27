@@ -4,6 +4,7 @@ import com.wjlogistics.backend.fleet.application.dto.*;
 import com.wjlogistics.backend.fleet.application.exception.*;
 import com.wjlogistics.backend.fleet.domain.*;
 
+import org.jspecify.annotations.NonNull;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
@@ -88,35 +89,35 @@ public class VehicleService {
     }
 
     public VehicleResponse startTrip(UUID id) {
-        return execute(id, Vehicle::startTrip);
+        return execute(id, (@NonNull Vehicle vehicle) -> vehicle.startTrip());
     }
 
     public VehicleResponse finishTrip(UUID id) {
-        return execute(id, Vehicle::finishTrip);
+        return execute(id, (@NonNull Vehicle vehicle) -> vehicle.finishTrip());
     }
 
     public VehicleResponse startMaintenance(UUID id) {
-        return execute(id, Vehicle::startMaintenance);
+        return execute(id, (@NonNull Vehicle vehicle) -> vehicle.startMaintenance());
     }
 
     public VehicleResponse finishMaintenance(UUID id) {
-        return execute(id, Vehicle::finishMaintenance);
+        return execute(id, (@NonNull Vehicle vehicle) -> vehicle.finishMaintenance());
     }
 
     public VehicleResponse markOutOfService(UUID id) {
-        return execute(id, Vehicle::markOutOfService);
+        return execute(id, (@NonNull Vehicle vehicle) -> vehicle.markOutOfService());
     }
 
     public VehicleResponse restoreService(UUID id) {
-        return execute(id, Vehicle::restoreService);
+        return execute(id, (@NonNull Vehicle vehicle) -> vehicle.restoreService());
     }
 
     public VehicleResponse deactivate(UUID id) {
-        return execute(id, Vehicle::deactivate);
+        return execute(id, (@NonNull Vehicle vehicle) -> vehicle.deactivate());
     }
 
     public VehicleResponse reactivate(UUID id) {
-        return execute(id, Vehicle::reactivate);
+        return execute(id, (@NonNull Vehicle vehicle) -> vehicle.reactivate());
     }
 
     private Vehicle requireVehicle(UUID id) {
@@ -125,7 +126,7 @@ public class VehicleService {
     }
 
     private VehicleResponse execute(
-            UUID id, Consumer<Vehicle> operation
+            UUID id, Consumer<@NonNull Vehicle> operation
     ) {
         Vehicle vehicle = repository.findByIdForUpdate(id)
                 .orElseThrow(() -> new VehicleNotFoundException(id));
@@ -135,5 +136,3 @@ public class VehicleService {
         return VehicleResponse.from(repository.save(vehicle));
     }
 }
-
-
