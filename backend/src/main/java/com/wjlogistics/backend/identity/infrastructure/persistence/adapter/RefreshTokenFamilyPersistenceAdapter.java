@@ -60,6 +60,13 @@ public class RefreshTokenFamilyPersistenceAdapter
                 "family must not be null"
         );
 
+        // A revoked family must retain its original revocation state.
+        var current = findByIdForUpdate(family.getId());
+
+        if (current.isPresent() && current.get().isRevoked()) {
+            return current.get();
+        }
+
         RefreshTokenFamilyJpaEntity entity =
                 RefreshTokenFamilyMapper.toEntity(family);
 

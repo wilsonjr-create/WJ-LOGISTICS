@@ -1,5 +1,23 @@
 package com.wjlogistics.backend.fleet.api;
 
+import com.wjlogistics.backend.identity.domain.User;
+import com.wjlogistics.backend.identity.domain.UserRole;
+import com.wjlogistics.backend.shared.security.jwt.JwtTokenService;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpHeaders;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+
 import com.wjlogistics.backend.shared.security.jwt.RsaIntegrationTestSupport;
 
 import com.wjlogistics.backend.fleet.application.VehicleService;
@@ -31,6 +49,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@Import(VehicleApiIntegrationTest.FleetTestSecurityConfiguration.class)
 @Testcontainers
 @Transactional
 class VehicleApiIntegrationTest extends RsaIntegrationTestSupport {
@@ -85,7 +104,7 @@ class VehicleApiIntegrationTest extends RsaIntegrationTestSupport {
     @Test
     void shouldRegisterAndPersistVehicle() throws Exception {
 
-        mockMvc.perform(post("/api/v1/vehicles")
+        performAuthenticated(post("/api/v1/vehicles")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(registrationJson("API1A23")))
                 .andExpect(status().isCreated())
@@ -108,7 +127,7 @@ class VehicleApiIntegrationTest extends RsaIntegrationTestSupport {
 
         VehicleResponse vehicle = createVehicle("API2B34");
 
-        mockMvc.perform(get(
+        performAuthenticated(get(
                         "/api/v1/vehicles/{id}",
                         vehicle.id()))
                 .andExpect(status().isOk())
@@ -124,7 +143,7 @@ class VehicleApiIntegrationTest extends RsaIntegrationTestSupport {
         createVehicle("API3C45");
         createVehicle("API4D56");
 
-        mockMvc.perform(get("/api/v1/vehicles"))
+        performAuthenticated(get("/api/v1/vehicles"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2));
     }
@@ -135,7 +154,7 @@ class VehicleApiIntegrationTest extends RsaIntegrationTestSupport {
         createVehicle("API5E67");
         createVehicle("API6F78");
 
-        mockMvc.perform(get("/api/v1/vehicles/count"))
+        performAuthenticated(get("/api/v1/vehicles/count"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(2));
     }
@@ -143,7 +162,7 @@ class VehicleApiIntegrationTest extends RsaIntegrationTestSupport {
     @Test
     void shouldReturnNotFoundForUnknownVehicle() throws Exception {
 
-        mockMvc.perform(get(
+        performAuthenticated(get(
                         "/api/v1/vehicles/{id}",
                         UUID.randomUUID()))
                 .andExpect(status().isNotFound())
@@ -174,7 +193,7 @@ class VehicleApiIntegrationTest extends RsaIntegrationTestSupport {
         VehicleResponse vehicle = createVehicle("INT1A23");
 
         try {
-            mockMvc.perform(patch(
+            performAuthenticated(patch(
                             "/api/v1/vehicles/{id}/mileage",
                             vehicle.id())
                     .contentType(MediaType.APPLICATION_JSON)
@@ -200,7 +219,7 @@ class VehicleApiIntegrationTest extends RsaIntegrationTestSupport {
         VehicleResponse vehicle = createVehicle("INT2B34");
 
         try {
-            mockMvc.perform(patch(
+            performAuthenticated(patch(
                             "/api/v1/vehicles/{id}/start-trip",
                             vehicle.id()))
                     .andExpect(status().isOk())
@@ -209,7 +228,7 @@ class VehicleApiIntegrationTest extends RsaIntegrationTestSupport {
 
             assertEquals("IN_TRANSIT", persistedStatus(vehicle.id()));
 
-            mockMvc.perform(patch(
+            performAuthenticated(patch(
                             "/api/v1/vehicles/{id}/finish-trip",
                             vehicle.id()))
                     .andExpect(status().isOk())
@@ -232,7 +251,7 @@ class VehicleApiIntegrationTest extends RsaIntegrationTestSupport {
         VehicleResponse vehicle = createVehicle("INT3C45");
 
         try {
-            mockMvc.perform(patch(
+            performAuthenticated(patch(
                             "/api/v1/vehicles/{id}/start-maintenance",
                             vehicle.id()))
                     .andExpect(status().isOk())
@@ -243,7 +262,7 @@ class VehicleApiIntegrationTest extends RsaIntegrationTestSupport {
                     "IN_MAINTENANCE",
                     persistedStatus(vehicle.id()));
 
-            mockMvc.perform(patch(
+            performAuthenticated(patch(
                             "/api/v1/vehicles/{id}/finish-maintenance",
                             vehicle.id()))
                     .andExpect(status().isOk())
@@ -266,7 +285,7 @@ class VehicleApiIntegrationTest extends RsaIntegrationTestSupport {
         createVehicle("INT4D56");
 
         try {
-            mockMvc.perform(post("/api/v1/vehicles")
+            performAuthenticated(post("/api/v1/vehicles")
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(registrationJson("INT4D56")))
                     .andExpect(status().isConflict())
@@ -296,7 +315,7 @@ class VehicleApiIntegrationTest extends RsaIntegrationTestSupport {
         try {
             service.startMaintenance(vehicle.id());
 
-            mockMvc.perform(patch(
+            performAuthenticated(patch(
                             "/api/v1/vehicles/{id}/start-trip",
                             vehicle.id()))
                     .andExpect(status().isConflict())
@@ -321,7 +340,7 @@ class VehicleApiIntegrationTest extends RsaIntegrationTestSupport {
         VehicleResponse vehicle = createVehicle("INT6F78");
 
         try {
-            mockMvc.perform(patch(
+            performAuthenticated(patch(
                             "/api/v1/vehicles/{id}/mileage",
                             vehicle.id())
                     .contentType(MediaType.APPLICATION_JSON)
@@ -338,6 +357,109 @@ class VehicleApiIntegrationTest extends RsaIntegrationTestSupport {
             jdbcTemplate.update(
                     "DELETE FROM vehicles WHERE id = ?",
                     vehicle.id());
+        }
+    }
+
+
+    @Autowired
+    private JwtTokenService jwtTokenService;
+
+    private String accessToken;
+
+    @BeforeEach
+    void prepareAuthenticatedUser() {
+
+        User user = new User(
+                "Fleet Integration Test Administrator",
+                "fleet-" + UUID.randomUUID() + "@example.com",
+                "integration-test-password-hash",
+                UserRole.ADMIN
+        );
+
+        user.activate();
+
+        accessToken = jwtTokenService
+                .generateAccessToken(user)
+                .getTokenValue();
+
+        assertNotNull(accessToken);
+        assertFalse(accessToken.isBlank());
+    }
+
+    private ResultActions performAuthenticated(
+            MockHttpServletRequestBuilder request
+    ) throws Exception {
+
+        return mockMvc.perform(
+                request.header(
+                        HttpHeaders.AUTHORIZATION,
+                        "Bearer " + accessToken
+                )
+        );
+    }
+
+    @Test
+    void shouldRejectAnonymousFleetRequest() throws Exception {
+
+        mockMvc.perform(get("/api/v1/vehicles"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void shouldRejectInvalidFleetBearerToken() throws Exception {
+
+        mockMvc.perform(
+                get("/api/v1/vehicles")
+                        .header(
+                                HttpHeaders.AUTHORIZATION,
+                                "Bearer invalid-token"
+                        )
+        ).andExpect(status().isUnauthorized());
+    }
+
+    @TestConfiguration(proxyBeanMethods = false)
+    static class FleetTestSecurityConfiguration {
+
+        @Bean
+        @Order(0)
+        SecurityFilterChain fleetIntegrationTestFilterChain(
+                HttpSecurity http,
+                JwtDecoder jwtDecoder
+        ) throws Exception {
+
+            http
+                    .securityMatcher(
+                            "/api/v1/vehicles",
+                            "/api/v1/vehicles/**"
+                    )
+
+                    .csrf(configurer -> configurer.disable())
+
+                    .formLogin(configurer -> configurer.disable())
+
+                    .httpBasic(configurer -> configurer.disable())
+
+                    .logout(configurer -> configurer.disable())
+
+                    .requestCache(configurer -> configurer.disable())
+
+                    .sessionManagement(session -> session
+                            .sessionCreationPolicy(
+                                    SessionCreationPolicy.STATELESS
+                            )
+                    )
+
+                    .authorizeHttpRequests(authorize -> authorize
+                            .anyRequest().authenticated()
+                    )
+
+                    .oauth2ResourceServer(resourceServer ->
+                            resourceServer.jwt(jwt ->
+                                    jwt.decoder(jwtDecoder)
+                            )
+                    );
+
+            return http.build();
         }
     }
 }

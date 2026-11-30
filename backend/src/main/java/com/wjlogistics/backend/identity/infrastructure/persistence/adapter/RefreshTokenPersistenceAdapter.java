@@ -67,6 +67,13 @@ public class RefreshTokenPersistenceAdapter
                 "token must not be null"
         );
 
+        // A consumed token must never become unconsumed again.
+        var current = findByIdForUpdate(token.getId());
+
+        if (current.isPresent() && current.get().isConsumed()) {
+            return current.get();
+        }
+
         RefreshTokenJpaEntity entity =
                 RefreshTokenMapper.toEntity(token);
 

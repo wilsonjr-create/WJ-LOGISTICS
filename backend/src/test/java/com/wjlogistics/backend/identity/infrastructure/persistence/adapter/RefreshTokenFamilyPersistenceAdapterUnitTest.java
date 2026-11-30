@@ -623,4 +623,93 @@ class RefreshTokenFamilyPersistenceAdapterUnitTest {
 
         verifyNoInteractions(repository, entityManager);
     }
+
+
+    @Test
+    void shouldPreserveRevokedFamilyWhenSavingStaleState() {
+
+        var original = revokedFamily(FAMILY_ID);
+        var persisted = RefreshTokenFamilyMapper.toEntity(original);
+
+        when(repository.findByIdForUpdate(FAMILY_ID))
+                .thenReturn(Optional.of(persisted));
+
+        assertSameState(
+                original,
+                adapter.save(activeFamily(FAMILY_ID))
+        );
+
+        verify(entityManager).refresh(
+                persisted,
+                LockModeType.PESSIMISTIC_WRITE
+        );
+
+        verify(repository, never())
+                .saveAndFlush(any(RefreshTokenFamilyJpaEntity.class));
+    }
+
+    @Test
+    void shouldPreserveFirstRevocationMetadataDuringSave() {
+
+        var original = revokedFamily(FAMILY_ID);
+        var persisted = RefreshTokenFamilyMapper.toEntity(original);
+
+        var stale = activeFamily(FAMILY_ID);
+
+        stale.revoke(
+                RefreshTokenRevocationReason.LOGOUT,
+                REVOKED_AT.plusSeconds(30)
+        );
+
+        when(repository.findByIdForUpdate(FAMILY_ID))
+                .thenReturn(Optional.of(persisted));
+
+        assertSameState(original, adapter.save(stale));
+
+        verify(repository, never())
+                .saveAndFlush(any(RefreshTokenFamilyJpaEntity.class));
+    }
+
+    @Test
+    void shouldAllowFirstRevocationOfExistingFamily() {
+
+        var original = revokedFamily(FAMILY_ID);
+
+        var current = RefreshTokenFamilyMapper.toEntity(
+                activeFamily(FAMILY_ID)
+        );
+
+        var persisted = RefreshTokenFamilyMapper.toEntity(original);
+
+        when(repository.findByIdForUpdate(FAMILY_ID))
+                .thenReturn(Optional.of(current));
+
+        when(repository.saveAndFlush(
+                any(RefreshTokenFamilyJpaEntity.class)
+        )).thenReturn(persisted);
+
+        assertSameState(original, adapter.save(original));
+
+        var captor = org.mockito.ArgumentCaptor.forClass(
+                RefreshTokenFamilyJpaEntity.class
+        );
+
+        var order = inOrder(repository, entityManager);
+
+        order.verify(repository).findByIdForUpdate(FAMILY_ID);
+
+        order.verify(entityManager).refresh(
+                current,
+                LockModeType.PESSIMISTIC_WRITE
+        );
+
+        order.verify(repository).saveAndFlush(captor.capture());
+
+        order.verify(entityManager).refresh(persisted);
+
+        assertSameState(
+                original,
+                RefreshTokenFamilyMapper.toDomain(captor.getValue())
+        );
+    }
 }
