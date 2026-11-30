@@ -29,6 +29,9 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.HexFormat;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -96,6 +99,21 @@ class RealJwtHttpIntegrationTest
 
     @AfterEach
     void cleanUp() {
+        jdbcTemplate.update(
+                "DELETE FROM refresh_tokens WHERE family_id IN ("
+                        + "SELECT id FROM refresh_token_families "
+                        + "WHERE user_id = "
+                        + "(SELECT id FROM users WHERE email = ?))",
+                email
+        );
+
+        jdbcTemplate.update(
+                "DELETE FROM refresh_token_families "
+                        + "WHERE user_id = "
+                        + "(SELECT id FROM users WHERE email = ?)",
+                email
+        );
+
         jdbcTemplate.update(
                 "DELETE FROM users WHERE email = ?",
                 email
@@ -383,7 +401,7 @@ class RealJwtHttpIntegrationTest
 
     private String login() throws Exception {
 
-        String response = mockMvc.perform(
+        var loginResult = mockMvc.perform(
                         post(LOGIN_PATH)
                                 .contentType(
                                         MediaType.APPLICATION_JSON
@@ -399,30 +417,90 @@ class RealJwtHttpIntegrationTest
                         HttpHeaders.PRAGMA,
                         "no-cache"
                 ))
+                .andExpect(header().string(
+                        HttpHeaders.SET_COOKIE,
+                        containsString("__Secure-wj_refresh=")
+                ))
                 .andExpect(jsonPath("$.tokenType")
                         .value("Bearer"))
                 .andExpect(jsonPath("$.expiresIn")
                         .value(
-                                jwtTokenService
-                                        .getAccessTokenExpiresIn()
+                                jwtTokenService.getAccessTokenExpiresIn()
                         ))
                 .andExpect(jsonPath("$.email")
                         .value(email))
                 .andExpect(jsonPath("$.accessToken")
                         .isString())
+                .andExpect(jsonPath("$.refreshToken")
+                        .doesNotExist())
+                .andExpect(jsonPath("$.tokenHash")
+                        .doesNotExist())
                 .andExpect(jsonPath("$.passwordHash")
                         .doesNotExist())
                 .andExpect(jsonPath("$.password")
                         .doesNotExist())
-                .andExpect(content().string(
-                        not(containsString(PASSWORD))
-                ))
                 .andExpect(result -> assertNull(
                         result.getRequest().getSession(false)
                 ))
-                .andReturn()
-                .getResponse()
+                .andReturn();
+
+        String response = loginResult.getResponse()
                 .getContentAsString();
+
+        String cookie = loginResult.getResponse()
+                .getHeader(HttpHeaders.SET_COOKIE);
+
+        assertNotNull(cookie);
+
+        String prefix = "__Secure-wj_refresh=";
+
+        assertTrue(cookie.startsWith(prefix));
+
+        int separator = cookie.indexOf(';');
+
+        assertTrue(separator > prefix.length());
+
+        String rawRefreshToken = cookie.substring(
+                prefix.length(),
+                separator
+        );
+
+        assertEquals(43, rawRefreshToken.length());
+
+        assertTrue(cookie.contains("; Path=/api/v1/auth"));
+        assertTrue(cookie.contains("; Max-Age=604800"));
+        assertTrue(cookie.contains("; Secure"));
+        assertTrue(cookie.contains("; HttpOnly"));
+        assertTrue(cookie.contains("; SameSite=Lax"));
+
+        assertFalse(response.contains(rawRefreshToken));
+        assertFalse(response.contains(PASSWORD));
+        assertFalse(response.contains("\"refreshToken\""));
+        assertFalse(response.contains("\"tokenHash\""));
+
+        String expectedHash = HexFormat.of().formatHex(
+                MessageDigest.getInstance("SHA-256").digest(
+                        rawRefreshToken.getBytes(
+                                StandardCharsets.US_ASCII
+                        )
+                )
+        );
+
+        var persistedHashes = jdbcTemplate.queryForList(
+                "SELECT rt.token_hash "
+                        + "FROM refresh_tokens rt "
+                        + "JOIN refresh_token_families rtf "
+                        + "ON rtf.id = rt.family_id "
+                        + "JOIN users u ON u.id = rtf.user_id "
+                        + "WHERE u.email = ?",
+                String.class,
+                email
+        );
+
+        assertTrue(
+                persistedHashes.contains(expectedHash),
+                "Refresh token hash must be persisted in PostgreSQL"
+        );
 
         String token = JsonPath.read(
                 response,
@@ -447,6 +525,7 @@ class RealJwtHttpIntegrationTest
                                 .content(loginBody(password))
                 )
                 .andExpect(status().isUnauthorized())
+                .andExpect(header().doesNotExist(HttpHeaders.SET_COOKIE))
                 .andExpect(content().contentTypeCompatibleWith(
                         MediaType.APPLICATION_PROBLEM_JSON
                 ))

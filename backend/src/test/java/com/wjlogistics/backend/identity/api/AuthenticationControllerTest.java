@@ -4,6 +4,10 @@ import com.wjlogistics.backend.identity.application.dto.LoginRequest;
 import com.wjlogistics.backend.identity.application.dto.AuthenticationResponse;
 import com.wjlogistics.backend.identity.application.exception.InvalidCredentialsException;
 import com.wjlogistics.backend.identity.application.security.AuthenticationService;
+import com.wjlogistics.backend.identity.application.security.AuthenticationResult;
+import com.wjlogistics.backend.identity.application.security.GeneratedRefreshToken;
+import com.wjlogistics.backend.identity.application.security.RefreshTokenGenerator;
+import com.wjlogistics.backend.shared.security.jwt.JwtProperties;
 import com.wjlogistics.backend.identity.domain.UserRole;
 import com.wjlogistics.backend.shared.exception.GlobalExceptionHandler;
 import com.wjlogistics.backend.shared.security.http.AuthenticationCacheControlFilter;
@@ -20,6 +24,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 
 import java.util.UUID;
+import java.time.Duration;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -53,16 +58,29 @@ class AuthenticationControllerTest {
 
     private MockMvc mockMvc;
 
+    private RefreshTokenCookieFactory cookieFactory;
+
     @BeforeEach
     void setUp() {
 
         authenticationService =
                 mock(AuthenticationService.class);
 
+        cookieFactory = new RefreshTokenCookieFactory(
+                new JwtProperties(
+                        "wjlogistics",
+                        "wjlogistics-api",
+                        Duration.ofMinutes(15),
+                        Duration.ofDays(7),
+                        Duration.ofSeconds(30)
+                )
+        );
+
         mockMvc = MockMvcBuilders
                 .standaloneSetup(
                         new AuthenticationController(
-                                authenticationService
+                                authenticationService,
+                                cookieFactory
                         )
                 )
                 .setControllerAdvice(
@@ -79,7 +97,7 @@ class AuthenticationControllerTest {
 
         assertThrows(
                 NullPointerException.class,
-                () -> new AuthenticationController(null)
+                () -> new AuthenticationController(null, cookieFactory)
         );
     }
 
@@ -100,12 +118,18 @@ class AuthenticationControllerTest {
                         UserRole.ADMIN
                 );
 
+        GeneratedRefreshToken refreshToken =
+                new RefreshTokenGenerator().generate();
+
+        AuthenticationResult result =
+                new AuthenticationResult(response, refreshToken);
+
         LoginRequest expectedRequest =
                 new LoginRequest(EMAIL, PASSWORD);
 
         when(authenticationService.authenticate(
                 expectedRequest
-        )).thenReturn(response);
+        )).thenReturn(result);
 
         mockMvc.perform(
                         post(LOGIN_PATH)
@@ -126,6 +150,30 @@ class AuthenticationControllerTest {
                         HttpHeaders.PRAGMA,
                         "no-cache"
                 ))
+                .andExpect(header().string(
+                        HttpHeaders.SET_COOKIE,
+                        containsString("__Secure-wj_refresh=")
+                ))
+                .andExpect(header().string(
+                        HttpHeaders.SET_COOKIE,
+                        containsString("; HttpOnly")
+                ))
+                .andExpect(header().string(
+                        HttpHeaders.SET_COOKIE,
+                        containsString("; Secure")
+                ))
+                .andExpect(header().string(
+                        HttpHeaders.SET_COOKIE,
+                        containsString("SameSite=Lax")
+                ))
+                .andExpect(header().string(
+                        HttpHeaders.SET_COOKIE,
+                        containsString("Path=/api/v1/auth")
+                ))
+                .andExpect(header().string(
+                        HttpHeaders.SET_COOKIE,
+                        containsString("Max-Age=604800")
+                ))
                 .andExpect(header().exists(
                         HttpHeaders.EXPIRES
                 ))
@@ -145,6 +193,9 @@ class AuthenticationControllerTest {
                         .value("ADMIN"))
                 .andExpect(jsonPath("$.password")
                         .doesNotExist())
+                .andExpect(jsonPath("$.refreshToken").doesNotExist())
+                .andExpect(jsonPath("$.tokenHash").doesNotExist())
+                .andExpect(content().string(not(containsString(refreshToken.rawToken()))))
                 .andExpect(jsonPath("$.passwordHash")
                         .doesNotExist())
                 .andExpect(content().string(

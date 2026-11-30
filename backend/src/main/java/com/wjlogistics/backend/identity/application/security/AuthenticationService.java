@@ -1,7 +1,6 @@
 package com.wjlogistics.backend.identity.application.security;
 
 import com.wjlogistics.backend.identity.application.dto.LoginRequest;
-import com.wjlogistics.backend.identity.application.dto.AuthenticationResponse;
 import com.wjlogistics.backend.identity.application.exception.InvalidCredentialsException;
 import com.wjlogistics.backend.identity.domain.User;
 import com.wjlogistics.backend.identity.domain.UserRepository;
@@ -58,9 +57,7 @@ public class AuthenticationService {
     }
 
     @Transactional(propagation = Propagation.NEVER)
-    public AuthenticationResponse authenticate(
-            LoginRequest request
-    ) {
+    public AuthenticationResult authenticate(LoginRequest request) {
 
         if (request == null) {
             throw new InvalidCredentialsException();
@@ -93,8 +90,7 @@ public class AuthenticationService {
             throw new InvalidCredentialsException();
         }
 
-        String verifiedPasswordHash =
-                user.getPasswordHash();
+        String verifiedPasswordHash = user.getPasswordHash();
 
         if (!passwordService.matches(
                 password,
@@ -112,9 +108,7 @@ public class AuthenticationService {
 
     private static String normalizeEmail(String email) {
 
-        if (email == null || email.isBlank()
-                || email.length() > 254) {
-
+        if (email == null || email.isBlank() || email.length() > 254) {
             throw new InvalidCredentialsException();
         }
 

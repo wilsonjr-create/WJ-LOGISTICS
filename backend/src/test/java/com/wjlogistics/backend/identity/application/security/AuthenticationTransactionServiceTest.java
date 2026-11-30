@@ -29,6 +29,8 @@ class AuthenticationTransactionServiceTest {
 
     private JwtTokenService jwtTokenService;
 
+    private RefreshTokenIssuanceService refreshTokenIssuanceService;
+
     private AuthenticationTransactionService service;
 
     private User user;
@@ -40,9 +42,12 @@ class AuthenticationTransactionServiceTest {
 
         jwtTokenService = mock(JwtTokenService.class);
 
+        refreshTokenIssuanceService = mock(RefreshTokenIssuanceService.class);
+
         service = new AuthenticationTransactionService(
                 userRepository,
-                jwtTokenService
+                jwtTokenService,
+                refreshTokenIssuanceService
         );
 
         user = new User(
@@ -72,6 +77,9 @@ class AuthenticationTransactionServiceTest {
 
         when(jwtTokenService.getAccessTokenExpiresIn())
                 .thenReturn(900L);
+
+        when(refreshTokenIssuanceService.issue(user))
+                .thenReturn(new RefreshTokenGenerator().generate());
     }
 
     private void assertRejected() {
@@ -91,7 +99,7 @@ class AuthenticationTransactionServiceTest {
 
         verify(userRepository, never()).save(any());
 
-        verifyNoInteractions(jwtTokenService);
+        verifyNoInteractions(jwtTokenService, refreshTokenIssuanceService);
 
         assertNull(user.getLastLoginAt());
     }
@@ -103,7 +111,8 @@ class AuthenticationTransactionServiceTest {
                 NullPointerException.class,
                 () -> new AuthenticationTransactionService(
                         null,
-                        jwtTokenService
+                        jwtTokenService,
+                        refreshTokenIssuanceService
                 )
         );
     }
@@ -115,7 +124,8 @@ class AuthenticationTransactionServiceTest {
                 NullPointerException.class,
                 () -> new AuthenticationTransactionService(
                         userRepository,
-                        null
+                        null,
+                        refreshTokenIssuanceService
                 )
         );
     }
@@ -133,7 +143,8 @@ class AuthenticationTransactionServiceTest {
 
         verifyNoInteractions(
                 userRepository,
-                jwtTokenService
+                jwtTokenService,
+                refreshTokenIssuanceService
         );
     }
 
@@ -150,7 +161,8 @@ class AuthenticationTransactionServiceTest {
 
         verifyNoInteractions(
                 userRepository,
-                jwtTokenService
+                jwtTokenService,
+                refreshTokenIssuanceService
         );
     }
 
@@ -267,7 +279,8 @@ class AuthenticationTransactionServiceTest {
 
         var order = inOrder(
                 userRepository,
-                jwtTokenService
+                jwtTokenService,
+                refreshTokenIssuanceService
         );
 
         order.verify(userRepository)
@@ -280,6 +293,8 @@ class AuthenticationTransactionServiceTest {
 
         order.verify(jwtTokenService)
                 .getAccessTokenExpiresIn();
+
+        order.verify(refreshTokenIssuanceService).issue(user);
 
         order.verifyNoMoreInteractions();
     }
@@ -333,8 +348,13 @@ class AuthenticationTransactionServiceTest {
         when(jwtTokenService.generateAccessToken(persistedUser))
                 .thenReturn(jwt);
 
+        when(refreshTokenIssuanceService.issue(persistedUser))
+                .thenReturn(new RefreshTokenGenerator().generate());
+
         when(jwtTokenService.getAccessTokenExpiresIn())
                 .thenReturn(900L);
+
+
 
         var response = service.completeAuthentication(
                 user.getId(),
@@ -370,7 +390,7 @@ class AuthenticationTransactionServiceTest {
                 )
         );
 
-        verifyNoInteractions(jwtTokenService);
+        verifyNoInteractions(jwtTokenService, refreshTokenIssuanceService);
     }
 
     @Test
@@ -421,6 +441,6 @@ class AuthenticationTransactionServiceTest {
 
         verify(userRepository, never()).save(any());
 
-        verifyNoInteractions(jwtTokenService);
+        verifyNoInteractions(jwtTokenService, refreshTokenIssuanceService);
     }
 }

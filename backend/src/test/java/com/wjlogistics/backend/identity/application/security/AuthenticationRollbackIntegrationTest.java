@@ -74,6 +74,21 @@ class AuthenticationRollbackIntegrationTest
     void cleanup() {
 
         jdbcTemplate.update(
+                "DELETE FROM refresh_tokens WHERE family_id IN ("
+                        + "SELECT id FROM refresh_token_families "
+                        + "WHERE user_id = "
+                        + "(SELECT id FROM users WHERE email = ?))",
+                email
+        );
+
+        jdbcTemplate.update(
+                "DELETE FROM refresh_token_families "
+                        + "WHERE user_id = "
+                        + "(SELECT id FROM users WHERE email = ?)",
+                email
+        );
+
+        jdbcTemplate.update(
                 "DELETE FROM users WHERE email = ?",
                 email
         );

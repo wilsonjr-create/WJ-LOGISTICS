@@ -85,9 +85,9 @@ class AuthenticationServiceTest {
         verifyNoInteractions(transactionService);
     }
 
-    private AuthenticationResponse prepareSuccess() {
+    private AuthenticationResult prepareSuccess() {
 
-        var response = new AuthenticationResponse(
+        AuthenticationResponse response = new AuthenticationResponse(
                 "test-access-token",
                 "Bearer",
                 900L,
@@ -95,6 +95,11 @@ class AuthenticationServiceTest {
                 user.getFullName(),
                 user.getEmail(),
                 user.getRole()
+        );
+
+        AuthenticationResult result = new AuthenticationResult(
+                response,
+                new RefreshTokenGenerator().generate()
         );
 
         when(userRepository.findByEmail(EMAIL))
@@ -106,9 +111,9 @@ class AuthenticationServiceTest {
         when(transactionService.completeAuthentication(
                 user.getId(),
                 PASSWORD_HASH
-        )).thenReturn(response);
+        )).thenReturn(result);
 
-        return response;
+        return result;
     }
 
     @Test

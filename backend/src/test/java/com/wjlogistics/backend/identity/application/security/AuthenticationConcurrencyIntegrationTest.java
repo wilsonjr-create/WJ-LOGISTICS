@@ -1,7 +1,6 @@
 package com.wjlogistics.backend.identity.application.security;
 
 import com.wjlogistics.backend.identity.application.dto.LoginRequest;
-import com.wjlogistics.backend.identity.application.dto.AuthenticationResponse;
 import com.wjlogistics.backend.identity.application.exception.InvalidCredentialsException;
 import com.wjlogistics.backend.identity.domain.User;
 import com.wjlogistics.backend.identity.domain.UserRepository;
@@ -113,6 +112,21 @@ class AuthenticationConcurrencyIntegrationTest
         );
 
         jdbcTemplate.update(
+                "DELETE FROM refresh_tokens WHERE family_id IN ("
+                        + "SELECT id FROM refresh_token_families "
+                        + "WHERE user_id = "
+                        + "(SELECT id FROM users WHERE email = ?))",
+                email
+        );
+
+        jdbcTemplate.update(
+                "DELETE FROM refresh_token_families "
+                        + "WHERE user_id = "
+                        + "(SELECT id FROM users WHERE email = ?)",
+                email
+        );
+
+        jdbcTemplate.update(
                 "DELETE FROM users WHERE email = ?",
                 email
         );
@@ -160,7 +174,7 @@ class AuthenticationConcurrencyIntegrationTest
         });
     }
 
-    private Future<AuthenticationResponse>
+    private Future<AuthenticationResult>
             pauseAfterPasswordVerification(User user)
             throws InterruptedException {
 
@@ -193,7 +207,7 @@ class AuthenticationConcurrencyIntegrationTest
                 eq(user.getPasswordHash())
         );
 
-        Future<AuthenticationResponse> future =
+        Future<AuthenticationResult> future =
                 executor.submit(() ->
                         authenticationService.authenticate(
                                 new LoginRequest(email, PASSWORD)
@@ -209,7 +223,7 @@ class AuthenticationConcurrencyIntegrationTest
     }
 
     private void assertRejected(
-            Future<AuthenticationResponse> future
+            Future<AuthenticationResult> future
     ) {
 
         continueAuthentication.countDown();

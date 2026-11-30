@@ -20,9 +20,12 @@ public class AuthenticationTransactionService {
 
     private final JwtTokenService jwtTokenService;
 
+    private final RefreshTokenIssuanceService refreshTokenIssuanceService;
+
     public AuthenticationTransactionService(
             UserRepository userRepository,
-            JwtTokenService jwtTokenService
+            JwtTokenService jwtTokenService,
+            RefreshTokenIssuanceService refreshTokenIssuanceService
     ) {
 
         this.userRepository = Objects.requireNonNull(
@@ -34,18 +37,20 @@ public class AuthenticationTransactionService {
                 jwtTokenService,
                 "JWT token service is required"
         );
+
+        this.refreshTokenIssuanceService = Objects.requireNonNull(
+                refreshTokenIssuanceService,
+                "Refresh token issuance service is required"
+        );
     }
 
     @Transactional
-    public AuthenticationResponse completeAuthentication(
+    public AuthenticationResult completeAuthentication(
             UUID userId,
             String verifiedPasswordHash
     ) {
 
-        Objects.requireNonNull(
-                userId,
-                "User ID is required"
-        );
+        Objects.requireNonNull(userId, "User ID is required");
 
         Objects.requireNonNull(
                 verifiedPasswordHash,
@@ -60,9 +65,7 @@ public class AuthenticationTransactionService {
             throw new InvalidCredentialsException();
         }
 
-        if (!verifiedPasswordHash.equals(
-                user.getPasswordHash()
-        )) {
+        if (!verifiedPasswordHash.equals(user.getPasswordHash())) {
             throw new InvalidCredentialsException();
         }
 
@@ -73,14 +76,25 @@ public class AuthenticationTransactionService {
         Jwt accessToken =
                 jwtTokenService.generateAccessToken(persistedUser);
 
-        return new AuthenticationResponse(
+        long expiresIn =
+                jwtTokenService.getAccessTokenExpiresIn();
+
+        GeneratedRefreshToken refreshToken =
+                refreshTokenIssuanceService.issue(persistedUser);
+
+        AuthenticationResponse response = new AuthenticationResponse(
                 accessToken.getTokenValue(),
                 "Bearer",
-                jwtTokenService.getAccessTokenExpiresIn(),
+                expiresIn,
                 persistedUser.getId(),
                 persistedUser.getFullName(),
                 persistedUser.getEmail(),
                 persistedUser.getRole()
+        );
+
+        return new AuthenticationResult(
+                response,
+                refreshToken
         );
     }
 }
