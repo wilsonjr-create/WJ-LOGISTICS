@@ -279,7 +279,7 @@ class RefreshTokenFamilyPersistenceAdapterTest
         var result = repository.findByUserId(userId);
 
         assertThat(result)
-                .extracting(RefreshTokenFamily::getId)
+                .extracting(family -> family.getId())
                 .containsExactlyInAnyOrder(
                         active.getId(),
                         expired.getId(),
@@ -304,11 +304,11 @@ class RefreshTokenFamilyPersistenceAdapterTest
         entityManager.clear();
 
         assertThat(repository.findByUserId(firstUser))
-                .extracting(RefreshTokenFamily::getId)
+                .extracting(family -> family.getId())
                 .containsExactly(firstFamily.getId());
 
         assertThat(repository.findByUserId(secondUser))
-                .extracting(RefreshTokenFamily::getId)
+                .extracting(family -> family.getId())
                 .containsExactly(secondFamily.getId());
     }
 
@@ -352,14 +352,14 @@ class RefreshTokenFamilyPersistenceAdapterTest
                 .findUnrevokedByUserIdForUpdate(userId);
 
         assertThat(result)
-                .extracting(RefreshTokenFamily::getId)
+                .extracting(family -> family.getId())
                 .containsExactlyInAnyOrder(
                         active.getId(),
                         expired.getId()
                 );
 
         assertThat(result)
-                .noneMatch(RefreshTokenFamily::isRevoked);
+                .noneMatch(family -> family.isRevoked());
 
         assertThat(result)
                 .anyMatch(family -> family.isExpired(CREATED_AT));
@@ -405,7 +405,7 @@ class RefreshTokenFamilyPersistenceAdapterTest
         lockUser(userId);
 
         assertThat(repository.findUnrevokedByUserIdForUpdate(userId))
-                .extracting(RefreshTokenFamily::getId)
+                .extracting(family -> family.getId())
                 .containsExactly(firstId, secondId);
     }
 

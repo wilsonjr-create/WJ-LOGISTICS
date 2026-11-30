@@ -233,11 +233,11 @@ class RefreshTokenPersistenceAdapterTest
         var history = tokens.findByFamilyId(family.getId());
 
         assertThat(history)
-                .extracting(RefreshToken::getId)
+                .extracting(token -> token.getId())
                 .containsExactlyInAnyOrder(previous.getId(), current.getId());
 
         assertThat(history)
-                .filteredOn(RefreshToken::isConsumed)
+                .filteredOn(token -> token.isConsumed())
                 .hasSize(1);
 
         assertThat(history)
@@ -255,11 +255,11 @@ class RefreshTokenPersistenceAdapterTest
         em.clear();
 
         assertThat(tokens.findByFamilyId(firstFamily.getId()))
-                .extracting(RefreshToken::getId)
+                .extracting(token -> token.getId())
                 .containsExactly(first.getId());
 
         assertThat(tokens.findByFamilyId(secondFamily.getId()))
-                .extracting(RefreshToken::getId)
+                .extracting(token -> token.getId())
                 .containsExactly(second.getId());
     }
 

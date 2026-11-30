@@ -217,7 +217,7 @@ class RefreshTokenTransactionTest
         assertThat(tokens.findUnconsumedByFamilyId(original.getFamilyId()))
                 .isPresent()
                 .get()
-                .extracting(RefreshToken::getId)
+                .extracting(token -> token.getId())
                 .isEqualTo(original.getId());
     }
 
@@ -589,7 +589,7 @@ class RefreshTokenTransactionTest
                     .findUnrevokedByUserIdForUpdate(userId);
 
             assertThat(locked)
-                    .extracting(RefreshTokenFamily::getId)
+                    .extracting(family -> family.getId())
                     .containsExactlyInAnyOrder(
                             first.getId(),
                             second.getId()
