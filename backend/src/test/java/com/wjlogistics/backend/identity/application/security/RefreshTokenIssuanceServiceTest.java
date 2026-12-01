@@ -12,7 +12,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
-import java.time.Instant;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -122,12 +121,23 @@ class RefreshTokenIssuanceServiceTest {
     @Test
     void shouldReturnGeneratedRawRefreshToken() {
 
-        GeneratedRefreshToken result = service.issue(user);
+        IssuedRefreshToken result = service.issue(user);
 
-        assertSame(generated, result);
+        assertNotNull(result.expiresAt());
 
         assertEquals(RAW_TOKEN, result.rawToken());
-        assertEquals(TOKEN_HASH, result.tokenHash());
+        var captor = org.mockito.ArgumentCaptor.forClass(
+                RefreshToken.class
+        );
+
+        verify(tokenRepository).save(captor.capture());
+
+        assertEquals(
+                captor.getValue().getExpiresAt(),
+                result.expiresAt()
+        );
+
+        assertFalse(result.toString().contains(RAW_TOKEN));
     }
 
     @Test

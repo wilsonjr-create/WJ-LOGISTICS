@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Objects;
 
 @Service
@@ -66,7 +67,7 @@ public class RefreshTokenIssuanceService {
      * The raw token is returned exclusively for client delivery.
      */
     @Transactional(propagation = Propagation.MANDATORY)
-    public GeneratedRefreshToken issue(User user) {
+    public IssuedRefreshToken issue(User user) {
 
         Objects.requireNonNull(
                 user,
@@ -80,7 +81,7 @@ public class RefreshTokenIssuanceService {
             );
         }
 
-        Instant createdAt = Instant.now();
+        Instant createdAt = Instant.now().truncatedTo(ChronoUnit.MICROS);
 
         Instant expiresAt = createdAt.plus(
                 jwtProperties.refreshTokenTtl()
@@ -108,8 +109,21 @@ public class RefreshTokenIssuanceService {
                 expiresAt
         );
 
-        tokenRepository.save(token);
+        RefreshToken persistedToken = Objects.requireNonNull(
+                tokenRepository.save(token),
+                "Persisted refresh token is required"
+        );
 
-        return generated;
+        Instant effectiveExpiration =
+                persistedToken.getExpiresAt().isBefore(
+                        persistedFamily.getExpiresAt()
+                )
+                ? persistedToken.getExpiresAt()
+                : persistedFamily.getExpiresAt();
+
+        return new IssuedRefreshToken(
+                generated.rawToken(),
+                effectiveExpiration
+        );
     }
 }

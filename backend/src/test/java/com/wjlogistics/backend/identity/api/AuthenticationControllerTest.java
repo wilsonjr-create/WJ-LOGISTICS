@@ -5,9 +5,8 @@ import com.wjlogistics.backend.identity.application.dto.AuthenticationResponse;
 import com.wjlogistics.backend.identity.application.exception.InvalidCredentialsException;
 import com.wjlogistics.backend.identity.application.security.AuthenticationService;
 import com.wjlogistics.backend.identity.application.security.AuthenticationResult;
-import com.wjlogistics.backend.identity.application.security.GeneratedRefreshToken;
+import com.wjlogistics.backend.identity.application.security.IssuedRefreshToken;
 import com.wjlogistics.backend.identity.application.security.RefreshTokenGenerator;
-import com.wjlogistics.backend.shared.security.jwt.JwtProperties;
 import com.wjlogistics.backend.identity.domain.UserRole;
 import com.wjlogistics.backend.shared.exception.GlobalExceptionHandler;
 import com.wjlogistics.backend.shared.security.http.AuthenticationCacheControlFilter;
@@ -24,7 +23,10 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 
 import java.util.UUID;
+import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneOffset;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -67,12 +69,9 @@ class AuthenticationControllerTest {
                 mock(AuthenticationService.class);
 
         cookieFactory = new RefreshTokenCookieFactory(
-                new JwtProperties(
-                        "wjlogistics",
-                        "wjlogistics-api",
-                        Duration.ofMinutes(15),
-                        Duration.ofDays(7),
-                        Duration.ofSeconds(30)
+                Clock.fixed(
+                        Instant.parse("2026-01-01T00:00:00Z"),
+                        ZoneOffset.UTC
                 )
         );
 
@@ -118,8 +117,12 @@ class AuthenticationControllerTest {
                         UserRole.ADMIN
                 );
 
-        GeneratedRefreshToken refreshToken =
-                new RefreshTokenGenerator().generate();
+        IssuedRefreshToken refreshToken =
+                new IssuedRefreshToken(
+                        new RefreshTokenGenerator().generate().rawToken(),
+                        Instant.parse("2026-01-01T00:00:00Z")
+                                .plus(Duration.ofDays(7))
+                );
 
         AuthenticationResult result =
                 new AuthenticationResult(response, refreshToken);
@@ -227,6 +230,7 @@ class AuthenticationControllerTest {
                                 .content(VALID_BODY)
                 )
                 .andExpect(status().isUnauthorized())
+                .andExpect(header().doesNotExist(HttpHeaders.SET_COOKIE))
                 .andExpect(content().contentTypeCompatibleWith(
                         MediaType.APPLICATION_PROBLEM_JSON
                 ))
@@ -284,6 +288,7 @@ class AuthenticationControllerTest {
                                 .content(body)
                 )
                 .andExpect(status().isBadRequest())
+                .andExpect(header().doesNotExist(HttpHeaders.SET_COOKIE))
                 .andExpect(header().string(
                         HttpHeaders.CACHE_CONTROL,
                         "no-store"
@@ -326,6 +331,7 @@ class AuthenticationControllerTest {
                                 .content(body)
                 )
                 .andExpect(status().isBadRequest())
+                .andExpect(header().doesNotExist(HttpHeaders.SET_COOKIE))
                 .andExpect(jsonPath("$.code")
                         .value("VALIDATION_ERROR"))
                 .andExpect(jsonPath("$.errors.password")
@@ -357,6 +363,7 @@ class AuthenticationControllerTest {
                                 )
                 )
                 .andExpect(status().isBadRequest())
+                .andExpect(header().doesNotExist(HttpHeaders.SET_COOKIE))
                 .andExpect(jsonPath("$.code")
                         .value("INVALID_REQUEST_BODY"))
                 .andExpect(header().string(
@@ -381,6 +388,7 @@ class AuthenticationControllerTest {
                                 )
                 )
                 .andExpect(status().isBadRequest())
+                .andExpect(header().doesNotExist(HttpHeaders.SET_COOKIE))
                 .andExpect(jsonPath("$.code")
                         .value("INVALID_REQUEST_BODY"))
                 .andExpect(header().string(

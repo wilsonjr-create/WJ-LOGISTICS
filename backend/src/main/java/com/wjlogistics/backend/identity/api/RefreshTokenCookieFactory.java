@@ -1,11 +1,11 @@
 package com.wjlogistics.backend.identity.api;
 
-import com.wjlogistics.backend.identity.application.security.GeneratedRefreshToken;
-import com.wjlogistics.backend.shared.security.jwt.JwtProperties;
+import com.wjlogistics.backend.identity.application.security.IssuedRefreshToken;
 
 import org.springframework.http.ResponseCookie;
 import org.springframework.stereotype.Component;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.util.Objects;
 
@@ -18,26 +18,41 @@ public final class RefreshTokenCookieFactory {
     public static final String COOKIE_PATH =
             "/api/v1/auth";
 
-    private final JwtProperties properties;
+    private final Clock clock;
 
-    public RefreshTokenCookieFactory(JwtProperties properties) {
+    public RefreshTokenCookieFactory() {
+        this(Clock.systemUTC());
+    }
 
-        this.properties = Objects.requireNonNull(
-                properties,
-                "JWT properties are required"
+    RefreshTokenCookieFactory(Clock clock) {
+
+        this.clock = Objects.requireNonNull(
+                clock,
+                "Clock is required"
         );
     }
 
-    public ResponseCookie create(GeneratedRefreshToken token) {
+    public ResponseCookie create(IssuedRefreshToken token) {
 
         Objects.requireNonNull(
                 token,
-                "Generated refresh token is required"
+                "Issued refresh token is required"
         );
+
+        Duration remaining = Duration.between(
+                clock.instant(),
+                token.expiresAt()
+        );
+
+        long remainingSeconds = remaining.getSeconds();
+
+        if (remainingSeconds <= 0) {
+            return clear();
+        }
 
         return build(
                 token.rawToken(),
-                properties.refreshTokenTtl()
+                Duration.ofSeconds(remainingSeconds)
         );
     }
 

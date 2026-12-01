@@ -31,6 +31,8 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.time.Instant;
+import java.time.Duration;
 import java.util.HexFormat;
 import java.util.UUID;
 
@@ -401,6 +403,8 @@ class RealJwtHttpIntegrationTest
 
     private String login() throws Exception {
 
+        Instant beforeLogin = Instant.now();
+
         var loginResult = mockMvc.perform(
                         post(LOGIN_PATH)
                                 .contentType(
@@ -468,7 +472,17 @@ class RealJwtHttpIntegrationTest
         assertEquals(43, rawRefreshToken.length());
 
         assertTrue(cookie.contains("; Path=/api/v1/auth"));
-        assertTrue(cookie.contains("; Max-Age=604800"));
+        var maxAgeMatcher = java.util.regex.Pattern
+                .compile("(?:^|;\\s*)Max-Age=(\\d+)(?:;|$)")
+                .matcher(cookie);
+
+        assertTrue(maxAgeMatcher.find());
+
+        long maxAge = Long.parseLong(maxAgeMatcher.group(1));
+
+        assertTrue(maxAge > 0);
+        assertTrue(maxAge <= Duration.ofDays(7).getSeconds());
+        assertFalse(cookie.contains("; Domain="));
         assertTrue(cookie.contains("; Secure"));
         assertTrue(cookie.contains("; HttpOnly"));
         assertTrue(cookie.contains("; SameSite=Lax"));
@@ -501,6 +515,33 @@ class RealJwtHttpIntegrationTest
                 persistedHashes.contains(expectedHash),
                 "Refresh token hash must be persisted in PostgreSQL"
         );
+
+        var expiration = jdbcTemplate.queryForObject(
+                "SELECT LEAST(rt.expires_at, rtf.expires_at) "
+                        + "FROM refresh_tokens rt "
+                        + "JOIN refresh_token_families rtf "
+                        + "ON rtf.id = rt.family_id "
+                        + "WHERE rt.token_hash = ?",
+                java.time.OffsetDateTime.class,
+                expectedHash
+        );
+
+        assertNotNull(expiration);
+
+        long maximumRemaining = Duration.between(
+                beforeLogin,
+                expiration.toInstant()
+        ).getSeconds();
+
+        long minimumRemaining = Duration.between(
+                Instant.now(),
+                expiration.toInstant()
+        ).getSeconds();
+
+        assertTrue(maxAge <= maximumRemaining);
+        assertTrue(maxAge >= minimumRemaining);
+
+        assertFalse(response.contains(expectedHash));
 
         String token = JsonPath.read(
                 response,

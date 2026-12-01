@@ -79,7 +79,7 @@ public class AuthenticationTransactionService {
         long expiresIn =
                 jwtTokenService.getAccessTokenExpiresIn();
 
-        GeneratedRefreshToken refreshToken =
+        IssuedRefreshToken refreshToken =
                 refreshTokenIssuanceService.issue(persistedUser);
 
         AuthenticationResponse response = new AuthenticationResponse(

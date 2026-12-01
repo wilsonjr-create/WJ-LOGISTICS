@@ -17,6 +17,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncodingException;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.test.util.AopTestUtils;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import org.testcontainers.junit.jupiter.Container;
@@ -61,6 +62,9 @@ class AuthenticationRollbackIntegrationTest
 
     @MockitoSpyBean
     private JwtEncoder jwtEncoder;
+
+    @MockitoSpyBean
+    private RefreshTokenIssuanceService refreshTokenIssuanceService;
 
     private String email;
 
@@ -288,5 +292,275 @@ class AuthenticationRollbackIntegrationTest
         assertNotNull(reload(user).getLastLoginAt());
 
         verify(jwtEncoder, times(2)).encode(any());
+    }
+
+    private long countRefreshTokenFamilies(User user) {
+
+        Long count = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM refresh_token_families WHERE user_id = ?",
+                Long.class,
+                user.getId()
+        );
+
+        assertNotNull(count);
+
+        return count;
+    }
+
+    private long countRefreshTokens(User user) {
+
+        Long count = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM refresh_tokens rt "
+                        + "JOIN refresh_token_families rtf "
+                        + "ON rtf.id = rt.family_id "
+                        + "WHERE rtf.user_id = ?",
+                Long.class,
+                user.getId()
+        );
+
+        assertNotNull(count);
+
+        return count;
+    }
+
+    private void assertRefreshTokenCounts(
+            User user,
+            long expectedFamilies,
+            long expectedTokens
+    ) {
+
+        assertEquals(
+                expectedFamilies,
+                countRefreshTokenFamilies(user)
+        );
+
+        assertEquals(
+                expectedTokens,
+                countRefreshTokens(user)
+        );
+    }
+
+    private RefreshTokenIssuanceService issuanceSpy() {
+
+        RefreshTokenIssuanceService target =
+                AopTestUtils.getUltimateTargetObject(
+                        refreshTokenIssuanceService
+                );
+
+        assertNotNull(target);
+
+        assertTrue(
+                mockingDetails(target).isSpy(),
+                "Expected Mockito spy behind transactional proxy"
+        );
+
+        return target;
+    }
+
+    private void simulateFailureAfterRefreshTokenIssuance(
+            User user,
+            long previousFamilies,
+            long previousTokens
+    ) {
+
+        doAnswer(invocation -> {
+
+            assertTrue(
+                    TransactionSynchronizationManager
+                            .isActualTransactionActive()
+            );
+
+            IssuedRefreshToken issued =
+                    (IssuedRefreshToken) invocation.callRealMethod();
+
+            assertNotNull(issued);
+            assertNotNull(issued.expiresAt());
+
+            assertRefreshTokenCounts(
+                    user,
+                    previousFamilies + 1,
+                    previousTokens + 1
+            );
+
+            Boolean loginRecorded = jdbcTemplate.queryForObject(
+                    "SELECT last_login_at IS NOT NULL FROM users WHERE id = ?",
+                    Boolean.class,
+                    user.getId()
+            );
+
+            assertEquals(Boolean.TRUE, loginRecorded);
+
+            throw new IllegalStateException(
+                    "Simulated failure after refresh token issuance"
+            );
+
+        }).when(issuanceSpy()).issue(any(User.class));
+    }
+
+    private void assertRefreshTokenIssuanceFails() {
+
+        var exception = assertThrows(
+                IllegalStateException.class,
+                () -> authenticationService.authenticate(
+                        new LoginRequest(email, PASSWORD)
+                )
+        );
+
+        assertEquals(
+                "Simulated failure after refresh token issuance",
+                exception.getMessage()
+        );
+
+        assertFalse(
+                TransactionSynchronizationManager
+                        .isActualTransactionActive()
+        );
+    }
+
+    @Test
+    void shouldRollbackRefreshTokenIssuanceAfterFlush() {
+
+        User user = createActiveUser();
+
+        User before = reload(user);
+
+        assertNull(before.getLastLoginAt());
+
+        assertRefreshTokenCounts(user, 0, 0);
+
+        simulateFailureAfterRefreshTokenIssuance(
+                user,
+                0,
+                0
+        );
+
+        assertRefreshTokenIssuanceFails();
+
+        User after = reload(user);
+
+        assertNull(after.getLastLoginAt());
+
+        assertEquals(
+                before.getUpdatedAt(),
+                after.getUpdatedAt()
+        );
+
+        assertRefreshTokenCounts(user, 0, 0);
+
+        verify(issuanceSpy())
+                .issue(any(User.class));
+    }
+
+    @Test
+    void shouldPreservePreviousRefreshTokensAfterIssuanceRollback() {
+
+        User user = createActiveUser();
+
+        authenticationService.authenticate(
+                new LoginRequest(email, PASSWORD)
+        );
+
+        User before = reload(user);
+
+        assertNotNull(before.getLastLoginAt());
+
+        assertRefreshTokenCounts(user, 1, 1);
+
+        var previousFamilies = jdbcTemplate.queryForList(
+                "SELECT * FROM refresh_token_families "
+                        + "WHERE user_id = ? ORDER BY id",
+                user.getId()
+        );
+
+        var previousTokens = jdbcTemplate.queryForList(
+                "SELECT rt.* FROM refresh_tokens rt "
+                        + "JOIN refresh_token_families rtf "
+                        + "ON rtf.id = rt.family_id "
+                        + "WHERE rtf.user_id = ? ORDER BY rt.id",
+                user.getId()
+        );
+
+        simulateFailureAfterRefreshTokenIssuance(
+                user,
+                1,
+                1
+        );
+
+        assertRefreshTokenIssuanceFails();
+
+        User after = reload(user);
+
+        assertEquals(
+                before.getLastLoginAt(),
+                after.getLastLoginAt()
+        );
+
+        assertEquals(
+                before.getUpdatedAt(),
+                after.getUpdatedAt()
+        );
+
+        assertRefreshTokenCounts(user, 1, 1);
+
+        assertTrue(previousFamilies.equals(
+                jdbcTemplate.queryForList(
+                        "SELECT * FROM refresh_token_families "
+                                + "WHERE user_id = ? ORDER BY id",
+                        user.getId()
+                )
+        ), "Previous refresh token family must remain unchanged");
+
+        assertTrue(previousTokens.equals(
+                jdbcTemplate.queryForList(
+                        "SELECT rt.* FROM refresh_tokens rt "
+                                + "JOIN refresh_token_families rtf "
+                                + "ON rtf.id = rt.family_id "
+                                + "WHERE rtf.user_id = ? ORDER BY rt.id",
+                        user.getId()
+                )
+        ), "Previous refresh token must remain unchanged");
+    }
+
+    @Test
+    void shouldAllowSuccessfulLoginAfterRefreshTokenIssuanceRollback() {
+
+        User user = createActiveUser();
+
+        simulateFailureAfterRefreshTokenIssuance(
+                user,
+                0,
+                0
+        );
+
+        assertRefreshTokenIssuanceFails();
+
+        assertRefreshTokenCounts(user, 0, 0);
+
+        assertNull(reload(user).getLastLoginAt());
+
+        doCallRealMethod()
+                .when(issuanceSpy())
+                .issue(any(User.class));
+
+        var result = authenticationService.authenticate(
+                new LoginRequest(email, PASSWORD)
+        );
+
+        assertNotNull(result.accessToken());
+        assertFalse(result.accessToken().isBlank());
+
+        assertNotNull(result.refreshToken());
+        assertEquals(43, result.refreshToken().rawToken().length());
+
+        assertNotNull(result.refreshToken().expiresAt());
+
+        assertEquals(user.getId(), result.userId());
+
+        assertNotNull(reload(user).getLastLoginAt());
+
+        assertRefreshTokenCounts(user, 1, 1);
+
+        verify(issuanceSpy(), times(2))
+                .issue(any(User.class));
     }
 }

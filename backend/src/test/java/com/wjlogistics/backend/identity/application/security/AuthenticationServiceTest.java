@@ -99,7 +99,12 @@ class AuthenticationServiceTest {
 
         AuthenticationResult result = new AuthenticationResult(
                 response,
-                new RefreshTokenGenerator().generate()
+                new IssuedRefreshToken(
+                        new RefreshTokenGenerator().generate().rawToken(),
+                        java.time.Instant.now().plus(
+                                java.time.Duration.ofDays(7)
+                        )
+                )
         );
 
         when(userRepository.findByEmail(EMAIL))

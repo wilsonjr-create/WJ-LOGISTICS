@@ -6,7 +6,7 @@ import java.util.Objects;
 
 public record AuthenticationResult(
         AuthenticationResponse response,
-        GeneratedRefreshToken refreshToken
+        IssuedRefreshToken refreshToken
 ) {
 
     public AuthenticationResult {

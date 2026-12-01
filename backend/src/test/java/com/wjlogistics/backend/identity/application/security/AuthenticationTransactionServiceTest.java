@@ -11,6 +11,8 @@ import org.junit.jupiter.api.Test;
 
 import org.springframework.security.oauth2.jwt.Jwt;
 
+import java.time.Instant;
+import java.time.Duration;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -79,7 +81,10 @@ class AuthenticationTransactionServiceTest {
                 .thenReturn(900L);
 
         when(refreshTokenIssuanceService.issue(user))
-                .thenReturn(new RefreshTokenGenerator().generate());
+                .thenReturn(new IssuedRefreshToken(
+                        new RefreshTokenGenerator().generate().rawToken(),
+                        Instant.now().plus(Duration.ofDays(7))
+                ));
     }
 
     private void assertRejected() {
@@ -349,7 +354,10 @@ class AuthenticationTransactionServiceTest {
                 .thenReturn(jwt);
 
         when(refreshTokenIssuanceService.issue(persistedUser))
-                .thenReturn(new RefreshTokenGenerator().generate());
+                .thenReturn(new IssuedRefreshToken(
+                        new RefreshTokenGenerator().generate().rawToken(),
+                        Instant.now().plus(Duration.ofDays(7))
+                ));
 
         when(jwtTokenService.getAccessTokenExpiresIn())
                 .thenReturn(900L);
