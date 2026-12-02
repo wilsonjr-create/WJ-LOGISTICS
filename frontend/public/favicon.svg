@@ -1,4 +1,25 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="12" fill="#111419"/>
-  <text x="32" y="40" fill="#e7ebf0" font-family="sans-serif" font-size="23" font-weight="700" text-anchor="middle">WJ</text>
+  <defs>
+    <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#a9c6dc"/>
+      <stop offset="1" stop-color="#35536c"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="10" fill="#111419"/>
+  <path
+    d="M8 21H14L17 37L27 21H32L35 37L47 21H54L38 45H32L28 31L19 45H12Z"
+    fill="#dce5ed"
+  />
+  <path
+    d="M47 21H57L51 37Q48 45 41 45H38L43 38H45L50 27H44Z"
+    fill="url(#steel)"
+  />
+  <path
+    d="M10 17L44 12L55 17L44 15Z"
+    fill="#879eb4"
+  />
+  <path
+    d="M12 40C-1 53 20 57 51 46C25 60 2 57 8 46Z"
+    fill="#879eb4"
+  />
 </svg>

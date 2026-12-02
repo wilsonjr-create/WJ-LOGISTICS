@@ -1,10 +1,12 @@
+import { BrandMark } from '../shared/components/BrandMark';
+import { Panel } from '../shared/components/Panel';
+
 export function App() {
   return (
     <main className="flex min-h-screen items-center justify-center px-6">
-      <section
-        aria-labelledby="application-title"
-        className="w-full max-w-xl rounded-2xl border border-wj-border bg-wj-panel p-10"
-      >
+      <Panel labelledBy="application-title" className="w-full max-w-xl p-10">
+        <BrandMark className="mb-8" />
+
         <p className="mb-3 text-xs font-medium tracking-widest text-wj-steel">
           INTELLIGENT TRANSPORT SOLUTIONS
         </p>
@@ -18,7 +20,7 @@ export function App() {
         <div role="status" className="mt-8 border-t border-wj-border pt-5 text-sm text-wj-steel">
           Application foundation initialized.
         </div>
-      </section>
+      </Panel>
     </main>
   );
 }

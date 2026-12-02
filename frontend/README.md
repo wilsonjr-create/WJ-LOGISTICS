@@ -61,3 +61,43 @@ npm run test:e2e
 
 The browser suite verifies local development and production preview.
 The foundation favicon is temporary.
+
+## Design foundation
+
+The WJ Logistics interface follows an industrial premium direction:
+graphite surfaces, steel-blue accents and silver brand geometry.
+
+Shared design tokens are defined in `src/styles/tokens.css`.
+
+Reusable components are located in `src/shared/components`:
+
+- BrandMark: local vector brand asset.
+- Button: native button semantics, visual variants and loading state.
+- StatusBadge: semantic color and readable status text.
+- Panel: accessible named content region.
+
+The approved brand direction combines transport, geolocation and connected technology.
+The application uses a local system font stack and does not download
+external fonts.
+
+The foundation includes reduced-motion handling and visible keyboard focus.
+It does not yet provide authenticated operational functionality.
+
+Frontend source files use LF line endings for cross-platform consistency.
+
+### Brand assets
+
+The approved visual concept combines a truck silhouette,
+connected route geometry, a geolocation marker and the WJ monogram.
+
+The operational SVG assets are a simplified vector interpretation
+of the approved institutional concept.
+
+- `/brand/wj-mark.svg`: primary transport technology mark.
+- `/brand/wj-lockup.svg`: horizontal vector brand lockup.
+- `/favicon.svg`: compact monogram for small surfaces.
+
+The BrandMark component supports mark, lockup and compact variants.
+
+All vector assets are hosted locally without external image requests.
+The original metallic institutional artwork is not bundled yet.

@@ -1,0 +1,32 @@
+@theme {
+  --color-wj-background: #111419;
+  --color-wj-panel: #191d23;
+  --color-wj-surface: #20252d;
+  --color-wj-elevated: #272d36;
+  --color-wj-border: #353e49;
+  --color-wj-border-strong: #495664;
+  --color-wj-steel: #879eb4;
+  --color-wj-steel-hover: #a1b5c9;
+  --color-wj-silver: #c1cedb;
+  --color-wj-muted: #a3aebb;
+  --color-wj-text: #e7ebf0;
+  --color-wj-success: #72a68d;
+  --color-wj-warning: #c5a36a;
+  --color-wj-critical: #c77979;
+  --color-wj-info: #789bbf;
+
+  --font-wj: Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  --radius-wj-control: 6px;
+  --radius-wj-panel: 10px;
+  --radius-wj-badge: 4px;
+
+  --shadow-wj-panel: 0 8px 24px rgb(0 0 0 / 12%);
+}
+
+:root {
+  --wj-transition-fast: 150ms;
+  --wj-transition-standard: 220ms;
+  --wj-sidebar-width: 256px;
+  --wj-header-height: 72px;
+}

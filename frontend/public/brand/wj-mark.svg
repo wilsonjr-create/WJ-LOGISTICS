@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -12 390 235">
+  <title>WJ Logistics transport technology mark</title>
+  <defs>
+  <linearGradient id="silver" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#edf2f6"/>
+    <stop offset=".52" stop-color="#c1cedb"/>
+    <stop offset="1" stop-color="#8c9ba9"/>
+  </linearGradient>
+  <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#a9c6dc"/>
+    <stop offset=".5" stop-color="#648ba9"/>
+    <stop offset="1" stop-color="#35536c"/>
+  </linearGradient>
+</defs>
+
+<g fill="none" stroke="#879eb4" stroke-width="1.6">
+  <path d="M92 39H130L151 22H204L224 7H276"/>
+  <circle cx="130" cy="39" r="3" fill="#879eb4"/>
+  <circle cx="151" cy="22" r="3" fill="#111419"/>
+  <circle cx="224" cy="7" r="3" fill="#111419"/>
+</g>
+
+<g transform="translate(280 -5)" fill="none" stroke="#a9c6dc" stroke-width="2">
+  <path d="M0 0C-7 0-12 5-12 12C-12 19 0 32 0 32S12 19 12 12C12 5 7 0 0 0Z"/>
+  <circle cx="0" cy="11" r="4.5"/>
+</g>
+
+<path
+  d="M18 70L278 39L311 47Q343 55 359 79L315 62L285 50Z"
+  fill="url(#silver)"
+/>
+
+<path
+  d="M27 78L281 54L277 65Z"
+  fill="#648ba9"
+/>
+
+<path
+  d="M282 48L301 52L283 111L271 119Z"
+  fill="url(#silver)"
+/>
+
+<path
+  d="M304 58L332 66Q351 76 361 94L305 80Z"
+  fill="#c1cedb"
+/>
+
+<path
+  d="M306 84L357 98L366 115L308 101Z"
+  fill="#648ba9"
+/>
+
+<path
+  d="M322 105L368 119L370 132L320 117Z"
+  fill="#8c9ba9"
+/>
+
+<path
+  d="M345 126L370 135M343 134L370 143"
+  stroke="#c1cedb"
+  stroke-width="2"
+  stroke-linecap="round"
+/>
+
+<path
+  d="M66 82H98L108 148L157 82H181L195 148L245 80H281L207 181H177L160 123L116 181H84Z"
+  fill="url(#silver)"
+/>
+
+<path
+  d="M257 82H299L276 147Q265 181 230 181H206L224 153H244Q250 153 253 143L268 106H239Z"
+  fill="url(#steel)"
+/>
+
+<path
+  d="M77 137C-9 200 70 224 249 184C97 236 9 213 35 174C44 160 58 146 77 137Z"
+  fill="url(#silver)"
+/>
+
+<path
+  d="M259 184C340 157 388 129 350 116C410 128 361 164 259 184Z"
+  fill="url(#steel)"
+/>
+
+<g fill="#648ba9">
+  <path d="M1 91L58 86L54 91Z"/>
+  <path d="M15 102L57 97L53 102Z"/>
+</g>
+</svg>
