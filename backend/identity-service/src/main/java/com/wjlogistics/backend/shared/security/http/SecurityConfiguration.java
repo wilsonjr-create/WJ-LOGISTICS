@@ -1,5 +1,8 @@
 package com.wjlogistics.backend.shared.security.http;
 
+import jakarta.servlet.DispatcherType;
+import org.springframework.security.web.util.matcher.DispatcherTypeRequestMatcher;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -63,6 +66,16 @@ public class SecurityConfiguration {
                 .headers(Customizer.withDefaults())
 
                 .authorizeHttpRequests(authorize -> authorize
+
+                        .requestMatchers(
+                                new AndRequestMatcher(
+                                        new DispatcherTypeRequestMatcher(
+                                                DispatcherType.ERROR
+                                        ),
+                                        PathPatternRequestMatcher.withDefaults()
+                                                .matcher("/error")
+                                )
+                        ).permitAll()
 
                         .requestMatchers(
                                 HttpMethod.GET,
