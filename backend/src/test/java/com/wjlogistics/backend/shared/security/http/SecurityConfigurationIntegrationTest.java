@@ -23,6 +23,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -54,7 +55,7 @@ class SecurityConfigurationIntegrationTest
             throws Exception {
 
         mockMvc.perform(
-                        post("/api/v1/auth/login")
+                        post("/api/v1/auth/login").with(csrf().asHeader())
                                 .contentType(
                                         MediaType.APPLICATION_JSON
                                 )

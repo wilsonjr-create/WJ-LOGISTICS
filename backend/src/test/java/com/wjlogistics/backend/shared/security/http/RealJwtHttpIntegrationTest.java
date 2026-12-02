@@ -40,6 +40,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.startsWith;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -406,7 +407,7 @@ class RealJwtHttpIntegrationTest
         Instant beforeLogin = Instant.now();
 
         var loginResult = mockMvc.perform(
-                        post(LOGIN_PATH)
+                        post(LOGIN_PATH).with(csrf().asHeader())
                                 .contentType(
                                         MediaType.APPLICATION_JSON
                                 )
@@ -559,7 +560,7 @@ class RealJwtHttpIntegrationTest
     ) throws Exception {
 
         mockMvc.perform(
-                        post(LOGIN_PATH)
+                        post(LOGIN_PATH).with(csrf().asHeader())
                                 .contentType(
                                         MediaType.APPLICATION_JSON
                                 )

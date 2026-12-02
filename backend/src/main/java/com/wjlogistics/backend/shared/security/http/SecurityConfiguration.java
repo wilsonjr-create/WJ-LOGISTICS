@@ -12,6 +12,11 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfFilter;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.AndRequestMatcher;
+import org.springframework.web.cors.CorsConfigurationSource;
 
 @Configuration(proxyBeanMethods = false)
 @EnableWebSecurity
@@ -20,11 +25,26 @@ public class SecurityConfiguration {
     @Bean
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
-            JwtDecoder jwtDecoder
+            JwtDecoder jwtDecoder,
+            CookieCsrfTokenRepository csrfTokenRepository,
+            CorsConfigurationSource corsConfigurationSource
     ) throws Exception {
 
         http
-                .csrf(configurer -> configurer.disable())
+                .cors(cors -> cors
+                        .configurationSource(corsConfigurationSource)
+                )
+
+                .csrf(csrf -> csrf
+                        .csrfTokenRepository(csrfTokenRepository)
+                        .requireCsrfProtectionMatcher(
+                                new AndRequestMatcher(
+                                        CsrfFilter.DEFAULT_CSRF_MATCHER,
+                                        PathPatternRequestMatcher.withDefaults()
+                                                .matcher("/api/v1/auth/**")
+                                )
+                        )
+                )
 
                 .formLogin(configurer -> configurer.disable())
 
@@ -43,6 +63,11 @@ public class SecurityConfiguration {
                 .headers(Customizer.withDefaults())
 
                 .authorizeHttpRequests(authorize -> authorize
+
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/v1/auth/csrf"
+                        ).permitAll()
 
                         .requestMatchers(
                                 HttpMethod.POST,
