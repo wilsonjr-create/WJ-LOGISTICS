@@ -31,6 +31,7 @@
     <modules>
         <module>monolith</module>
         <module>identity-service</module>
+        <module>operations-service</module>
     </modules>
 
 </project>
