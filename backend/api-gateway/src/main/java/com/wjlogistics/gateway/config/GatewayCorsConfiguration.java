@@ -12,6 +12,7 @@ import org.springframework.web.cors.reactive.UrlBasedCorsConfigurationSource;
 import java.net.URI;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 
 @Configuration(proxyBeanMethods = false)
 public class GatewayCorsConfiguration {
@@ -97,7 +98,7 @@ public class GatewayCorsConfiguration {
 
         return Arrays.stream(
                         configuredOrigins.split(",", -1))
-                .map(String::strip)
+                .map(origin -> Objects.requireNonNull(origin).strip())
                 .map(GatewayCorsConfiguration::validateOrigin)
                 .distinct()
                 .toList();

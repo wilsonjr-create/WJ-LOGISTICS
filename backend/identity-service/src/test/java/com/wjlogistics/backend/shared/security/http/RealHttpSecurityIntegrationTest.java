@@ -125,7 +125,7 @@ class RealHttpSecurityIntegrationTest
 
         assertEquals(
                 "INVALID_CREDENTIALS",
-                body.path("code").asText());
+                body.path("code").asString());
 
         assertNoStore(response);
     }
@@ -205,10 +205,10 @@ class RealHttpSecurityIntegrationTest
 
         var body = objectMapper.readTree(response.body());
 
-        String token = body.path("token").asText();
+        String token = body.path("token").asString();
 
         String headerName =
-                body.path("headerName").asText();
+                body.path("headerName").asString();
 
         assertFalse(token.isBlank());
         assertEquals("X-XSRF-TOKEN", headerName);

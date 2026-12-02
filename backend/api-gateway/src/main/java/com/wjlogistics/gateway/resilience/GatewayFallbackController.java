@@ -11,9 +11,10 @@ import org.springframework.web.server.ServerWebExchange;
 import java.util.Map;
 
 @RestController
+@RequestMapping("/internal/fallback")
 public class GatewayFallbackController {
 
-    @RequestMapping("/internal/fallback/identity")
+    @RequestMapping("/identity")
     public ResponseEntity<Map<String, String>> identity(
             ServerWebExchange exchange
     ) {
@@ -21,7 +22,7 @@ public class GatewayFallbackController {
         return fallback(exchange, "identity");
     }
 
-    @RequestMapping("/internal/fallback/operations")
+    @RequestMapping("/operations")
     public ResponseEntity<Map<String, String>> operations(
             ServerWebExchange exchange
     ) {

@@ -11,6 +11,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import java.net.URI;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 
 @Configuration(proxyBeanMethods = false)
 public class BrowserSecurityConfiguration {
@@ -41,7 +42,7 @@ public class BrowserSecurityConfiguration {
         List<String> origins = Arrays.stream(
                         configuredOrigins.split(",", -1)
                 )
-                .map(String::trim)
+                .map(origin -> Objects.requireNonNull(origin).trim())
                 .map(BrowserSecurityConfiguration::validateOrigin)
                 .distinct()
                 .toList();
