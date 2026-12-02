@@ -1,0 +1,153 @@
+services:
+
+  identity-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: identity
+      POSTGRES_USER: identity
+      POSTGRES_PASSWORD: ${IDENTITY_DB_PASSWORD:?Identity database password required}
+    volumes:
+      - identity-data:/var/lib/postgresql/data
+    networks:
+      - identity-data-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U identity -d identity"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+
+  operations-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: operations
+      POSTGRES_USER: operations
+      POSTGRES_PASSWORD: ${OPERATIONS_DB_PASSWORD:?Operations database password required}
+    volumes:
+      - operations-data:/var/lib/postgresql/data
+    networks:
+      - operations-data-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U operations -d operations"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+
+  identity-service:
+    build:
+      context: ./backend/identity-service
+    environment:
+      IDENTITY_PORT: "8081"
+      SERVER_ADDRESS: "0.0.0.0"
+      IDENTITY_DB_URL: jdbc:postgresql://identity-db:5432/identity
+      IDENTITY_DB_USER: identity
+      IDENTITY_DB_PASSWORD: ${IDENTITY_DB_PASSWORD:?Identity database password required}
+      JWT_ISSUER: wjlogistics
+      JWT_AUDIENCE: wjlogistics-api
+      JWT_PRIVATE_KEY_PATH: /run/secrets/jwt_private_key
+      JWT_PUBLIC_KEY_PATH: /run/secrets/jwt_public_key
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-https://localhost:5173}
+    secrets:
+      - jwt_private_key
+      - jwt_public_key
+    networks:
+      - identity-edge
+      - identity-data-network
+    depends_on:
+      identity-db:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 30s
+
+  operations-service:
+    build:
+      context: ./backend/operations-service
+    environment:
+      OPERATIONS_PORT: "8082"
+      SERVER_ADDRESS: "0.0.0.0"
+      OPERATIONS_DB_URL: jdbc:postgresql://operations-db:5432/operations
+      OPERATIONS_DB_USER: operations
+      OPERATIONS_DB_PASSWORD: ${OPERATIONS_DB_PASSWORD:?Operations database password required}
+      JWT_ISSUER: wjlogistics
+      JWT_AUDIENCE: wjlogistics-api
+      OPERATIONS_JWT_PUBLIC_KEY_PATH: /run/secrets/jwt_public_key
+    secrets:
+      - jwt_public_key
+    networks:
+      - operations-edge
+      - operations-data-network
+    depends_on:
+      operations-db:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 30s
+
+  api-gateway:
+    build:
+      context: ./backend/api-gateway
+    environment:
+      GATEWAY_PORT: "8080"
+      GATEWAY_BIND_ADDRESS: "0.0.0.0"
+      IDENTITY_SERVICE_URI: http://identity-service:8081
+      OPERATIONS_SERVICE_URI: http://operations-service:8082
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-https://localhost:5173}
+      GATEWAY_AUTH_RATE_LIMIT: ${GATEWAY_AUTH_RATE_LIMIT:-30}
+      GATEWAY_OPERATIONS_RATE_LIMIT: ${GATEWAY_OPERATIONS_RATE_LIMIT:-300}
+    ports:
+      - "127.0.0.1:${GATEWAY_HOST_PORT:-8080}:8080"
+    networks:
+      - ingress-network
+      - identity-edge
+      - operations-edge
+    depends_on:
+      - identity-service
+      - operations-service
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 30s
+
+networks:
+
+  ingress-network:
+
+  identity-edge:
+    internal: true
+
+  operations-edge:
+    internal: true
+
+  identity-data-network:
+    internal: true
+
+  operations-data-network:
+    internal: true
+
+volumes:
+  identity-data:
+  operations-data:
+
+secrets:
+
+  jwt_private_key:
+    file: ${JWT_PRIVATE_KEY_FILE:?Identity private key file required}
+
+  jwt_public_key:
+    file: ${JWT_PUBLIC_KEY_FILE:?RSA public key file required}
