@@ -1,0 +1,37 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-wj-background: #111419;
+  --color-wj-panel: #191d23;
+  --color-wj-surface: #20252d;
+  --color-wj-border: #353e49;
+  --color-wj-steel: #879eb4;
+  --color-wj-muted: #a3aebb;
+  --color-wj-text: #e7ebf0;
+}
+
+:root {
+  font-family:
+    Inter,
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    sans-serif;
+  color-scheme: dark;
+  background: var(--color-wj-background);
+  color: var(--color-wj-text);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-wj-steel);
+  outline-offset: 4px;
+}

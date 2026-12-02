@@ -1,0 +1,7 @@
+node_modules/
+dist/
+coverage/
+package-lock.json
+.vite/
+test-results/
+playwright-report/
