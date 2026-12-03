@@ -16,7 +16,7 @@ for (const asset of ['/brand/wj-mark.svg', '/brand/wj-lockup.svg', '/favicon.svg
 }
 
 test('uses the official transport brand in the application', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/foundation');
 
   const mark = page.getByRole('img', { name: 'WJ Logistics' });
 

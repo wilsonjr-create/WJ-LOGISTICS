@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('renders the application identity and accessible structure', async ({ page }) => {
-  const response = await page.goto('/');
+  const response = await page.goto('/foundation');
 
   expect(response?.status()).toBe(200);
 
@@ -18,7 +18,7 @@ test('renders the application identity and accessible structure', async ({ page 
 });
 
 test('applies the actual graphite visual foundation', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/foundation');
 
   await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(17, 20, 25)');
 
@@ -63,7 +63,7 @@ test('renders without browser errors or external requests', async ({ page, baseU
     }
   });
 
-  await page.goto('/', { waitUntil: 'load' });
+  await page.goto('/foundation', { waitUntil: 'load' });
 
   await expect(page.getByRole('status')).toBeVisible();
 
@@ -78,7 +78,7 @@ for (const viewport of [
 ]) {
   test(`fits desktop viewport ${viewport.width}x${viewport.height}`, async ({ page }) => {
     await page.setViewportSize(viewport);
-    await page.goto('/');
+    await page.goto('/foundation');
 
     const heading = page.getByRole('heading', {
       level: 1,

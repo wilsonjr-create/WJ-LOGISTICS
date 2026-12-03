@@ -1,0 +1,51 @@
+# Institutional Website
+
+The institutional experience is built with React, TypeScript and CSS.
+
+## Routes
+
+- `/`: institutional home
+- `/platform`: platform overview
+- `/solutions`: operational solutions
+- `/technology`: implemented engineering and planned architecture
+- `/about`: project purpose and fictional company disclosure
+- `/demo`: demonstration availability and planned isolation
+- `/login`: existing secure workspace
+- `/foundation`: preserved engineering foundation regression route
+
+Unknown institutional paths render a client-side not-found page.
+
+The institutional pages share a header, footer and language selector.
+
+## Internationalization
+
+English is the default. Portuguese and Spanish are supported on
+institutional pages. Only the selected language is stored locally.
+
+Secure workspace translation and visual integration remain pending.
+
+## Visual assets
+
+The hero is an illustrative generated image, not documentary evidence
+of an actual transport company. The optimized local WebP is used at
+1774 by 887 pixels.
+
+The original institutional artwork and vector brand assets are preserved.
+
+## Honesty and availability
+
+WJ Logistics is a software engineering portfolio project based on a
+fictional company. No customer counts, uptime guarantees, commercial
+certifications or active GPS operations are claimed.
+
+The public demonstration is not provisioned yet. Its page communicates
+the planned experience without providing shared administrative access.
+
+## Implementation boundaries
+
+Native navigation is used without additional dependencies.
+Production hosting must support application route fallback.
+
+The existing authentication implementation remains unchanged.
+Real browser HTTPS integration, isolated demo provisioning, shared
+login navigation and authentication translations remain pending.

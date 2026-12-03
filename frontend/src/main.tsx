@@ -1,3 +1,4 @@
+import { InstitutionalSite } from './features/institutional/InstitutionalSite';
 import { LoginEntry } from './features/auth/LoginEntry';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -11,5 +12,13 @@ if (root === null) {
 }
 
 createRoot(root).render(
-  <StrictMode>{window.location.pathname === '/login' ? <LoginEntry /> : <App />}</StrictMode>,
+  <StrictMode>
+    {window.location.pathname === '/login' ? (
+      <LoginEntry />
+    ) : window.location.pathname === '/foundation' ? (
+      <App />
+    ) : (
+      <InstitutionalSite path={window.location.pathname.replace(/\/+$/, '') || '/'} />
+    )}
+  </StrictMode>,
 );

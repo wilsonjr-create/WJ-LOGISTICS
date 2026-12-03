@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('loads the local vector brand asset', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/foundation');
 
   const mark = page.getByRole('img', { name: 'WJ Logistics' });
 
@@ -19,7 +19,7 @@ test('loads the local vector brand asset', async ({ page }) => {
 });
 
 test('exposes the graphite panel as an accessible region', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/foundation');
 
   const panel = page.getByRole('region', { name: 'WJ Logistics' });
 
@@ -29,7 +29,7 @@ test('exposes the graphite panel as an accessible region', async ({ page }) => {
 });
 
 test('provides the shared semantic color tokens', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/foundation');
 
   const colors = await page.evaluate(() => {
     const style = getComputedStyle(document.documentElement);
@@ -52,7 +52,7 @@ test('provides the shared semantic color tokens', async ({ page }) => {
 
 test('honors reduced-motion preferences', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/');
+  await page.goto('/foundation');
 
   await expect(page.getByRole('main')).toHaveCSS('animation-duration', '1e-05s');
 });
