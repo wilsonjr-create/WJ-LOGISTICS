@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { content, navigationPaths } from './content';
-import type { ContentPage } from './content';
-import { isLanguage, readLanguage, saveLanguage } from './language';
+import { content, editorial, navigationPaths } from './content';
+import type { ContentPage, Language } from './content';
+import { readLanguage, saveLanguage } from './language';
 import './institutional.css';
 
 function PillarIcon({ index }: { index: number }) {
@@ -36,6 +36,71 @@ function PillarIcon({ index }: { index: number }) {
   );
 }
 
+const sections = ['platform', 'solutions', 'technology', 'about'] as const;
+
+const languages = [
+  ['pt', 'PT', 'Português'],
+  ['en', 'EN', 'English'],
+  ['es', 'ES', 'Español'],
+] as const;
+
+type Section = (typeof sections)[number];
+
+function isSection(value: string): value is Section {
+  return sections.some((section) => section === value);
+}
+
+function EditorialSection({
+  section,
+  language,
+  standalone = false,
+}: {
+  section: Section;
+  language: Language;
+  standalone?: boolean;
+}) {
+  const page = content[language].pages[section];
+  const Heading = standalone ? 'h1' : 'h2';
+
+  return (
+    <section
+      id={section}
+      className={`wj-editorial wj-editorial-${section}`}
+      aria-labelledby={`${section}-heading`}
+    >
+      <div className="wj-editorial-visual">
+        <img
+          src={`/brand/wj-${section}.webp`}
+          alt=""
+          width="1672"
+          height="941"
+          loading="lazy"
+          decoding="async"
+        />
+        <div className="wj-editorial-shade" />
+        <div className="wj-site-container wj-editorial-intro">
+          <div className="wj-editorial-heading">
+            <p className="wj-site-eyebrow">{page.eyebrow}</p>
+            <Heading id={`${section}-heading`}>{page.title}</Heading>
+            <p>{page.description}</p>
+          </div>
+        </div>
+      </div>
+      <div className="wj-site-container wj-editorial-body">
+        <p className="wj-editorial-lead">{editorial[language][section]}</p>
+        <div className="wj-editorial-topics">
+          {page.topics.map((topic) => (
+            <article key={topic.title} className="wj-editorial-topic">
+              <h3>{topic.title}</h3>
+              <p>{topic.description}</p>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 interface InstitutionalSiteProps {
   path: string;
 }
@@ -43,6 +108,7 @@ interface InstitutionalSiteProps {
 export function InstitutionalSite({ path }: InstitutionalSiteProps) {
   const [language, setLanguage] = useState(readLanguage);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [activePath, setActivePath] = useState(path);
   const copy = content[language];
 
   const pageKey = path.slice(1);
@@ -59,15 +125,69 @@ export function InstitutionalSite({ path }: InstitutionalSiteProps) {
     document.title = `WJ Logistics | ${heading}`;
   }, [language, heading]);
 
+  useEffect(() => {
+    if (!isHome) {
+      return;
+    }
+
+    let frame = 0;
+
+    const updateActiveSection = () => {
+      const threshold = window.innerHeight * 0.38;
+      let current = '/';
+
+      for (const section of sections) {
+        const element = document.getElementById(section);
+
+        if (element && element.getBoundingClientRect().top <= threshold) {
+          current = `/${section}`;
+        }
+      }
+
+      setActivePath(current);
+    };
+
+    const onScroll = () => {
+      window.cancelAnimationFrame(frame);
+      frame = window.requestAnimationFrame(updateActiveSection);
+    };
+
+    const initialSection = window.location.hash.slice(1);
+
+    if (isSection(initialSection)) {
+      document.getElementById(initialSection)?.scrollIntoView?.({
+        behavior: 'instant',
+      });
+    }
+
+    onScroll();
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, [isHome]);
+
+  const currentPath = isHome ? activePath : path;
+
   return (
-    <div className="wj-site">
+    <div className="wj-site wj-immersive">
       <a className="wj-skip" href="#site-content">
         {copy.skip}
       </a>
 
       <header className="wj-site-header">
         <div className="wj-site-header-inner">
-          <a href="/" className="wj-site-brand" aria-label="WJ Logistics">
+          <a
+            href="/#home"
+            className="wj-site-brand"
+            aria-label="WJ Logistics"
+            onClick={() => setMenuOpen(false)}
+          >
             <img src="/brand/wj-mark.svg" alt="" width="70" height="43" />
             <span>
               <strong>WJ LOGISTICS</strong>
@@ -92,14 +212,19 @@ export function InstitutionalSite({ path }: InstitutionalSiteProps) {
           >
             <nav aria-label="WJ Logistics">
               {navigationPaths.map((href, index) => (
-                <a key={href} href={href} aria-current={path === href ? 'page' : undefined}>
+                <a
+                  key={href}
+                  href={href === '/' ? '/#home' : `/#${href.slice(1)}`}
+                  aria-current={currentPath === href ? (isHome ? 'location' : 'page') : undefined}
+                  onClick={() => setMenuOpen(false)}
+                >
                   {copy.navigation[index]}
                 </a>
               ))}
             </nav>
 
             <div className="wj-site-actions">
-              <label className="wj-language">
+              <div className="wj-language-premium" role="group" aria-label={copy.language}>
                 <svg
                   viewBox="0 0 24 24"
                   fill="none"
@@ -111,23 +236,22 @@ export function InstitutionalSite({ path }: InstitutionalSiteProps) {
                   <ellipse cx="12" cy="12" rx="4" ry="9" />
                   <path d="M3 12h18" />
                 </svg>
-                <select
-                  aria-label={copy.language}
-                  value={language}
-                  onChange={(event) => {
-                    const value = event.target.value;
-
-                    if (isLanguage(value)) {
+                {languages.map(([value, label, name]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    title={name}
+                    lang={value}
+                    aria-pressed={language === value}
+                    onClick={() => {
                       saveLanguage(value);
                       setLanguage(value);
-                    }
-                  }}
-                >
-                  <option value="en">EN</option>
-                  <option value="pt">PT</option>
-                  <option value="es">ES</option>
-                </select>
-              </label>
+                    }}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
 
               <a className="wj-site-button wj-site-outline" href="/login">
                 {copy.secure}
@@ -143,7 +267,7 @@ export function InstitutionalSite({ path }: InstitutionalSiteProps) {
       <main id="site-content" tabIndex={-1}>
         {isHome ? (
           <>
-            <section className="wj-site-hero" aria-labelledby="hero-heading">
+            <section id="home" className="wj-site-hero" aria-labelledby="hero-heading">
               <img
                 className="wj-hero-image"
                 src="/brand/wj-hero.webp"
@@ -174,7 +298,7 @@ export function InstitutionalSite({ path }: InstitutionalSiteProps) {
             <section className="wj-pillar-section">
               <div className="wj-site-container wj-pillars">
                 {copy.pillars.map((pillar, index) => (
-                  <div className="wj-pillar" key={index}>
+                  <div className="wj-pillar" key={pillar.title}>
                     <PillarIcon index={index} />
                     <div>
                       <h2>{pillar.title}</h2>
@@ -183,13 +307,20 @@ export function InstitutionalSite({ path }: InstitutionalSiteProps) {
                   </div>
                 ))}
               </div>
+
               <div className="wj-site-container wj-platform-link">
-                <a href="/platform">
-                  {copy.platformLink} <span aria-hidden="true">→</span>
+                <a href="/#platform">
+                  {copy.platformLink} <span aria-hidden="true">↓</span>
                 </a>
               </div>
             </section>
+
+            {sections.map((section) => (
+              <EditorialSection key={section} section={section} language={language} />
+            ))}
           </>
+        ) : isSection(pageKey) ? (
+          <EditorialSection section={pageKey} language={language} standalone />
         ) : (
           <section className="wj-site-container wj-inner-page">
             <div className="wj-inner-heading">
@@ -199,12 +330,9 @@ export function InstitutionalSite({ path }: InstitutionalSiteProps) {
             </div>
 
             {page ? (
-              <div className="wj-topic-grid">
-                {page.topics.map((topic, index) => (
-                  <article key={index} className="wj-topic">
-                    <span aria-hidden="true" className="wj-topic-number">
-                      {String(index + 1).padStart(2, '0')}
-                    </span>
+              <div className="wj-editorial-topics">
+                {page.topics.map((topic) => (
+                  <article key={topic.title} className="wj-editorial-topic">
                     <h2>{topic.title}</h2>
                     <p>{topic.description}</p>
                   </article>

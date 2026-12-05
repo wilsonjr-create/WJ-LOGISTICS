@@ -49,3 +49,22 @@ Production hosting must support application route fallback.
 The existing authentication implementation remains unchanged.
 Real browser HTTPS integration, isolated demo provisioning, shared
 login navigation and authentication translations remain pending.
+
+## Immersive institutional navigation
+
+The home page presents five continuous sections: Home, Platform,
+Solutions, Technology and About. Header navigation uses same-document
+fragment links, with a sticky header and scroll-aware active state.
+
+Existing institutional URLs remain accessible as standalone editorial
+pages. Login and demonstration information remain separate routes.
+
+Language selection uses accessible pressed-state buttons for Portuguese,
+English and Spanish, preserving the existing local preference.
+
+Four local WebP photographs are loaded lazily below the initial hero.
+All photography depicts fictional illustrative environments. Planned
+capabilities are distinguished from implemented engineering.
+
+Background video is deferred until suitable media is available.
+Reduced-motion preferences disable smooth scrolling.

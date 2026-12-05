@@ -21,20 +21,20 @@ test('renders the institutional home with the optimized local hero', async ({ pa
   expect(errors).toEqual([]);
 });
 
-test('navigates independently through all institutional pages', async ({ page }) => {
+test('navigates continuously through all institutional sections', async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 1080 });
   await page.goto('/');
 
   for (const [label, path, heading] of [
-    ['Platform', '/platform', 'One platform. Connected operations.'],
-    ['Solutions', '/solutions', 'Designed for transport operations.'],
-    ['Technology', '/technology', 'Engineering behind the platform.'],
-    ['About', '/about', 'Software engineering in motion.'],
-    ['Home', '/', 'Intelligent transport and logistics management.'],
+    ['Platform', '/#platform', 'One platform. Connected operations.'],
+    ['Solutions', '/#solutions', 'Designed for transport operations.'],
+    ['Technology', '/#technology', 'Engineering behind the platform.'],
+    ['About', '/#about', 'Software engineering in motion.'],
+    ['Home', '/#home', 'Intelligent transport and logistics management.'],
   ] as const) {
     await page.getByRole('navigation').getByRole('link', { name: label }).click();
     await expect(page).toHaveURL(new RegExp(`${path}$`));
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading ?? '');
+    await expect(page.getByRole('heading', { name: heading, exact: true })).toBeInViewport();
   }
 });
 
@@ -42,24 +42,28 @@ test('persists Portuguese and Spanish across navigation and reload', async ({ pa
   await page.setViewportSize({ width: 1920, height: 1080 });
   await page.goto('/');
 
-  await page.getByRole('combobox', { name: 'Language' }).selectOption('pt');
+  await page.getByRole('button', { name: 'PT', exact: true }).click();
 
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Gestão inteligente');
 
   await page.getByRole('navigation').getByRole('link', { name: 'Tecnologia' }).click();
 
   await expect(page.locator('html')).toHaveAttribute('lang', 'pt');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    'A engenharia por trás da plataforma.',
-  );
+  await expect(
+    page.getByRole('heading', {
+      name: 'A engenharia por trás da plataforma.',
+    }),
+  ).toBeInViewport();
 
-  await page.getByRole('combobox', { name: 'Idioma' }).selectOption('es');
+  await page.getByRole('button', { name: 'ES', exact: true }).click();
   await page.reload();
 
   await expect(page.locator('html')).toHaveAttribute('lang', 'es');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    'La ingeniería detrás de la plataforma.',
-  );
+  await expect(
+    page.getByRole('heading', {
+      name: 'La ingeniería detrás de la plataforma.',
+    }),
+  ).toBeInViewport();
 });
 
 test('opens the demo information page without creating a fake session', async ({ page }) => {
@@ -104,11 +108,11 @@ test('supports mobile navigation and language selection', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Menu' }).click();
 
-  await page.getByRole('combobox', { name: 'Language' }).selectOption('pt');
+  await page.getByRole('button', { name: 'PT', exact: true }).click();
 
   await page.getByRole('navigation').getByRole('link', { name: 'Plataforma' }).click();
 
-  await expect(page).toHaveURL(/\/platform$/);
+  await expect(page).toHaveURL(/\/#platform$/);
   await expect(page.locator('html')).toHaveAttribute('lang', 'pt');
 });
 
@@ -133,3 +137,60 @@ for (const viewport of [
     expect(dimensions.content).toBeLessThanOrEqual(dimensions.viewport);
   });
 }
+
+test('keeps the same document during institutional navigation', async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.goto('/');
+
+  const initialDocument = await page.evaluate(() => performance.timeOrigin);
+
+  await page
+    .getByRole('navigation')
+    .getByRole('link', {
+      name: 'Technology',
+    })
+    .click();
+
+  await expect(page.locator('#technology-heading')).toBeInViewport();
+
+  expect(await page.evaluate(() => performance.timeOrigin)).toBe(initialDocument);
+
+  await expect(
+    page.getByRole('navigation').getByRole('link', {
+      name: 'Technology',
+    }),
+  ).toHaveAttribute('aria-current', 'location');
+
+  await page.locator('#about').scrollIntoViewIfNeeded();
+
+  await expect(
+    page.getByRole('navigation').getByRole('link', {
+      name: 'About',
+    }),
+  ).toHaveAttribute('aria-current', 'location');
+});
+
+test('loads the four approved photographs and removes numbered topics', async ({ page }) => {
+  await page.goto('/');
+
+  for (const section of ['platform', 'solutions', 'technology', 'about']) {
+    const image = page.locator(`#${section} img`);
+    await image.scrollIntoViewIfNeeded();
+
+    await expect
+      .poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth))
+      .toBe(1672);
+
+    await expect(image).toHaveAttribute('loading', 'lazy');
+  }
+
+  await expect(page.locator('.wj-topic-number')).toHaveCount(0);
+});
+
+test('supports reduced motion and direct section links', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/#technology');
+
+  await expect(page.locator('#technology-heading')).toBeInViewport();
+  await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'auto');
+});

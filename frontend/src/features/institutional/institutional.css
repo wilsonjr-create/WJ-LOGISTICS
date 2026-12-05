@@ -616,3 +616,331 @@
     transition: none !important;
   }
 }
+
+/* Immersive institutional experience */
+
+html:has(.wj-immersive) {
+  scroll-behavior: smooth;
+}
+
+.wj-immersive {
+  --institutional-background: #0b151f;
+  --institutional-border: #293b4b;
+}
+
+.wj-immersive .wj-site-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: rgb(11 21 31 / 96%);
+  backdrop-filter: blur(18px);
+}
+
+.wj-immersive .wj-site-header-inner {
+  gap: 20px;
+}
+
+.wj-immersive .wj-site-navigation nav a[aria-current='location'] {
+  color: #f5f9fc;
+}
+
+.wj-immersive .wj-site-navigation nav a[aria-current='location']::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 4px;
+  height: 2px;
+  background: #458fc7;
+}
+
+.wj-immersive section[id],
+.wj-immersive main[id] {
+  scroll-margin-top: 96px;
+}
+
+.wj-immersive .wj-skip {
+  position: fixed;
+}
+
+.wj-language-premium {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 3px;
+  padding: 4px;
+  min-height: 44px;
+  border: 1px solid #334554;
+  border-radius: 7px;
+  background: #0a131d;
+}
+
+.wj-language-premium svg {
+  width: 17px;
+  height: 17px;
+  margin-inline: 6px;
+  color: #99aebe;
+}
+
+.wj-language-premium button {
+  min-width: 33px;
+  min-height: 34px;
+  padding-inline: 7px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: #a5b5c5;
+  font-size: 11px;
+  font-weight: 650;
+  cursor: pointer;
+  transition:
+    background 180ms ease,
+    color 180ms ease;
+}
+
+.wj-language-premium button:hover {
+  color: #fff;
+  background: #172b3b;
+}
+
+.wj-language-premium button[aria-pressed='true'] {
+  background: #243f55;
+  border-color: #395c77;
+  color: #f0f6fc;
+}
+
+.wj-immersive .wj-site-hero {
+  min-height: clamp(580px, 76svh, 920px);
+}
+
+.wj-immersive .wj-hero-copy {
+  width: min(49%, 690px);
+}
+
+.wj-immersive .wj-hero-copy h1 {
+  font-size: clamp(40px, 4vw, 72px);
+  font-weight: 630;
+  letter-spacing: -0.045em;
+}
+
+.wj-immersive .wj-pillar-section {
+  background: #101d29;
+}
+
+.wj-immersive .wj-platform-link {
+  padding-bottom: 36px;
+}
+
+.wj-editorial {
+  border-top: 1px solid #293b4b;
+  background: #0b151f;
+}
+
+.wj-editorial-solutions,
+.wj-editorial-about {
+  background: #111e2a;
+}
+
+.wj-editorial-visual {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  min-height: clamp(520px, 73svh, 900px);
+  overflow: hidden;
+}
+
+.wj-editorial-visual > img,
+.wj-editorial-shade {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.wj-editorial-visual > img {
+  z-index: -2;
+  object-fit: cover;
+  object-position: center;
+}
+
+.wj-editorial-shade {
+  z-index: -1;
+  background: linear-gradient(
+    90deg,
+    rgb(8 17 26 / 97%) 0%,
+    rgb(8 17 26 / 88%) 26%,
+    rgb(8 17 26 / 48%) 52%,
+    rgb(8 17 26 / 8%) 100%
+  );
+}
+
+.wj-editorial-intro {
+  padding-block: 80px;
+}
+
+.wj-editorial-heading {
+  max-width: min(49%, 700px);
+}
+
+.wj-editorial-heading h1,
+.wj-editorial-heading h2 {
+  margin-top: 24px;
+  font-size: clamp(38px, 4vw, 72px);
+  line-height: 1.1;
+  letter-spacing: -0.045em;
+  font-weight: 630;
+  text-wrap: balance;
+}
+
+.wj-editorial-heading > p:last-child {
+  margin-top: 26px;
+  max-width: 580px;
+  font-size: clamp(16px, 1.3vw, 20px);
+  line-height: 1.75;
+  color: #d8e2ec;
+}
+
+.wj-editorial-body {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: clamp(44px, 6vw, 110px);
+  padding-block: clamp(64px, 7vw, 110px);
+}
+
+.wj-editorial-lead {
+  max-width: 620px;
+  color: #c4d0db;
+  font-size: clamp(17px, 1.4vw, 22px);
+  line-height: 1.85;
+}
+
+.wj-editorial-topics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 36px 32px;
+}
+
+.wj-editorial-topic {
+  border-top: 1px solid #354b5e;
+  padding-top: 20px;
+}
+
+.wj-editorial-topic h2,
+.wj-editorial-topic h3 {
+  color: #edf3f8;
+  font-size: clamp(18px, 1.5vw, 24px);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.wj-editorial-topic p {
+  margin-top: 12px;
+  color: #acbdcb;
+  line-height: 1.75;
+  font-size: 15px;
+}
+
+@media (max-width: 1399px) {
+  .wj-immersive .wj-menu-toggle {
+    display: block;
+  }
+
+  .wj-immersive .wj-site-navigation {
+    display: none;
+  }
+
+  .wj-immersive .wj-site-navigation.is-open {
+    position: absolute;
+    inset: 100% 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 20px;
+    padding: 24px 32px;
+    max-height: calc(100dvh - 88px);
+    overflow-y: auto;
+    background: #0b151f;
+    border-bottom: 1px solid #293b4b;
+  }
+
+  .wj-immersive .wj-site-navigation nav,
+  .wj-immersive .wj-site-actions {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 800px) {
+  .wj-immersive section[id],
+  .wj-immersive main[id] {
+    scroll-margin-top: 80px;
+  }
+
+  .wj-immersive .wj-site-hero {
+    min-height: 0;
+  }
+
+  .wj-immersive .wj-hero-copy {
+    width: 100%;
+  }
+
+  .wj-immersive .wj-hero-copy h1 {
+    font-size: clamp(34px, 7vw, 48px);
+  }
+
+  .wj-editorial-visual {
+    min-height: 0;
+    display: block;
+    padding-top: min(62vw, 440px);
+  }
+
+  .wj-editorial-visual > img,
+  .wj-editorial-shade {
+    height: min(62vw, 440px);
+  }
+
+  .wj-editorial-shade {
+    background: linear-gradient(0deg, #0b151f, transparent 48%);
+  }
+
+  .wj-editorial-intro {
+    padding-block: 24px 36px;
+  }
+
+  .wj-editorial-heading {
+    max-width: 100%;
+  }
+
+  .wj-editorial-heading h1,
+  .wj-editorial-heading h2 {
+    font-size: clamp(32px, 7vw, 48px);
+  }
+
+  .wj-editorial-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 36px;
+    padding-block: 24px 56px;
+  }
+
+  .wj-editorial-topics {
+    gap: 28px 24px;
+  }
+}
+
+@media (max-width: 520px) {
+  .wj-editorial-topics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .wj-language-premium button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:has(.wj-immersive) {
+    scroll-behavior: auto;
+  }
+}

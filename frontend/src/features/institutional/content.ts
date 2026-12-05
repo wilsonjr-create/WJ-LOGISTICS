@@ -493,3 +493,36 @@ export const content: Record<Language, SiteContent> = {
     },
   },
 };
+
+export const editorial: Record<Language, Record<Exclude<ContentPage, 'demo'>, string>> = {
+  en: {
+    platform:
+      'Transport management depends on a consistent view of vehicles, responsibilities and operational information. WJ Logistics is designed to bring these elements together through a modular system, connecting the implemented fleet API with future dispatch, tracking and financial workflows. Each capability is developed and verified independently before being integrated into the operational workspace.',
+    solutions:
+      'From vehicle availability to the completion of a shipment, transport operations require coordination across multiple stages. The project explores how structured records, controlled assignments and simulated route monitoring can support better operational decisions. Future financial modules will connect transport activity with the costs involved in keeping a fleet on the road.',
+    technology:
+      'The architecture separates identity management from operational services, with an API gateway controlling access to backend capabilities. Strict TypeScript contracts, automated regression tests and isolated persistence provide a foundation for controlled evolution. Event-driven tracking, distributed infrastructure and observability will extend this architecture in subsequent development stages.',
+    about:
+      'WJ Logistics is an independent software engineering portfolio inspired by European road transport. Its purpose is to demonstrate how a complex operational product can evolve from domain modelling and secure APIs into an integrated user experience. The company and photography are illustrative, while the source code, architecture and automated verification represent the actual development work.',
+  },
+  pt: {
+    platform:
+      'A gestão de transporte depende de uma visão consistente dos veículos, das responsabilidades e das informações operacionais. A WJ Logistics foi projetada para integrar esses elementos em um sistema modular, conectando a API de frota implementada aos futuros fluxos de despacho, rastreamento e gestão financeira. Cada capacidade é desenvolvida e validada individualmente antes de integrar o ambiente operacional.',
+    solutions:
+      'Da disponibilidade dos veículos à conclusão de uma entrega, as operações de transporte exigem coordenação entre diferentes etapas. O projeto explora como registros estruturados, atribuições controladas e monitoramento simulado de rotas podem apoiar melhores decisões operacionais. Os futuros módulos financeiros relacionarão as atividades de transporte aos custos envolvidos na manutenção de uma frota em movimento.',
+    technology:
+      'A arquitetura separa a gestão de identidade dos serviços operacionais, utilizando um API Gateway para controlar o acesso às capacidades do backend. Contratos TypeScript estritos, testes automatizados e persistência isolada sustentam uma evolução controlada. Rastreamento orientado a eventos, infraestrutura distribuída e observabilidade ampliarão essa arquitetura nas próximas etapas.',
+    about:
+      'A WJ Logistics é um projeto independente de portfólio de engenharia de software, inspirado no transporte rodoviário europeu. Seu propósito é demonstrar como um produto operacional complexo pode evoluir da modelagem de domínio e de APIs seguras até uma experiência integrada. A empresa e as fotografias são ilustrativas, enquanto o código-fonte, a arquitetura e as verificações automatizadas representam o trabalho real de desenvolvimento.',
+  },
+  es: {
+    platform:
+      'La gestión del transporte requiere una visión coherente de los vehículos, las responsabilidades y la información operativa. WJ Logistics está diseñada para integrar estos elementos en un sistema modular, conectando la API de flotas implementada con futuros flujos de despacho, seguimiento y gestión financiera. Cada capacidad se desarrolla y verifica de manera independiente antes de integrarse en el entorno operativo.',
+    solutions:
+      'Desde la disponibilidad de los vehículos hasta la finalización de una entrega, las operaciones de transporte requieren coordinación entre distintas etapas. El proyecto explora cómo los registros estructurados, las asignaciones controladas y el seguimiento simulado de rutas pueden apoyar mejores decisiones operativas. Los futuros módulos financieros relacionarán las actividades de transporte con los costes de mantener una flota en movimiento.',
+    technology:
+      'La arquitectura separa la gestión de identidad de los servicios operativos, utilizando una puerta de enlace API para controlar el acceso al backend. Los contratos estrictos de TypeScript, las pruebas automatizadas y la persistencia aislada permiten una evolución controlada. El seguimiento orientado a eventos, la infraestructura distribuida y la observabilidad ampliarán esta arquitectura en las siguientes etapas.',
+    about:
+      'WJ Logistics es un proyecto independiente de portafolio de ingeniería de software inspirado en el transporte europeo por carretera. Su propósito es demostrar cómo un producto operativo complejo puede evolucionar desde el modelado de dominio y las API seguras hasta una experiencia integrada. La empresa y las fotografías son ilustrativas, mientras que el código fuente, la arquitectura y las verificaciones automatizadas representan el trabajo real de desarrollo.',
+  },
+};

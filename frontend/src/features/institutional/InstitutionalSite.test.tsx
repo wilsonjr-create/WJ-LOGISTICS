@@ -30,8 +30,10 @@ describe('institutional website', () => {
   it.each(navigationPaths)('renders the correct active navigation for %s', (path) => {
     render(<InstitutionalSite path={path} />);
 
-    const current = screen.getByRole('link', { current: 'page' });
-    expect(current).toHaveAttribute('href', path);
+    const current = screen.getByRole('link', {
+      current: path === '/' ? 'location' : 'page',
+    });
+    expect(current).toHaveAttribute('href', path === '/' ? '/#home' : `/#${path.slice(1)}`);
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
   });
 
@@ -51,17 +53,14 @@ describe('institutional website', () => {
   it('translates the page and persists the selected language', () => {
     render(<InstitutionalSite path="/" />);
 
-    fireEvent.change(screen.getByRole('combobox', { name: 'Language' }), {
-      target: { value: 'pt' },
-    });
+    fireEvent.click(screen.getByRole('button', { name: 'PT' }));
+    expect(screen.getByRole('button', { name: 'PT' })).toHaveAttribute('aria-pressed', 'true');
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(content.pt.headline);
     expect(document.documentElement.lang).toBe('pt');
     expect(localStorage.getItem(LANGUAGE_KEY)).toBe('pt');
 
-    fireEvent.change(screen.getByRole('combobox', { name: 'Idioma' }), {
-      target: { value: 'es' },
-    });
+    fireEvent.click(screen.getByRole('button', { name: 'ES' }));
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(content.es.headline);
     expect(document.documentElement.lang).toBe('es');
@@ -102,5 +101,47 @@ describe('institutional website', () => {
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('404');
     expect(screen.getAllByRole('link', { name: 'Home' })).toHaveLength(2);
+  });
+});
+
+describe('immersive institutional sections', () => {
+  it('renders all four photographic sections on one page', () => {
+    const { container } = render(<InstitutionalSite path="/" />);
+
+    for (const section of ['platform', 'solutions', 'technology', 'about'] as const) {
+      expect(
+        screen.getByRole('heading', {
+          name: content.en.pages[section].title,
+        }),
+      ).toBeInTheDocument();
+
+      expect(container.querySelector(`#${section} img`)).toHaveAttribute(
+        'src',
+        `/brand/wj-${section}.webp`,
+      );
+    }
+
+    expect(container.querySelector('.wj-topic-number')).toBeNull();
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+  });
+
+  it('translates the editorial sections without replacing the home page', () => {
+    render(<InstitutionalSite path="/" />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'PT' }));
+
+    expect(
+      screen.getByRole('heading', {
+        name: content.pt.pages.platform.title,
+      }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'ES' }));
+
+    expect(
+      screen.getByRole('heading', {
+        name: content.es.pages.technology.title,
+      }),
+    ).toBeInTheDocument();
   });
 });
