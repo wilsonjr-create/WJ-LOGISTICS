@@ -2,7 +2,7 @@ import { LoginPage } from './LoginPage';
 import { createBrowserSession } from './browserSession';
 import './login.css';
 
-const artwork = '/brand/wj-institutional.png';
+const artwork = '/brand/wj-hero.webp';
 
 const session = createBrowserSession(import.meta.env.VITE_API_BASE_URL || 'https://localhost:8080');
 

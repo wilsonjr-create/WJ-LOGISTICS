@@ -22,7 +22,7 @@ The institutional pages share a header, footer and language selector.
 English is the default. Portuguese and Spanish are supported on
 institutional pages. Only the selected language is stored locally.
 
-Secure workspace translation and visual integration remain pending.
+The secure workspace shares the institutional language preference and visual identity.
 
 ## Visual assets
 
@@ -47,8 +47,7 @@ Native navigation is used without additional dependencies.
 Production hosting must support application route fallback.
 
 The existing authentication implementation remains unchanged.
-Real browser HTTPS integration, isolated demo provisioning, shared
-login navigation and authentication translations remain pending.
+Real browser HTTPS integration and isolated demo provisioning remain pending.
 
 ## Immersive institutional navigation
 

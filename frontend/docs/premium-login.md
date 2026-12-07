@@ -1,49 +1,48 @@
-# Premium Login Interface
+# Premium Secure Workspace
 
-The premium entry experience is available at `/login`.
+The secure entry experience is available at `/login`.
 
-The existing foundation route remains unchanged until the
-authentication integration checkpoint is complete.
+The workspace shares the institutional visual identity, optimized local
+photography, language preference and native navigation.
+
+English, Portuguese and Spanish are supported for the login interface
+and safe authentication messages. Only the language preference is
+persisted by the presentation layer.
 
 ## Access paths
 
-- Explore Live Demo is visibly unavailable until isolated visitor
-  provisioning is implemented.
+- Home returns to the institutional website.
+- Explore Live Demo opens the demonstration availability page.
 - Secure Workspace uses the actual authentication API and coordinated
   browser session manager.
 
-There are no public administrative credentials or fake authenticated
-users in the production interface.
+No public administrative credentials, fake authenticated users or
+company registration workflows are provided.
 
 ## API configuration
 
-`VITE_API_BASE_URL` configures the HTTPS gateway origin.
-
-The local default is `https://localhost:8080`. Deployment must provide
-its approved gateway origin and trusted TLS certificate.
+`VITE_API_BASE_URL` configures the approved HTTPS gateway origin.
+The local default is `https://localhost:8080`.
 
 The browser must support secure-context Web Locks and the session
 coordination journal. Backend authorization remains authoritative.
 
 ## Session behavior
 
-Login is explicitly initiated by the operator. Authentication is not
+Authentication is explicitly initiated by the operator and is not
 automatically retried. Password input is cleared after submission.
 
-The UI subscribes to the reactive session store. Successful login
-shows only basic authenticated identity and a sign-out action until
-the actual dashboard is implemented.
+The original authentication controller, reactive session management,
+CSRF flow, session coordination and API contracts remain unchanged.
 
-Automatic session bootstrap, proactive renewal and real browser
-HTTPS integration remain pending.
+Successful authentication exposes basic identity and explicit sign-out
+until the operational dashboard is implemented.
 
 ## Validation boundaries
 
 Component tests use synthetic API responses. Chromium tests exercise
-the real interface without contacting the authentication backend.
+the real presentation and navigation without provisioning real users.
 
-The local institutional raster artwork is optional during this
-checkpoint. The existing vector lockup is the fallback.
-
-The final application entry route, public demonstration provisioning,
-internationalization and operational dashboard remain pending.
+Real browser HTTPS integration, automatic session bootstrap,
+proactive renewal, isolated demo provisioning and the operational
+dashboard remain pending.

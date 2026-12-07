@@ -8,6 +8,7 @@ import { createReactiveSession } from './reactiveSession';
 import { LoginPage } from './LoginPage';
 
 function fixture() {
+  localStorage.removeItem('wj-logistics-language-v1');
   let raw: string | null = null;
 
   const response = {
@@ -74,16 +75,22 @@ describe('premium login interface', () => {
 
     expect(screen.getByRole('heading', { name: 'Secure Workspace' })).toBeInTheDocument();
 
-    expect(screen.getByRole('heading', { name: 'Explore Live Demo' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Explore Live Demo' })).toHaveAttribute(
+      'href',
+      '/demo',
+    );
 
     expect(screen.getByRole('img')).toHaveAttribute('src', '/brand/wj-lockup.svg');
     expect(api.login).not.toHaveBeenCalled();
   });
 
-  it('keeps the demo disabled until isolated provisioning exists', () => {
+  it('links only to demo availability information', () => {
     fixture();
 
-    expect(screen.getByRole('button', { name: 'Enter Live Demo' })).toBeDisabled();
+    expect(screen.getByRole('link', { name: 'Explore Live Demo' })).toHaveAttribute(
+      'href',
+      '/demo',
+    );
   });
 
   it('uses accessible labels and required credentials', () => {
@@ -223,5 +230,44 @@ describe('premium login interface', () => {
     });
 
     expect(api.logout).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('workspace localization', () => {
+  it('switches languages without submitting authentication', () => {
+    const { api } = fixture();
+
+    fireEvent.click(screen.getByRole('button', { name: /^PT$/ }));
+    expect(screen.getByRole('heading', { name: 'Área Segura' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Senha', { exact: true })).toBeRequired();
+    expect(document.documentElement.lang).toBe('pt');
+    expect(localStorage.getItem('wj-logistics-language-v1')).toBe('pt');
+
+    fireEvent.click(screen.getByRole('button', { name: /^ES$/ }));
+    expect(screen.getByLabelText('Contraseña', { exact: true })).toBeRequired();
+
+    fireEvent.click(screen.getByRole('button', { name: /^EN$/ }));
+    expect(screen.getByLabelText('Password', { exact: true })).toBeRequired();
+    expect(api.login).not.toHaveBeenCalled();
+  });
+
+  it('translates existing safe authentication errors', async () => {
+    const { api, submit } = fixture();
+
+    api.login.mockRejectedValueOnce(new ApiError('unauthorized'));
+    submit();
+
+    await screen.findByRole('alert');
+
+    fireEvent.click(screen.getByRole('button', { name: /^PT$/ }));
+    expect(screen.getByRole('alert')).toHaveTextContent('E-mail ou senha inválidos.');
+
+    fireEvent.click(screen.getByRole('button', { name: /^ES$/ }));
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Correo electrónico o contraseña incorrectos.',
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /^EN$/ }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Invalid email or password.');
   });
 });
