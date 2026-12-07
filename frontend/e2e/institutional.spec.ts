@@ -175,7 +175,7 @@ test('loads the four approved photographs and removes numbered topics', async ({
 
   for (const section of ['platform', 'solutions', 'technology', 'about']) {
     const image = page.locator(`#${section} img`);
-    await image.scrollIntoViewIfNeeded();
+    await page.locator(`#${section} .wj-editorial-visual`).scrollIntoViewIfNeeded();
 
     await expect
       .poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth))
@@ -193,4 +193,53 @@ test('supports reduced motion and direct section links', async ({ page }) => {
 
   await expect(page.locator('#technology-heading')).toBeInViewport();
   await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'auto');
+});
+
+test('preserves static high-quality photography with premium styling', async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+
+  await expect(page.locator('video')).toHaveCount(0);
+  await expect(page.locator('.wj-motion-toggle')).toHaveCount(0);
+
+  const hero = page.locator('.wj-hero-image');
+
+  await expect(hero).toHaveCSS('animation-name', 'none');
+  await expect(hero).toHaveCSS('transform', 'none');
+  await expect(hero).toHaveAttribute('src', '/brand/wj-hero.webp');
+
+  for (const section of ['platform', 'solutions', 'technology', 'about']) {
+    const image = page.locator(`#${section} img`);
+
+    await expect(image).toHaveCSS('animation-name', 'none');
+    await expect(image).toHaveCSS('transform', 'none');
+  }
+
+  const action = page.locator('.wj-hero-actions .wj-site-primary');
+
+  await action.hover();
+
+  await expect(action).toHaveCSS('translate', '0px -2px');
+});
+
+test('honors reduced motion in the premium interface', async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+
+  await expect(page.locator('.wj-premium-intro')).toHaveCSS('animation-name', 'none');
+
+  await expect(page.locator('.wj-premium-intro')).toHaveCSS('opacity', '1');
+
+  for (const element of await page.locator('.wj-premium-reveal').all()) {
+    await expect(element).toHaveCSS('animation-name', 'none');
+    await expect(element).toHaveCSS('opacity', '1');
+  }
+
+  const action = page.locator('.wj-hero-actions .wj-site-primary');
+
+  await action.hover();
+
+  await expect(action).toHaveCSS('translate', 'none');
 });

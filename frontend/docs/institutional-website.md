@@ -68,3 +68,21 @@ capabilities are distinguished from implemented engineering.
 
 Background video is deferred until suitable media is available.
 Reduced-motion preferences disable smooth scrolling.
+
+## Premium Tailwind refinement
+
+Tailwind CSS utilities provide interaction states, selection behavior
+and reusable presentation refinements.
+
+Custom CSS preserves the institutional visual identity and provides
+progressive content animation using native scroll-driven animations
+where supported.
+
+All five optimized WebP photographs remain static. The rejected
+low-resolution cinematic video is not included in the application.
+
+Unsupported scroll-animation implementations retain visible content.
+Reduced-motion preferences disable content animation and motion-based
+microinteractions.
+
+No additional runtime dependencies are required.

@@ -79,7 +79,7 @@ function EditorialSection({
         />
         <div className="wj-editorial-shade" />
         <div className="wj-site-container wj-editorial-intro">
-          <div className="wj-editorial-heading">
+          <div className="wj-editorial-heading wj-premium-reveal">
             <p className="wj-site-eyebrow">{page.eyebrow}</p>
             <Heading id={`${section}-heading`}>{page.title}</Heading>
             <p>{page.description}</p>
@@ -87,10 +87,10 @@ function EditorialSection({
         </div>
       </div>
       <div className="wj-site-container wj-editorial-body">
-        <p className="wj-editorial-lead">{editorial[language][section]}</p>
+        <p className="wj-editorial-lead wj-premium-reveal">{editorial[language][section]}</p>
         <div className="wj-editorial-topics">
           {page.topics.map((topic) => (
-            <article key={topic.title} className="wj-editorial-topic">
+            <article key={topic.title} className="wj-editorial-topic wj-premium-reveal min-w-0">
               <h3>{topic.title}</h3>
               <p>{topic.description}</p>
             </article>
@@ -180,7 +180,7 @@ export function InstitutionalSite({ path }: InstitutionalSiteProps) {
         {copy.skip}
       </a>
 
-      <header className="wj-site-header">
+      <header className="wj-site-header backdrop-blur-xl">
         <div className="wj-site-header-inner">
           <a
             href="/#home"
@@ -224,7 +224,11 @@ export function InstitutionalSite({ path }: InstitutionalSiteProps) {
             </nav>
 
             <div className="wj-site-actions">
-              <div className="wj-language-premium" role="group" aria-label={copy.language}>
+              <div
+                className="wj-language-premium select-none"
+                role="group"
+                aria-label={copy.language}
+              >
                 <svg
                   viewBox="0 0 24 24"
                   fill="none"
@@ -253,10 +257,16 @@ export function InstitutionalSite({ path }: InstitutionalSiteProps) {
                 ))}
               </div>
 
-              <a className="wj-site-button wj-site-outline" href="/login">
+              <a
+                className="wj-site-button wj-site-outline select-none motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 motion-safe:active:scale-[0.99]"
+                href="/login"
+              >
                 {copy.secure}
               </a>
-              <a className="wj-site-button wj-site-primary" href="/demo">
+              <a
+                className="wj-site-button wj-site-primary select-none motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 motion-safe:active:scale-[0.99]"
+                href="/demo"
+              >
                 {copy.demo}
               </a>
             </div>
@@ -278,15 +288,21 @@ export function InstitutionalSite({ path }: InstitutionalSiteProps) {
               />
               <div className="wj-hero-shade" />
               <div className="wj-site-container wj-hero-content">
-                <div className="wj-hero-copy">
+                <div className="wj-hero-copy wj-premium-intro">
                   <p className="wj-site-eyebrow">{copy.eyebrow}</p>
                   <h1 id="hero-heading">{copy.headline}</h1>
                   <p className="wj-hero-description">{copy.description}</p>
                   <div className="wj-hero-actions">
-                    <a className="wj-site-button wj-site-primary" href="/demo">
+                    <a
+                      className="wj-site-button wj-site-primary select-none motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 motion-safe:active:scale-[0.99]"
+                      href="/demo"
+                    >
                       <span aria-hidden="true">▶</span> {copy.demo}
                     </a>
-                    <a className="wj-site-button wj-site-outline" href="/login">
+                    <a
+                      className="wj-site-button wj-site-outline select-none motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 motion-safe:active:scale-[0.99]"
+                      href="/login"
+                    >
                       {copy.secure}
                     </a>
                   </div>
@@ -332,14 +348,20 @@ export function InstitutionalSite({ path }: InstitutionalSiteProps) {
             {page ? (
               <div className="wj-editorial-topics">
                 {page.topics.map((topic) => (
-                  <article key={topic.title} className="wj-editorial-topic">
+                  <article
+                    key={topic.title}
+                    className="wj-editorial-topic wj-premium-reveal min-w-0"
+                  >
                     <h2>{topic.title}</h2>
                     <p>{topic.description}</p>
                   </article>
                 ))}
               </div>
             ) : (
-              <a className="wj-site-button wj-site-outline" href="/">
+              <a
+                className="wj-site-button wj-site-outline select-none motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 motion-safe:active:scale-[0.99]"
+                href="/"
+              >
                 {copy.navigation[0]}
               </a>
             )}
