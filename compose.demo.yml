@@ -1,0 +1,25 @@
+services:
+  demo-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: wj_demo
+      POSTGRES_USER: wj_demo
+      POSTGRES_PASSWORD: ${DEMO_DB_PASSWORD:?Demo database password required}
+    volumes:
+      - demo-data:/var/lib/postgresql/data
+    networks:
+      - demo-data-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wj_demo -d wj_demo"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+    stop_grace_period: 30s
+
+networks:
+  demo-data-network:
+    internal: true
+
+volumes:
+  demo-data:
