@@ -47,7 +47,8 @@ Native navigation is used without additional dependencies.
 Production hosting must support application route fallback.
 
 The existing authentication implementation remains unchanged.
-Real browser HTTPS integration and isolated demo provisioning remain pending.
+Real browser HTTPS integration has been validated locally.
+Isolated demo provisioning remains pending.
 
 ## Immersive institutional navigation
 

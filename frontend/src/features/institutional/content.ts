@@ -127,7 +127,7 @@ export const content: Record<Language, SiteContent> = {
           {
             title: 'Authentication',
             description:
-              'JWT access tokens, refresh rotation, CSRF protection and browser session coordination. Real browser HTTPS integration is pending.',
+              'JWT access tokens, refresh rotation, CSRF protection and browser session coordination. Real browser HTTPS integration has been validated locally.',
           },
           {
             title: 'Automated verification',
@@ -281,7 +281,7 @@ export const content: Record<Language, SiteContent> = {
           {
             title: 'Autenticação',
             description:
-              'JWT, rotação de refresh tokens, proteção CSRF e coordenação de sessões. A integração HTTPS real no navegador está pendente.',
+              'JWT, rotação de refresh tokens, proteção CSRF e coordenação de sessões. A integração HTTPS real no navegador foi validada localmente.',
           },
           {
             title: 'Verificação automatizada',
@@ -432,7 +432,7 @@ export const content: Record<Language, SiteContent> = {
           {
             title: 'Autenticación',
             description:
-              'JWT, rotación de tokens de renovación, protección CSRF y coordinación de sesiones. La integración HTTPS real en navegador está pendiente.',
+              'JWT, rotación de tokens de renovación, protección CSRF y coordinación de sesiones. La integración HTTPS real en navegador ha sido validada localmente.',
           },
           {
             title: 'Verificación automatizada',

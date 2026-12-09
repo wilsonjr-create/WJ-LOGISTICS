@@ -43,6 +43,12 @@ until the operational dashboard is implemented.
 Component tests use synthetic API responses. Chromium tests exercise
 the real presentation and navigation without provisioning real users.
 
-Real browser HTTPS integration, automatic session bootstrap,
-proactive renewal, isolated demo provisioning and the operational
-dashboard remain pending.
+Real browser HTTPS integration has been validated against the local
+Java 25 microservices environment, including explicit refresh rotation
+and cross-tab session invalidation.
+
+See [Real Browser HTTPS Integration](real-browser-https-integration.md)
+for the observed results and validation boundaries.
+
+Automatic session bootstrap, proactive renewal, isolated demo
+provisioning and the operational dashboard remain pending.
