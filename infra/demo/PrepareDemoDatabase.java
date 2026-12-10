@@ -63,16 +63,91 @@ public final class PrepareDemoDatabase {
                 .cleanDisabled(true)
                 .load();
 
+        var before = flyway.info().all();
+
+        require(
+                before.length == 2,
+                "Unexpected demo migration inventory"
+        );
+
+        int alreadyApplied = 0;
+        boolean pendingSeen = false;
+
+        for (int index = 0; index < before.length; index++) {
+
+            var migration = before[index];
+
+            require(
+                    migration.getVersion() != null
+                            && Integer.toString(index + 1)
+                                    .equals(
+                                            migration.getVersion()
+                                                    .getVersion()
+                                    ),
+                    "Unexpected demo migration version"
+            );
+
+            String state = migration.getState().name();
+
+            if ("SUCCESS".equals(state)) {
+
+                require(
+                        !pendingSeen,
+                        "Unexpected migration history order"
+                );
+
+                alreadyApplied++;
+
+            } else {
+
+                require(
+                        "PENDING".equals(state),
+                        "Unexpected demo migration state"
+                );
+
+                pendingSeen = true;
+            }
+        }
+
         var result = flyway.migrate();
 
         require(
-                result.migrationsExecuted == 1,
+                result.migrationsExecuted == 2 - alreadyApplied,
                 "Unexpected migration count"
         );
 
         flyway.validate();
 
-        log("DEMO_MIGRATION_V1: APPLIED");
+        var after = flyway.info().all();
+
+        require(
+                after.length == 2,
+                "Unexpected final migration inventory"
+        );
+
+        for (int index = 0; index < after.length; index++) {
+
+            var migration = after[index];
+
+            require(
+                    migration.getVersion() != null
+                            && Integer.toString(index + 1)
+                                    .equals(
+                                            migration.getVersion()
+                                                    .getVersion()
+                                    )
+                            && "SUCCESS".equals(
+                                    migration.getState().name()
+                            ),
+                    "Unexpected final migration state"
+            );
+        }
+
+        log("DEMO_MIGRATIONS_EXECUTED: "
+                + result.migrationsExecuted);
+
+        log("DEMO_MIGRATION_V1: VERIFIED");
+        log("DEMO_MIGRATION_V2: VERIFIED");
         log("FLYWAY_VALIDATION: PASSED");
     }
 
