@@ -1,0 +1,50 @@
+services:
+  demo-maintenance:
+    image: postgres:17-alpine
+    pull_policy: never
+    user: "10001:10001"
+    restart: unless-stopped
+    depends_on:
+      demo-db:
+        condition: service_healthy
+    networks:
+      - demo-data-network
+    entrypoint: ["/bin/sh"]
+    command: ["/scheduler.sh", "300"]
+    secrets:
+      - source: demo_maintenance_password
+        target: demo_maintenance_password
+    volumes:
+      - type: bind
+        source: ./infra/demo/retention-worker.sh
+        target: /worker.sh
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./infra/demo/retention-scheduler.sh
+        target: /scheduler.sh
+        read_only: true
+        bind:
+          create_host_path: false
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,noexec,size=16m
+      - /var/lib/postgresql/data:rw,nosuid,nodev,noexec,size=1m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 128m
+    cpus: 0.5
+    pids_limit: 32
+    stop_grace_period: 35s
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "3"
+
+secrets:
+  demo_maintenance_password:
+    file: ${WJ_DEMO_MAINTENANCE_SECRET_FILE:?Maintenance secret required}
