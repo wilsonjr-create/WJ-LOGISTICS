@@ -354,6 +354,59 @@ class DemoSessionIntegrationTest {
     }
 
     @Test
+    void databasePreventsReactivationAndRevocationRewrite() {
+
+        var service = service(START, 20);
+        var issued = service.issue().orElseThrow();
+
+        assertTrue(service.revoke(issued.credential()));
+
+        assertThrows(
+                DataIntegrityViolationException.class,
+                () -> jdbc.update(
+                        """
+                        UPDATE demo_sessions
+                        SET revoked_at = NULL
+                        WHERE workspace_id = ?
+                        """,
+                        issued.session().workspaceId()
+                )
+        );
+
+        assertThrows(
+                DataIntegrityViolationException.class,
+                () -> jdbc.update(
+                        """
+                        UPDATE demo_sessions
+                        SET revoked_at = revoked_at
+                            + INTERVAL '1 second'
+                        WHERE workspace_id = ?
+                        """,
+                        issued.session().workspaceId()
+                )
+        );
+
+        assertEquals(
+                1,
+                jdbc.update(
+                        """
+                        UPDATE demo_sessions
+                        SET revoked_at = revoked_at
+                        WHERE workspace_id = ?
+                        """,
+                        issued.session().workspaceId()
+                )
+        );
+
+        assertTrue(
+                service.authorize(issued.credential()).isEmpty()
+        );
+
+        assertFalse(service.revoke(issued.credential()));
+    }
+
+
+    @Test
     void validatesDomainAndRejectsCredentialsBeforeIssuance() {
 
         assertThrows(
