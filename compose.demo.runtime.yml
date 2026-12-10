@@ -1,0 +1,44 @@
+services:
+  demo-server:
+    image: wj-logistics-demo:35.3.5.8.1
+    pull_policy: never
+    user: "10001:10001"
+    restart: unless-stopped
+
+    depends_on:
+      demo-db:
+        condition: service_healthy
+
+    networks:
+      - demo-data-network
+
+    secrets:
+      - source: demo_runtime_password
+        target: demo_db_password
+
+    read_only: true
+
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=128m
+
+    cap_drop:
+      - ALL
+
+    security_opt:
+      - no-new-privileges:true
+
+    mem_limit: 768m
+    cpus: 2.0
+    pids_limit: 128
+
+    stop_grace_period: 30s
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+secrets:
+  demo_runtime_password:
+    file: ${WJ_DEMO_RUNTIME_SECRET_FILE:?Demo runtime secret file required}
