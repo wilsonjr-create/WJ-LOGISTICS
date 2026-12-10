@@ -57,6 +57,7 @@ public final class DemoServerMain {
                 var runtime = DemoRuntime.open(password);
                 var server = DemoHttpServer.start(
                         runtime.sessions(),
+                        runtime::isReady,
                         InetAddress.getByName("0.0.0.0"),
                         PORT
                 )

@@ -287,6 +287,8 @@ class DemoRuntimeIntegrationTest {
 
         runtime.close();
 
+        assertFalse(runtime.isReady());
+
         assertThrows(
                 IllegalStateException.class,
                 runtime::sessions

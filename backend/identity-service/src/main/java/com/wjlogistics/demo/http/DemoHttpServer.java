@@ -12,6 +12,7 @@ import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 
 import java.net.InetAddress;
 import java.util.Objects;
+import java.util.function.BooleanSupplier;
 
 /**
  * Dedicated HTTP server for the isolated demo session API.
@@ -34,12 +35,16 @@ public final class DemoHttpServer implements AutoCloseable {
 
     public static DemoHttpServer start(
             DemoSessionService sessions,
+            BooleanSupplier readiness,
             InetAddress bindAddress,
             int port
     ) {
 
         Objects.requireNonNull(
                 sessions, "Demo session service is required");
+
+        Objects.requireNonNull(
+                readiness, "Readiness check is required");
 
         Objects.requireNonNull(
                 bindAddress, "Bind address is required");
@@ -85,9 +90,15 @@ public final class DemoHttpServer implements AutoCloseable {
                     () -> sessions
             );
 
+            context.registerBean(
+                    BooleanSupplier.class,
+                    () -> readiness
+            );
+
             context.register(
                     DemoMvcConfiguration.class,
-                    DemoSessionController.class
+                    DemoSessionController.class,
+                    DemoReadinessController.class
             );
 
             context.registerBean(

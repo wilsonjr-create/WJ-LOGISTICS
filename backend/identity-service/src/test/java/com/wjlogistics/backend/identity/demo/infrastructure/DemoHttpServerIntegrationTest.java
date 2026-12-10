@@ -153,7 +153,7 @@ class DemoHttpServerIntegrationTest {
             throws Exception {
 
         return DemoHttpServer.start(
-                runtime.sessions(),
+                runtime.sessions(), runtime::isReady,
                 InetAddress.getByName("127.0.0.1"),
                 0
         );
@@ -562,6 +562,215 @@ class DemoHttpServerIntegrationTest {
         }
     }
 
+    private static final String READINESS_PATH =
+            "/internal/demo/ready";
+
+    private static void assertReadiness(
+            HttpResponse<String> response,
+            int expectedStatus,
+            String expectedState
+    ) {
+
+        assertEquals(
+                expectedStatus, response.statusCode()
+        );
+
+        assertEquals(
+                expectedState, field(response, "status")
+        );
+
+        assertEquals(
+                "{\"status\":\"" + expectedState + "\"}",
+                response.body()
+        );
+
+        assertNoStore(response);
+
+        assertEquals(
+                "no-cache",
+                response.headers()
+                        .firstValue("Pragma")
+                        .orElseThrow()
+        );
+
+        assertEquals(
+                "nosniff",
+                response.headers()
+                        .firstValue("X-Content-Type-Options")
+                        .orElseThrow()
+        );
+    }
+
+    @Test
+    void reportsReadinessWithRealRestrictedPostgreSQL()
+            throws Exception {
+
+        try (
+                var runtime = openRuntime();
+                var server = startServer(runtime);
+                var client = HttpClient.newHttpClient()
+        ) {
+
+            assertTrue(runtime.isReady());
+
+            assertReadiness(
+                    request(
+                            client, server, "GET",
+                            READINESS_PATH, null
+                    ),
+                    200,
+                    "ready"
+            );
+
+            assertEquals(
+                    405,
+                    request(
+                            client, server, "POST",
+                            READINESS_PATH, null
+                    ).statusCode()
+            );
+
+            assertEquals(
+                    0,
+                    owner.queryForObject(
+                            "SELECT COUNT(*) FROM demo_sessions",
+                            Integer.class
+                    )
+            );
+        }
+    }
+
+    @Test
+    void reportsUnavailableAndRecoversDatabaseConnectivity()
+            throws Exception {
+
+        try (
+                var runtime = openRuntime();
+                var server = startServer(runtime);
+                var client = HttpClient.newHttpClient()
+        ) {
+
+            assertReadiness(
+                    request(
+                            client, server, "GET",
+                            READINESS_PATH, null
+                    ),
+                    200,
+                    "ready"
+            );
+
+            // Only the disposable Testcontainers database
+            // is modified. The live database is never used.
+            owner.execute(
+                    "ALTER ROLE wj_demo_app NOLOGIN"
+            );
+
+            try {
+
+                owner.execute("""
+                        SELECT pg_terminate_backend(pid)
+                        FROM pg_stat_activity
+                        WHERE usename = 'wj_demo_app'
+                        """);
+
+                assertReadiness(
+                        request(
+                                client, server, "GET",
+                                READINESS_PATH, null
+                        ),
+                        503,
+                        "unavailable"
+                );
+
+            } finally {
+
+                owner.execute(
+                        "ALTER ROLE wj_demo_app LOGIN"
+                );
+            }
+
+            long deadline = System.nanoTime()
+                    + Duration.ofSeconds(30).toNanos();
+
+            HttpResponse<String> recovered;
+
+            do {
+
+                recovered = request(
+                        client, server, "GET",
+                        READINESS_PATH, null
+                );
+
+                if (recovered.statusCode() == 200) {
+                    break;
+                }
+
+                assertReadiness(
+                        recovered, 503, "unavailable"
+                );
+
+                Thread.sleep(250);
+
+            } while (System.nanoTime() < deadline);
+
+            assertReadiness(
+                    recovered, 200, "ready"
+            );
+
+            assertEquals(
+                    0,
+                    owner.queryForObject(
+                            "SELECT COUNT(*) FROM demo_sessions",
+                            Integer.class
+                    )
+            );
+        }
+    }
+
+    @Test
+    void sanitizesUnexpectedReadinessExceptions()
+            throws Exception {
+
+        try (
+                var runtime = openRuntime();
+                var server = DemoHttpServer.start(
+                        runtime.sessions(),
+                        () -> {
+                            throw new IllegalStateException(
+                                    "synthetic-sensitive-detail"
+                            );
+                        },
+                        InetAddress.getByName("127.0.0.1"),
+                        0
+                );
+                var client = HttpClient.newHttpClient()
+        ) {
+
+            var response = request(
+                    client, server, "GET",
+                    READINESS_PATH, null
+            );
+
+            assertReadiness(
+                    response, 503, "unavailable"
+            );
+
+            assertFalse(
+                    response.body().contains(
+                            "synthetic-sensitive-detail"
+                    )
+            );
+
+            assertEquals(
+                    401,
+                    request(
+                            client, server, "GET",
+                            SESSION_PATH, null
+                    ).statusCode()
+            );
+        }
+    }
+
     @Test
     void closesIndependentServer()
             throws Exception {
@@ -600,28 +809,38 @@ class DemoHttpServerIntegrationTest {
             assertThrows(
                     NullPointerException.class,
                     () -> DemoHttpServer.start(
-                            null, loopback, 0
+                            null, runtime::isReady, loopback, 0
                     )
             );
 
             assertThrows(
                     NullPointerException.class,
                     () -> DemoHttpServer.start(
-                            runtime.sessions(), null, 0
+                            runtime.sessions(), runtime::isReady, null, 0
+                    )
+            );
+
+            assertThrows(
+                    NullPointerException.class,
+                    () -> DemoHttpServer.start(
+                            runtime.sessions(),
+                            null,
+                            loopback,
+                            0
                     )
             );
 
             assertThrows(
                     IllegalArgumentException.class,
                     () -> DemoHttpServer.start(
-                            runtime.sessions(), loopback, -1
+                            runtime.sessions(), runtime::isReady, loopback, -1
                     )
             );
 
             assertThrows(
                     IllegalArgumentException.class,
                     () -> DemoHttpServer.start(
-                            runtime.sessions(), loopback, 65536
+                            runtime.sessions(), runtime::isReady, loopback, 65536
                     )
             );
         }

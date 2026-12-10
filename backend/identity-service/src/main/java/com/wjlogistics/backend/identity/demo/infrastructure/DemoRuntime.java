@@ -7,6 +7,7 @@ import com.zaxxer.hikari.HikariDataSource;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 
+import java.sql.SQLException;
 import java.time.Clock;
 
 /**
@@ -274,6 +275,26 @@ public final class DemoRuntime implements AutoCloseable {
 
         if (!Boolean.TRUE.equals(condition)) {
             throw new IllegalStateException(message);
+        }
+    }
+
+    /**
+     * Checks connectivity through the restricted runtime pool.
+     * Does not create sessions, execute migrations or expose errors.
+     */
+    public boolean isReady() {
+
+        if (dataSource.isClosed()) {
+            return false;
+        }
+
+        try (var connection = dataSource.getConnection()) {
+
+            return connection.isValid(2);
+
+        } catch (SQLException exception) {
+
+            return false;
         }
     }
 
