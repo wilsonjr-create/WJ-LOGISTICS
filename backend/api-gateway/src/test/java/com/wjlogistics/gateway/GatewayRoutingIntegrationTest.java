@@ -842,6 +842,14 @@ class GatewayRoutingIntegrationTest {
         assertValidCorrelation(response);
     }
 
+    @Test
+    void shouldKeepDemoAdmissionDisabledByDefault() throws Exception {
+        var response = send(request("/api/demo/v1/session")
+                .POST(HttpRequest.BodyPublishers.noBody()).build());
+        assertEquals(404, response.statusCode());
+        assertTrue(response.headers().firstValue("X-Test-Upstream").isEmpty());
+    }
+
     private HttpRequest.Builder request(String path) {
 
         return HttpRequest.newBuilder()
