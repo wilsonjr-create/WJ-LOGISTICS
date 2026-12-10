@@ -129,6 +129,76 @@ public final class DemoServerMain {
         );
     }
 
+    private static void readinessProbe() throws Exception {
+
+        try (var client = HttpClient.newBuilder()
+                .connectTimeout(Duration.ofSeconds(2))
+                .build()) {
+
+            var request = HttpRequest.newBuilder(
+                    URI.create(
+                            "http://127.0.0.1:"
+                            + PORT
+                            + "/internal/demo/ready"
+                    ))
+                    .timeout(Duration.ofSeconds(10))
+                    .GET()
+                    .build();
+
+            var response = client.send(
+                    request,
+                    HttpResponse.BodyHandlers.ofString()
+            );
+
+            require(
+                    "no-store".equals(
+                            response.headers()
+                                    .firstValue("Cache-Control")
+                                    .orElse("")
+                    ),
+                    "Unexpected cache policy"
+            );
+
+            require(
+                    "no-cache".equals(
+                            response.headers()
+                                    .firstValue("Pragma")
+                                    .orElse("")
+                    ),
+                    "Unexpected pragma"
+            );
+
+            require(
+                    "nosniff".equals(
+                            response.headers()
+                                    .firstValue("X-Content-Type-Options")
+                                    .orElse("")
+                    ),
+                    "Unexpected security header"
+            );
+
+            if (response.statusCode() == 503
+                    && "{\"status\":\"unavailable\"}"
+                            .equals(response.body())) {
+
+                System.out.println(
+                        "WJ: DEMO_READINESS_UNAVAILABLE"
+                );
+            }
+
+            require(
+                    response.statusCode() == 200
+                    && "{\"status\":\"ready\"}"
+                            .equals(response.body()),
+                    "Demo database is not ready"
+            );
+
+            System.out.println(
+                    "WJ: DEMO_READINESS_PROBE_PASSED"
+            );
+        }
+    }
+
     private static void probe() throws Exception {
 
         try (
@@ -217,6 +287,13 @@ public final class DemoServerMain {
             ) {
 
                 probe();
+
+            } else if (
+                    args.length == 1
+                    && "readiness".equals(args[0])
+            ) {
+
+                readinessProbe();
 
             } else {
 
