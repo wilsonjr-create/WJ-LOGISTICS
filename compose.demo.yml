@@ -4,6 +4,8 @@ services:
     environment:
       POSTGRES_DB: wj_demo
       POSTGRES_USER: wj_demo
+      POSTGRES_HOST_AUTH_METHOD: scram-sha-256
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256 --auth-local=trust"
       POSTGRES_PASSWORD: ${DEMO_DB_PASSWORD:?Demo database password required}
     volumes:
       - demo-data:/var/lib/postgresql/data
