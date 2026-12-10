@@ -772,6 +772,128 @@ class DemoHttpServerIntegrationTest {
     }
 
     @Test
+    void rejectsExcessAdmissionWithoutBlockingExistingVisitors()
+            throws Exception {
+
+        try (
+                var runtime = openRuntime();
+                var server = startServer(runtime);
+                var client = HttpClient.newHttpClient()
+        ) {
+
+            String firstToken = null;
+
+            for (int i = 0; i < 20; i++) {
+
+                var response = request(
+                        client, server, "POST", SESSION_PATH, null
+                );
+
+                assertEquals(201, response.statusCode());
+
+                if (i == 0) {
+                    firstToken = field(response, "credential");
+                }
+            }
+
+            for (int i = 0; i < 10; i++) {
+
+                var response = request(
+                        client, server, "POST", SESSION_PATH, null
+                );
+
+                assertEquals(503, response.statusCode());
+
+                assertEquals(
+                        "demo_capacity_reached",
+                        field(response, "error")
+                );
+            }
+
+            var rejected = request(
+                    client, server, "POST", SESSION_PATH, null
+            );
+
+            assertEquals(429, rejected.statusCode());
+
+            assertEquals(
+                    "demo_rate_limit_exceeded",
+                    field(rejected, "error")
+            );
+
+            assertNoStore(rejected);
+
+            assertEquals(
+                    "no-cache",
+                    rejected.headers()
+                            .firstValue("Pragma").orElseThrow()
+            );
+
+            assertEquals(
+                    "nosniff",
+                    rejected.headers()
+                            .firstValue("X-Content-Type-Options")
+                            .orElseThrow()
+            );
+
+            long retry = Long.parseLong(
+                    rejected.headers()
+                            .firstValue("Retry-After").orElseThrow()
+            );
+
+            assertTrue(retry >= 1 && retry <= 60);
+
+            assertEquals(
+                    200,
+                    request(
+                            client, server, "GET",
+                            SESSION_PATH, firstToken
+                    ).statusCode()
+            );
+
+            assertEquals(
+                    204,
+                    request(
+                            client, server, "DELETE",
+                            SESSION_PATH, firstToken
+                    ).statusCode()
+            );
+
+            assertEquals(
+                    429,
+                    request(
+                            client, server, "POST",
+                            SESSION_PATH + "?visitor=another", null
+                    ).statusCode()
+            );
+
+            assertReadiness(
+                    request(
+                            client, server, "GET", READINESS_PATH, null
+                    ),
+                    200,
+                    "ready"
+            );
+
+            assertEquals(
+                    20,
+                    owner.queryForObject(
+                            "SELECT COUNT(*) FROM demo_sessions",
+                            Integer.class
+                    )
+            );
+
+            assertEquals(
+                    19,
+                    owner.queryForObject(
+                            "SELECT COUNT(*) FROM demo_sessions WHERE revoked_at IS NULL",
+                            Integer.class
+                    )
+            );
+        }
+    }
+
+    @Test
     void closesIndependentServer()
             throws Exception {
 

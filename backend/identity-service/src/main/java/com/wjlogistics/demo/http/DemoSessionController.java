@@ -45,6 +45,9 @@ public final class DemoSessionController {
 
     private final DemoSessionService sessions;
 
+    private final DemoAdmissionRateLimiter admissionLimiter =
+            new DemoAdmissionRateLimiter();
+
     public DemoSessionController(DemoSessionService sessions) {
 
         this.sessions = Objects.requireNonNull(
@@ -54,6 +57,20 @@ public final class DemoSessionController {
 
     @PostMapping(produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<?> issue(HttpServletRequest request) {
+
+        long retryAfter = admissionLimiter.retryAfterSeconds();
+
+        if (retryAfter > 0) {
+
+            return response(HttpStatus.TOO_MANY_REQUESTS)
+                    .header(
+                            HttpHeaders.RETRY_AFTER,
+                            Long.toString(retryAfter)
+                    )
+                    .body(Map.of(
+                            "error", "demo_rate_limit_exceeded"
+                    ));
+        }
 
         if (request.getHeader(HttpHeaders.AUTHORIZATION) != null) {
 
