@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DemoSessionPanel } from './DemoSessionPanel';
 import { requestDemoSession } from './demoSession';
@@ -203,7 +203,7 @@ describe('Live Demo session', () => {
     fireEvent.click(row);
     expect(await screen.findByText('Status · Em trânsito')).toBeVisible();
     expect(row).toHaveTextContent('Em trânsito');
-    expect(frame).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(frame).toHaveBeenCalledTimes(1));
     const beforeArrival = Date.now();
     act(() => frame.mock.calls[0]?.[0](performance.now() + 12_000));
 
@@ -445,6 +445,7 @@ describe('Live Demo session', () => {
     const search = history.getByRole('searchbox');
     const exportButton = history.getByRole('button', { name: 'Exportar CSV' });
     const pdfButton = history.getByRole('button', { name: 'Exportar PDF' });
+    const excelButton = history.getByRole('button', { name: 'Exportar Excel' });
     const codes = () =>
       history
         .queryAllByRole('button', { name: /Ver rota/ })
@@ -453,6 +454,7 @@ describe('Live Demo session', () => {
     expect(codes()).toHaveLength(4);
     expect(exportButton).toBeEnabled();
     expect(pdfButton).toBeEnabled();
+    expect(excelButton).toBeEnabled();
 
     fireEvent.change(end, { target: { value: '2026-12-11' } });
     expect(codes()).toEqual([action('02'), action('01')]);
@@ -468,6 +470,7 @@ describe('Live Demo session', () => {
     expect(codes()).toEqual([]);
     expect(exportButton).toBeDisabled();
     expect(pdfButton).toBeDisabled();
+    expect(excelButton).toBeDisabled();
     fireEvent.change(end, { target: { value: '' } });
     expect(codes()).toEqual([action('03')]);
     fireEvent.click(history.getByRole('button', { name: 'Limpar período' }));
@@ -475,6 +478,7 @@ describe('Live Demo session', () => {
     expect(search).toHaveValue('cordoba');
     expect(exportButton).toBeEnabled();
     expect(pdfButton).toBeEnabled();
+    expect(excelButton).toBeEnabled();
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 

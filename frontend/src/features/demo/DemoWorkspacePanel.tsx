@@ -34,6 +34,9 @@ const copy = {
     historyNoResults: 'No completed deliveries match the filters.',
     exportHistory: 'Export CSV',
     exportPdf: 'Export PDF',
+    exportExcel: 'Export Excel',
+    historyExcelName: 'delivery-history.xlsx',
+    excelExportFailed: 'The Excel file could not be generated. Try again.',
     historyPdfName: 'delivery-history.pdf',
     pdfExportFailed: 'The PDF could not be generated. Try again.',
     historyCsvName: 'delivery-history.csv',
@@ -68,6 +71,9 @@ const copy = {
     historyNoResults: 'Nenhuma entrega concluída corresponde aos filtros.',
     exportHistory: 'Exportar CSV',
     exportPdf: 'Exportar PDF',
+    exportExcel: 'Exportar Excel',
+    historyExcelName: 'historico-de-entregas.xlsx',
+    excelExportFailed: 'Não foi possível gerar a planilha. Tente novamente.',
     historyPdfName: 'historico-de-entregas.pdf',
     pdfExportFailed: 'Não foi possível gerar o PDF. Tente novamente.',
     historyCsvName: 'historico-de-entregas.csv',
@@ -102,6 +108,9 @@ const copy = {
     historyNoResults: 'No hay entregas completadas que coincidan con los filtros.',
     exportHistory: 'Exportar CSV',
     exportPdf: 'Exportar PDF',
+    exportExcel: 'Exportar Excel',
+    historyExcelName: 'historial-de-entregas.xlsx',
+    excelExportFailed: 'No se pudo generar la hoja de Excel. Inténtalo de nuevo.',
     historyPdfName: 'historial-de-entregas.pdf',
     pdfExportFailed: 'No se pudo generar el PDF. Inténtalo de nuevo.',
     historyCsvName: 'historial-de-entregas.csv',
@@ -123,6 +132,7 @@ const statusTheme: Record<DeliveryStatus, string> = {
 };
 
 type DeliveryList = 'deliveries' | 'history';
+type HistoryDocument = 'pdf' | 'excel';
 
 const historyInputClass =
   'mt-2 min-h-11 w-full rounded-md border border-wj-border bg-wj-background px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wj-steel';
@@ -172,9 +182,9 @@ export function DemoWorkspacePanel({
   const [historySearch, setHistorySearch] = useState('');
   const [arrivalStart, setArrivalStart] = useState('');
   const [arrivalEnd, setArrivalEnd] = useState('');
-  const [pdfPending, setPdfPending] = useState(false);
-  const [pdfFailed, setPdfFailed] = useState(false);
-  const pdfExport = useRef<AbortController | null>(null);
+  const [pendingExport, setPendingExport] = useState<HistoryDocument>();
+  const [failedExport, setFailedExport] = useState<HistoryDocument>();
+  const historyExport = useRef<AbortController | null>(null);
   const deliveries = scenario?.map((delivery): DemoDelivery =>
     delivery.status === 'IN_TRANSIT' && completed.has(delivery.id)
       ? { ...delivery, status: 'DELIVERED' }
@@ -211,38 +221,50 @@ export function DemoWorkspacePanel({
     downloadHistory(new Blob([csv], { type: 'text/csv;charset=utf-8' }), text.historyCsvName);
   }
 
-  async function exportHistoryPdf() {
-    if (!canExportHistory || pdfExport.current) return;
+  async function exportHistoryDocument(format: HistoryDocument) {
+    if (!canExportHistory || historyExport.current) return;
     const controller = new AbortController();
-    pdfExport.current = controller;
-    setPdfPending(true);
-    setPdfFailed(false);
+    historyExport.current = controller;
+    setPendingExport(format);
+    setFailedExport(undefined);
     try {
-      const { createDemoHistoryPdf } = await import('./demoHistoryPdf');
-      if (controller.signal.aborted) return;
-      const pdf = await createDemoHistoryPdf(
-        text.history,
-        text.historyExportHeaders,
-        matchingHistory,
-        completed,
-      );
-      if (!controller.signal.aborted) {
-        downloadHistory(
-          new Blob([new Uint8Array(pdf)], { type: 'application/pdf' }),
-          text.historyPdfName,
+      if (format === 'pdf') {
+        const { createDemoHistoryPdf } = await import('./demoHistoryPdf');
+        if (controller.signal.aborted) return;
+        const pdf = await createDemoHistoryPdf(
+          text.history,
+          text.historyExportHeaders,
+          matchingHistory,
+          completed,
         );
+        if (!controller.signal.aborted) {
+          downloadHistory(
+            new Blob([new Uint8Array(pdf)], { type: 'application/pdf' }),
+            text.historyPdfName,
+          );
+        }
+      } else {
+        const { createDemoHistoryExcel } = await import('./demoHistoryExcel');
+        if (controller.signal.aborted) return;
+        const workbook = await createDemoHistoryExcel(
+          text.deliveredTotal,
+          text.historyExportHeaders,
+          matchingHistory,
+          completed,
+        );
+        if (!controller.signal.aborted) downloadHistory(workbook, text.historyExcelName);
       }
     } catch {
-      if (!controller.signal.aborted) setPdfFailed(true);
+      if (!controller.signal.aborted) setFailedExport(format);
     } finally {
       if (!controller.signal.aborted) {
-        pdfExport.current = null;
-        setPdfPending(false);
+        historyExport.current = null;
+        setPendingExport(undefined);
       }
     }
   }
 
-  useEffect(() => () => pdfExport.current?.abort(), []);
+  useEffect(() => () => historyExport.current?.abort(), []);
 
   function closeHistoryRoute() {
     setExpanded((previous) => (previous?.list === 'history' ? undefined : previous));
@@ -386,17 +408,25 @@ export function DemoWorkspacePanel({
               </Button>
               <Button
                 variant="secondary"
-                onClick={() => void exportHistoryPdf()}
-                disabled={!canExportHistory}
-                loading={pdfPending}
+                onClick={() => void exportHistoryDocument('pdf')}
+                disabled={!canExportHistory || pendingExport === 'excel'}
+                loading={pendingExport === 'pdf'}
               >
                 {text.exportPdf}
               </Button>
+              <Button
+                variant="secondary"
+                onClick={() => void exportHistoryDocument('excel')}
+                disabled={!canExportHistory || pendingExport === 'pdf'}
+                loading={pendingExport === 'excel'}
+              >
+                {text.exportExcel}
+              </Button>
             </div>
           </div>
-          {pdfFailed && (
+          {failedExport && (
             <p role="alert" className="mt-3 text-sm text-wj-silver">
-              {text.pdfExportFailed}
+              {failedExport === 'pdf' ? text.pdfExportFailed : text.excelExportFailed}
             </p>
           )}
           <div className="mt-4 max-w-md">
