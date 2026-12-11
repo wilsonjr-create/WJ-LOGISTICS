@@ -82,6 +82,8 @@ const statusTheme: Record<DeliveryStatus, string> = {
   DELIVERED: 'border-wj-success/50 bg-wj-success/10 text-wj-success',
 };
 
+type DeliveryList = 'deliveries' | 'history';
+
 export function DemoWorkspacePanel({
   workspaceId,
   language,
@@ -103,7 +105,7 @@ export function DemoWorkspacePanel({
   );
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [expanded, setExpanded] = useState<string>();
+  const [expanded, setExpanded] = useState<{ id: string; list: DeliveryList }>();
   const deliveries = scenario?.map((delivery): DemoDelivery =>
     delivery.status === 'IN_TRANSIT' && completed.has(delivery.id)
       ? { ...delivery, status: 'DELIVERED' }
@@ -114,10 +116,11 @@ export function DemoWorkspacePanel({
     .sort((first, second) =>
       (completed.get(second.id) ?? '').localeCompare(completed.get(first.id) ?? ''),
     );
-  const formatArrival = new Intl.DateTimeFormat(language === 'pt' ? 'pt-BR' : language, {
-    dateStyle: 'short',
-    timeStyle: 'medium',
-  });
+  function toggleRoute(id: string, list: DeliveryList) {
+    setExpanded((previous) =>
+      previous?.id === id && previous.list === list ? undefined : { id, list },
+    );
+  }
   const completeDelivery = useCallback(
     (deliveryId: string) => {
       const arrivedAt = new Date().toISOString();
@@ -183,11 +186,16 @@ export function DemoWorkspacePanel({
               </div>
             ))}
           </dl>
-          <div className="mt-6 rounded-lg border border-wj-border bg-wj-panel px-4 sm:px-5">
-            <h3 className="pt-4 text-lg font-semibold">{text.deliveries}</h3>
+          <section
+            aria-labelledby="demo-deliveries-heading"
+            className="mt-6 rounded-lg border border-wj-border bg-wj-panel px-4 sm:px-5"
+          >
+            <h3 id="demo-deliveries-heading" className="pt-4 text-lg font-semibold">
+              {text.deliveries}
+            </h3>
             <ul className="mt-1 divide-y divide-wj-border">
               {deliveries.map((delivery) => {
-                const open = expanded === delivery.id;
+                const open = expanded?.id === delivery.id && expanded.list === 'deliveries';
                 return (
                   <li key={delivery.id}>
                     <button
@@ -195,7 +203,7 @@ export function DemoWorkspacePanel({
                       aria-expanded={open}
                       aria-controls={open ? `delivery-route-${delivery.id}` : undefined}
                       className="flex w-full cursor-pointer flex-wrap items-center justify-between gap-3 rounded-md px-2 py-4 text-left hover:bg-wj-surface"
-                      onClick={() => setExpanded(open ? undefined : delivery.id)}
+                      onClick={() => toggleRoute(delivery.id, 'deliveries')}
                     >
                       <span>
                         <span className="block text-xs text-wj-muted">{delivery.reference}</span>
@@ -220,6 +228,7 @@ export function DemoWorkspacePanel({
                         deliveryStatus={delivery.status}
                         workspaceId={workspaceId}
                         language={language}
+                        arrivedAt={completed.get(delivery.id) ?? null}
                         onSessionLost={onSessionLost}
                         onArrival={completeDelivery}
                       />
@@ -228,7 +237,7 @@ export function DemoWorkspacePanel({
                 );
               })}
             </ul>
-          </div>
+          </section>
         </>
       )}
       {history && (
@@ -244,27 +253,41 @@ export function DemoWorkspacePanel({
           ) : (
             <ul className="mt-1 divide-y divide-wj-border">
               {history.map((delivery) => {
-                const arrivedAt = completed.get(delivery.id);
+                const arrivedAt = completed.get(delivery.id) ?? null;
+                const open = expanded?.id === delivery.id && expanded.list === 'history';
+                const action = open ? text.closeRoute : text.openRoute;
                 return (
-                  <li
-                    key={delivery.id}
-                    className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 py-4"
-                  >
-                    <div>
-                      <p className="text-xs text-wj-muted">{delivery.reference}</p>
-                      <p className="mt-1 text-sm font-medium">
-                        {delivery.origin} → {delivery.destination}
-                      </p>
-                    </div>
-                    {arrivedAt ? (
+                  <li key={delivery.id}>
+                    <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3 py-4">
                       <div>
-                        <p className="text-xs text-wj-muted">{text.arrivedAt}</p>
-                        <time className="mt-1 block text-sm tabular-nums" dateTime={arrivedAt}>
-                          {formatArrival.format(new Date(arrivedAt))}
-                        </time>
+                        <p className="text-xs text-wj-muted">{delivery.reference}</p>
+                        <p className="mt-1 text-sm font-medium">
+                          {delivery.origin} → {delivery.destination}
+                        </p>
                       </div>
-                    ) : (
-                      <p className="text-sm text-wj-muted">{text.arrivalUnrecorded}</p>
+                      <div className="flex flex-wrap items-center gap-3">
+                        <DemoArrivalTime arrivedAt={arrivedAt} language={language} />
+                        <Button
+                          variant="secondary"
+                          aria-label={`${action} · ${delivery.reference}`}
+                          aria-expanded={open}
+                          aria-controls={open ? `delivery-route-${delivery.id}` : undefined}
+                          onClick={() => toggleRoute(delivery.id, 'history')}
+                        >
+                          {action}
+                        </Button>
+                      </div>
+                    </div>
+                    {open && (
+                      <DemoDeliveryRoute
+                        deliveryId={delivery.id}
+                        deliveryStatus={delivery.status}
+                        workspaceId={workspaceId}
+                        language={language}
+                        arrivedAt={arrivedAt}
+                        onSessionLost={onSessionLost}
+                        onArrival={completeDelivery}
+                      />
                     )}
                   </li>
                 );
@@ -277,11 +300,36 @@ export function DemoWorkspacePanel({
   );
 }
 
+function DemoArrivalTime({
+  arrivedAt,
+  language,
+}: {
+  arrivedAt: string | null;
+  language: Language;
+}) {
+  const text = copy[language];
+  if (!arrivedAt) return <p className="text-sm text-wj-muted">{text.arrivalUnrecorded}</p>;
+
+  const formatArrival = new Intl.DateTimeFormat(language === 'pt' ? 'pt-BR' : language, {
+    dateStyle: 'short',
+    timeStyle: 'medium',
+  });
+  return (
+    <div>
+      <p className="text-xs text-wj-muted">{text.arrivedAt}</p>
+      <time className="mt-1 block text-sm tabular-nums" dateTime={arrivedAt}>
+        {formatArrival.format(new Date(arrivedAt))}
+      </time>
+    </div>
+  );
+}
+
 function DemoDeliveryRoute({
   deliveryId,
   deliveryStatus,
   workspaceId,
   language,
+  arrivedAt,
   onSessionLost,
   onArrival,
 }: {
@@ -289,6 +337,7 @@ function DemoDeliveryRoute({
   deliveryStatus: DeliveryStatus;
   workspaceId: string;
   language: Language;
+  arrivedAt: string | null;
   onSessionLost: () => void;
   onArrival: (deliveryId: string) => void;
 }) {
@@ -351,6 +400,11 @@ function DemoDeliveryRoute({
             <p role="status" className="text-sm text-wj-silver">
               {text.statusLabel} · {text.status[delivered ? 'DELIVERED' : detail.delivery.status]}
             </p>
+            {delivered && (
+              <div className="mt-3">
+                <DemoArrivalTime arrivedAt={arrivedAt} language={language} />
+              </div>
+            )}
             <ol className="mt-3 list-inside list-decimal space-y-2 text-sm">
               {detail.stops.map((city, index) => (
                 <li key={`${index}-${city}`}>{city}</li>

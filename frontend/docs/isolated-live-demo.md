@@ -166,7 +166,10 @@ Planned deliveries show the full distance and wait for departure.
 When the vehicle reaches the destination, the browser marks that delivery as
 delivered in its detail, in the list and in the overview totals. The history
 shows completed deliveries with their recorded arrival times in the browser's
-time zone, newest first. Deliveries that already had delivered status without
+time zone, newest first. Visitors can reopen a completed delivery from the
+history to review its route, vehicle at the destination and recorded arrival
+time. The detail uses the same workspace-authorized request as the delivery
+list. Deliveries that already had delivered status without
 a recorded time show that the time is unavailable. The tab keeps the completed
 delivery IDs and their recorded times for its authorized workspace. Reloading
 restores the history after the server confirms the same workspace. Ending the
@@ -321,6 +324,26 @@ requests created or ended demo sessions. A read-only PostgreSQL query
 confirmed three distinct workspaces and revocation of all three test sessions.
 
 The update recreated only the demo Edge with frontend bundle `aa2e6cec7c14`
+mounted read-only. The Edge, demo server and PostgreSQL stayed healthy. No host
+ports were published. The other nine containers retained their IDs, images,
+states, networks and port bindings.
+
+### Routes from delivery history browser validation on 2026-12-11
+
+Two independent Chromium contexts opened the local demo over TLS 1.3 on
+desktop and mobile. Each visitor used `Ver rota` in their own history and
+saw the ordered stops, the vehicle at its destination and the original
+arrival time in the browser's time zone. Reloading the same tab preserved
+the time. A completed delivery without a recorded time still opened and
+displayed `Horário de chegada não registrado`.
+
+Requests for the other visitor's delivery returned `404 Not Found` in
+both directions. Ending the first session kept the second visitor's route
+open, and requests with the ended session returned `401 Unauthorized`.
+A read-only PostgreSQL query confirmed three distinct workspaces and
+revocation of all three test sessions.
+
+The update recreated only the demo Edge with frontend bundle `e288d655e1ec`
 mounted read-only. The Edge, demo server and PostgreSQL stayed healthy. No host
 ports were published. The other nine containers retained their IDs, images,
 states, networks and port bindings.

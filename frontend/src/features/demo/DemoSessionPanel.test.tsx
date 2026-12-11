@@ -235,7 +235,8 @@ describe('Live Demo session', () => {
       .mockResolvedValueOnce(new Response(null, { status: 204 }));
     render(<DemoSessionPanel language="pt" />);
 
-    const restored = await screen.findByRole('button', { name: /WJ-00000000-01/ });
+    const deliveries = await screen.findByRole('region', { name: 'Entregas' });
+    const restored = within(deliveries).getByRole('button', { name: /WJ-00000000-01/ });
     expect(restored).toHaveTextContent('Entregue');
     expect(screen.getByRole('button', { name: /WJ-00000000-02/ })).toHaveTextContent('Em trânsito');
     expect(screen.getByText('Entregues', { selector: 'dt' }).parentElement).toHaveTextContent('1');
@@ -304,6 +305,48 @@ describe('Live Demo session', () => {
     expect(rows[0]?.querySelector('time')).toHaveAttribute('datetime', arrival);
     expect(rows[1]).toHaveTextContent(delivery.reference);
     expect(rows[1]).toHaveTextContent('Horário de chegada não registrado');
+  });
+
+  it('opens a completed route from its history row and shows the original arrival in the detail', async () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+    const arrival = '2026-12-11T15:20:00.000Z';
+    rememberDemoCompletion(session.workspaceId, delivery.id, arrival);
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(json(200))
+      .mockResolvedValueOnce(json(200, workspace))
+      .mockResolvedValueOnce(json(200, route))
+      .mockResolvedValueOnce(json(200, route));
+    vi.stubGlobal('fetch', fetch);
+    render(<DemoSessionPanel language="pt" />);
+
+    const history = await screen.findByRole('region', { name: 'Histórico de entregas concluídas' });
+    const action = within(history).getByRole('button', { name: 'Ver rota · WJ-00000000-01' });
+    expect(fetch).toHaveBeenCalledTimes(2);
+    fireEvent.click(action);
+    const detail = within(history).getByRole('region', { name: 'Rota simulada' });
+    expect(
+      await within(detail).findByRole('img', { name: /Mapa da Espanha peninsular.*100%/ }),
+    ).toBeVisible();
+    expect(within(detail).getByText('Tarancón')).toBeVisible();
+    expect(within(detail).getByText('Status · Entregue')).toBeVisible();
+    expect(detail.querySelector('time')).toHaveAttribute('datetime', arrival);
+    expect(action).toHaveAttribute('aria-expanded', 'true');
+    expect(fetch).toHaveBeenNthCalledWith(
+      3,
+      `/api/demo/v1/workspace/deliveries/${delivery.id}`,
+      expect.objectContaining({ method: 'GET', credentials: 'same-origin' }),
+    );
+
+    const deliveries = screen.getByRole('region', { name: 'Entregas' });
+    fireEvent.click(within(deliveries).getByRole('button', { name: /WJ-00000000-01/ }));
+    expect(
+      within(history).queryByRole('region', { name: 'Rota simulada' }),
+    ).not.toBeInTheDocument();
+    expect(action).toHaveAttribute('aria-expanded', 'false');
+    expect(
+      await within(deliveries).findByRole('img', { name: /Mapa da Espanha peninsular.*100%/ }),
+    ).toBeVisible();
   });
 
   it('withholds mismatched or unavailable delivery details and lets the visitor try again', async () => {
