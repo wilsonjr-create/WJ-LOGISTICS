@@ -4,6 +4,7 @@ import java.net.InetSocketAddress;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Supplier;
+import java.util.regex.Pattern;
 import org.springframework.http.*;
 import org.springframework.web.reactive.function.server.*;
 import reactor.core.publisher.Mono;
@@ -13,6 +14,8 @@ public final class DemoBrowserRoutes {
 
     public static final String PATH = "/api/demo/v1/session";
     private static final String WORKSPACE_PATH = "/api/demo/v1/workspace";
+    private static final Pattern DELIVERY_PATH = Pattern.compile(WORKSPACE_PATH
+            + "/deliveries/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})");
 
     private final String origin;
     private final Supplier<Mono<ResponseEntity<?>>> admission;
@@ -43,8 +46,10 @@ public final class DemoBrowserRoutes {
 
     private Mono<ServerResponse> handle(ServerRequest request) {
         String path = request.uri().getRawPath();
+        var delivery = DELIVERY_PATH.matcher(path);
+        boolean requestsDelivery = delivery.matches();
         if (request.uri().getRawQuery() != null
-                || (!PATH.equals(path) && !WORKSPACE_PATH.equals(path))) {
+                || (!PATH.equals(path) && !WORKSPACE_PATH.equals(path) && !requestsDelivery)) {
             return render(error(HttpStatus.NOT_FOUND,
                     "demo_route_not_found", 0));
         }
@@ -52,14 +57,20 @@ public final class DemoBrowserRoutes {
         HttpMethod method = request.method();
         var headers = request.headers().asHttpHeaders();
 
-        if (WORKSPACE_PATH.equals(path)) {
+        if (WORKSPACE_PATH.equals(path) || requestsDelivery) {
             if (!HttpMethod.GET.equals(method)) {
                 return methodNotAllowed(HttpMethod.GET);
             }
+            String deliveryId = requestsDelivery ? delivery.group(1) : null;
             return lifecycle.handle(method, headers).flatMap(result -> {
                 if (result.getBody() instanceof DemoAdmissionResponseFactory.SessionMetadata metadata) {
-                    return render(ResponseEntity.ok().headers(result.getHeaders())
-                            .body(DemoWorkspaceOverview.forWorkspace(metadata.workspaceId())));
+                    var workspace = DemoWorkspaceOverview.forWorkspace(metadata.workspaceId());
+                    var response = ResponseEntity.ok().headers(result.getHeaders());
+                    if (deliveryId == null) return render(response.body(workspace));
+                    return workspace.delivery(deliveryId)
+                            .map(detail -> render(response.body(detail)))
+                            .orElseGet(() -> render(error(HttpStatus.NOT_FOUND,
+                                    "demo_delivery_not_found", 0)));
                 }
                 return render(result);
             });

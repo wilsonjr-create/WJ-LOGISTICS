@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Button } from '../../shared/components/Button';
 import type { Language } from '../institutional/content';
-import { requestDemoDeliveries } from './demoWorkspace';
-import type { DeliveryStatus, DemoDelivery } from './demoWorkspace';
+import { requestDemoDeliveries, requestDemoDelivery } from './demoWorkspace';
+import type { DeliveryStatus, DemoDelivery, DemoDeliveryDetail } from './demoWorkspace';
 
 const copy = {
   en: {
@@ -12,6 +12,12 @@ const copy = {
     loading: 'Loading the delivery scenario…',
     error: 'The delivery scenario could not be loaded.',
     retry: 'Try again',
+    openRoute: 'View route',
+    closeRoute: 'Close route',
+    route: 'Simulated route',
+    routeLoading: 'Loading the route…',
+    routeError: 'The delivery route could not be opened.',
+    statusLabel: 'Status',
     status: { PLANNED: 'Planned', IN_TRANSIT: 'In transit', DELIVERED: 'Delivered' },
   },
   pt: {
@@ -21,6 +27,12 @@ const copy = {
     loading: 'Carregando o cenário de entregas…',
     error: 'Não foi possível carregar o cenário de entregas.',
     retry: 'Tentar novamente',
+    openRoute: 'Ver rota',
+    closeRoute: 'Fechar rota',
+    route: 'Rota simulada',
+    routeLoading: 'Carregando a rota…',
+    routeError: 'Não foi possível abrir a rota da entrega.',
+    statusLabel: 'Status',
     status: { PLANNED: 'Planejadas', IN_TRANSIT: 'Em trânsito', DELIVERED: 'Entregues' },
   },
   es: {
@@ -30,6 +42,12 @@ const copy = {
     loading: 'Cargando el escenario de entregas…',
     error: 'No se pudo cargar el escenario de entregas.',
     retry: 'Reintentar',
+    openRoute: 'Ver ruta',
+    closeRoute: 'Cerrar ruta',
+    route: 'Ruta simulada',
+    routeLoading: 'Cargando la ruta…',
+    routeError: 'No se pudo abrir la ruta de la entrega.',
+    statusLabel: 'Estado',
     status: { PLANNED: 'Planificadas', IN_TRANSIT: 'En tránsito', DELIVERED: 'Entregadas' },
   },
 };
@@ -53,6 +71,7 @@ export function DemoWorkspacePanel({
   const [deliveries, setDeliveries] = useState<DemoDelivery[]>();
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [expanded, setExpanded] = useState<string>();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -111,26 +130,120 @@ export function DemoWorkspacePanel({
           <div className="mt-6 rounded-lg border border-wj-border bg-wj-panel px-4 sm:px-5">
             <h3 className="pt-4 text-lg font-semibold">{text.deliveries}</h3>
             <ul className="mt-1 divide-y divide-wj-border">
-              {deliveries.map((delivery) => (
-                <li
-                  key={delivery.reference}
-                  className="flex flex-wrap items-center justify-between gap-3 py-4"
-                >
-                  <div>
-                    <p className="text-xs text-wj-muted">{delivery.reference}</p>
-                    <p className="mt-1 text-sm font-medium">
-                      {delivery.origin} → {delivery.destination}
-                    </p>
-                  </div>
-                  <span
-                    className={`rounded-full border px-3 py-1 text-xs ${statusTheme[delivery.status]}`}
-                  >
-                    {text.status[delivery.status]}
-                  </span>
-                </li>
-              ))}
+              {deliveries.map((delivery) => {
+                const open = expanded === delivery.id;
+                return (
+                  <li key={delivery.id}>
+                    <button
+                      type="button"
+                      aria-expanded={open}
+                      aria-controls={open ? `delivery-route-${delivery.id}` : undefined}
+                      className="flex w-full cursor-pointer flex-wrap items-center justify-between gap-3 rounded-md px-2 py-4 text-left hover:bg-wj-surface"
+                      onClick={() => setExpanded(open ? undefined : delivery.id)}
+                    >
+                      <span>
+                        <span className="block text-xs text-wj-muted">{delivery.reference}</span>
+                        <span className="mt-1 block text-sm font-medium">
+                          {delivery.origin} → {delivery.destination}
+                        </span>
+                      </span>
+                      <span className="flex flex-wrap items-center gap-3">
+                        <span
+                          className={`rounded-full border px-3 py-1 text-xs ${statusTheme[delivery.status]}`}
+                        >
+                          {text.status[delivery.status]}
+                        </span>
+                        <span className="text-sm font-medium text-wj-silver">
+                          {open ? text.closeRoute : text.openRoute}
+                        </span>
+                      </span>
+                    </button>
+                    {open && (
+                      <DemoDeliveryRoute
+                        deliveryId={delivery.id}
+                        workspaceId={workspaceId}
+                        language={language}
+                        onSessionLost={onSessionLost}
+                      />
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+function DemoDeliveryRoute({
+  deliveryId,
+  workspaceId,
+  language,
+  onSessionLost,
+}: {
+  deliveryId: string;
+  workspaceId: string;
+  language: Language;
+  onSessionLost: () => void;
+}) {
+  const text = copy[language];
+  const [detail, setDetail] = useState<DemoDeliveryDetail>();
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]);
+    requestDemoDelivery(workspaceId, deliveryId, signal)
+      .then((result) => {
+        if (controller.signal.aborted) return;
+        if (result === null) onSessionLost();
+        else setDetail(result);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setFailed(true);
+      });
+    return () => controller.abort();
+  }, [attempt, deliveryId, onSessionLost, workspaceId]);
+
+  const heading = `delivery-heading-${deliveryId}`;
+  return (
+    <section
+      id={`delivery-route-${deliveryId}`}
+      aria-labelledby={heading}
+      className="mb-4 rounded-lg border border-wj-border bg-wj-background p-4"
+    >
+      <h4 id={heading} className="font-semibold">
+        {text.route}
+      </h4>
+      {!detail && !failed && <p className="mt-2 text-sm text-wj-muted">{text.routeLoading}</p>}
+      {failed && (
+        <div className="mt-2">
+          <p role="alert">{text.routeError}</p>
+          <Button
+            className="mt-3"
+            variant="secondary"
+            onClick={() => {
+              setFailed(false);
+              setAttempt((previous) => previous + 1);
+            }}
+          >
+            {text.retry}
+          </Button>
+        </div>
+      )}
+      {detail && (
+        <>
+          <p className="mt-2 text-sm text-wj-silver">
+            {text.statusLabel} · {text.status[detail.delivery.status]}
+          </p>
+          <ol className="mt-3 list-inside list-decimal space-y-2 text-sm">
+            {detail.stops.map((city, index) => (
+              <li key={`${index}-${city}`}>{city}</li>
+            ))}
+          </ol>
         </>
       )}
     </section>

@@ -41,7 +41,10 @@ export async function requestDemoSession(
 }
 
 export function fetchDemo(
-  path: '/api/demo/v1/session' | '/api/demo/v1/workspace',
+  path:
+    | '/api/demo/v1/session'
+    | '/api/demo/v1/workspace'
+    | `/api/demo/v1/workspace/deliveries/${string}`,
   method: 'GET' | 'POST' | 'DELETE',
   signal: AbortSignal,
 ): Promise<Response> {

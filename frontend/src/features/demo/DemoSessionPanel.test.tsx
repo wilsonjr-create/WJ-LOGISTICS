@@ -8,6 +8,7 @@ const session = {
   expiresAt: '2027-01-01T00:30:00Z',
 };
 const delivery = {
+  id: '0e2113b5-9492-3ce5-983f-8656c5a5cb13',
   reference: 'WJ-00000000-01',
   origin: 'Madrid',
   destination: 'Valencia',
@@ -125,6 +126,61 @@ describe('Live Demo session', () => {
     fireEvent.click(await retry());
     fireEvent.click(await retry());
     expect(await screen.findByText('Madrid → Valencia')).toBeVisible();
+  });
+
+  it('loads a selected delivery on demand and displays the authorized itinerary and status', async () => {
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(json(200))
+      .mockResolvedValueOnce(json(200, workspace))
+      .mockResolvedValueOnce(
+        json(200, {
+          workspaceId: session.workspaceId,
+          delivery,
+          stops: ['Madrid', 'Tarancón', 'Valencia'],
+        }),
+      );
+    vi.stubGlobal('fetch', fetch);
+    render(<DemoSessionPanel language="pt" />);
+
+    const row = await screen.findByRole('button', { name: /WJ-00000000-01/ });
+    expect(fetch).toHaveBeenCalledTimes(2);
+    fireEvent.click(row);
+    expect(row).toHaveAttribute('aria-expanded', 'true');
+    expect(await screen.findByText('Tarancón')).toBeVisible();
+    expect(screen.getByText('Status · Em trânsito')).toBeVisible();
+    expect(fetch).toHaveBeenNthCalledWith(
+      3,
+      `/api/demo/v1/workspace/deliveries/${delivery.id}`,
+      expect.objectContaining({ method: 'GET', credentials: 'same-origin' }),
+    );
+    fireEvent.click(row);
+    expect(row).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByText('Tarancón')).not.toBeInTheDocument();
+  });
+
+  it('withholds mismatched or unavailable delivery details and lets the visitor try again', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(json(200))
+        .mockResolvedValueOnce(json(200, workspace))
+        .mockResolvedValueOnce(
+          json(200, { workspaceId: 'other', delivery, stops: ['Madrid', 'Tarancón', 'Valencia'] }),
+        )
+        .mockResolvedValueOnce(json(404, { error: 'demo_delivery_not_found' }))
+        .mockResolvedValueOnce(new Response(null, { status: 401 })),
+    );
+    render(<DemoSessionPanel language="pt" />);
+    fireEvent.click(await screen.findByRole('button', { name: /WJ-00000000-01/ }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível abrir a rota');
+    expect(screen.queryByText('Tarancón')).not.toBeInTheDocument();
+    const retry = () => screen.findByRole('button', { name: 'Tentar novamente' });
+    fireEvent.click(await retry());
+    fireEvent.click(await retry());
+    expect(await screen.findByRole('button', { name: 'Iniciar demonstração' })).toBeEnabled();
+    expect(screen.queryByRole('heading', { name: 'Rota simulada' })).not.toBeInTheDocument();
   });
 
   it.each([null, {}, { ...session, expiresAt: 'invalid' }])(

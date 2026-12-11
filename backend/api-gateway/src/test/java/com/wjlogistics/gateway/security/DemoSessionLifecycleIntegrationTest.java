@@ -198,6 +198,9 @@ class DemoSessionLifecycleIntegrationTest {
         session(HttpMethod.DELETE).expectStatus().isNoContent();
         assertCleared(workspaceBrowser.get().uri(WORKSPACE).header(HttpHeaders.COOKIE, PAIR)
                 .exchange().expectStatus().isUnauthorized());
+        String deliveryId = DemoWorkspaceOverview.forWorkspace(ID).deliveries().getFirst().id();
+        assertCleared(workspaceBrowser.get().uri(WORKSPACE + "/deliveries/" + deliveryId)
+                .header(HttpHeaders.COOKIE, PAIR).exchange().expectStatus().isUnauthorized());
     }
 
     @Test void completesFullLifecycleAndRejectsReplay() {

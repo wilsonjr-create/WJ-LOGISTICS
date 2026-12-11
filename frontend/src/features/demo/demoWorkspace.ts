@@ -1,20 +1,30 @@
 import { fetchDemo } from './demoSession';
 
 const deliveryStatuses = ['PLANNED', 'IN_TRANSIT', 'DELIVERED'] as const;
+const deliveryId = /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/;
+const workspacePath = '/api/demo/v1/workspace';
 
 export type DeliveryStatus = (typeof deliveryStatuses)[number];
 
 export interface DemoDelivery {
+  id: string;
   reference: string;
   origin: string;
   destination: string;
   status: DeliveryStatus;
 }
 
+export interface DemoDeliveryDetail {
+  delivery: DemoDelivery;
+  stops: string[];
+}
+
 function isDelivery(value: unknown): value is DemoDelivery {
   if (!value || typeof value !== 'object') return false;
   const delivery = value as Partial<DemoDelivery>;
   return (
+    typeof delivery.id === 'string' &&
+    deliveryId.test(delivery.id) &&
     typeof delivery.reference === 'string' &&
     typeof delivery.origin === 'string' &&
     typeof delivery.destination === 'string' &&
@@ -26,20 +36,54 @@ export async function requestDemoDeliveries(
   workspaceId: string,
   signal: AbortSignal,
 ): Promise<DemoDelivery[] | null> {
-  const response = await fetchDemo('/api/demo/v1/workspace', 'GET', signal);
+  const response = await fetchDemo(workspacePath, 'GET', signal);
   if (response.status === 401) return null;
-  if (
-    response.status !== 200 ||
-    response.headers.get('Content-Type')?.split(';')[0]?.trim() !== 'application/json'
-  ) {
-    throw new Error('Demo workspace request failed');
-  }
-
-  const body = (await response.json()) as { workspaceId?: unknown; deliveries?: unknown } | null;
+  const body = (await readDemoJson(response)) as {
+    workspaceId?: unknown;
+    deliveries?: unknown;
+  } | null;
   if (body?.workspaceId !== workspaceId || !Array.isArray(body.deliveries)) {
     throw new Error('Invalid demo workspace response');
   }
   const deliveries: unknown[] = body.deliveries;
   if (!deliveries.every(isDelivery)) throw new Error('Invalid demo deliveries');
   return deliveries;
+}
+
+export async function requestDemoDelivery(
+  workspaceId: string,
+  id: string,
+  signal: AbortSignal,
+): Promise<DemoDeliveryDetail | null> {
+  if (!deliveryId.test(id)) throw new Error('Invalid demo delivery ID');
+  const response = await fetchDemo(`${workspacePath}/deliveries/${id}`, 'GET', signal);
+  if (response.status === 401) return null;
+
+  const body = (await readDemoJson(response)) as {
+    workspaceId?: unknown;
+    delivery?: unknown;
+    stops?: unknown;
+  } | null;
+  if (
+    body?.workspaceId !== workspaceId ||
+    !isDelivery(body.delivery) ||
+    body.delivery.id !== id ||
+    !Array.isArray(body.stops) ||
+    !body.stops.every((city: unknown): city is string => typeof city === 'string') ||
+    body.stops[0] !== body.delivery.origin ||
+    body.stops.at(-1) !== body.delivery.destination
+  ) {
+    throw new Error('Invalid demo delivery details');
+  }
+  return { delivery: body.delivery, stops: body.stops };
+}
+
+async function readDemoJson(response: Response): Promise<unknown> {
+  if (
+    response.status !== 200 ||
+    response.headers.get('Content-Type')?.split(';')[0]?.trim() !== 'application/json'
+  ) {
+    throw new Error('Demo workspace request failed');
+  }
+  return (await response.json()) as unknown;
 }

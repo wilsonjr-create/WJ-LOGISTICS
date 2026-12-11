@@ -143,6 +143,12 @@ read-only and repeatable for the same session, with simulated deliveries
 between Spanish cities. The frontend derives the summary from those
 deliveries and clears it when the visitor ends the session.
 
+Visitors can select a delivery to see its status and ordered simulated stops.
+`GET /api/demo/v1/workspace/deliveries/{id}` selects the delivery from the
+workspace authorized by the session cookie. A delivery missing from that
+workspace returns `404`, including IDs from another visitor. An inactive
+session returns `401`.
+
 ### Two-visitor browser validation on 2026-12-11
 
 Chromium ran over TLS 1.3 against both a disposable Compose stack and the
@@ -156,6 +162,19 @@ received `200 OK` with the same workspace and deliveries. A read-only
 PostgreSQL query confirmed that both test sessions were revoked at the end.
 The demo services stayed healthy, with network access confined to Docker.
 The private containers retained their IDs, states, networks and port bindings.
+
+### Delivery details browser validation on 2026-12-11
+
+Two separate Chromium contexts ran over TLS 1.3 against both the disposable
+Compose stack and the local demo. Each visitor selected a delivery from
+their own workspace and saw its status and ordered stops after `200 OK`.
+Both cross-workspace requests returned the same `404 Not Found` response
+as a request for a missing delivery.
+
+After the first visitor ended their session, the detail closed and its next
+request returned `401 Unauthorized`. The second visitor could still open
+their own delivery. A read-only PostgreSQL query confirmed both revocations
+at the end. The demo services remained healthy with no host ports published.
 
 ## Implementation boundaries
 
