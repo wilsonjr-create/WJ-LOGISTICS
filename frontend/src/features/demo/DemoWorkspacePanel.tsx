@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '../../shared/components/Button';
 import type { Language } from '../institutional/content';
 import { DemoDeliveryMap } from './DemoDeliveryMap';
@@ -33,8 +33,11 @@ const copy = {
     historySearch: 'Search by delivery code or destination city',
     historyNoResults: 'No completed deliveries match the filters.',
     exportHistory: 'Export CSV',
+    exportPdf: 'Export PDF',
+    historyPdfName: 'delivery-history.pdf',
+    pdfExportFailed: 'The PDF could not be generated. Try again.',
     historyCsvName: 'delivery-history.csv',
-    historyCsvHeaders: ['Code', 'Origin', 'Destination', 'Arrival (UTC)'] as const,
+    historyExportHeaders: ['Code', 'Origin', 'Destination', 'Arrival (UTC)'] as const,
     arrivalPeriod: 'Arrival period',
     arrivalStart: 'Start date',
     arrivalEnd: 'End date',
@@ -64,8 +67,11 @@ const copy = {
     historySearch: 'Buscar por código ou cidade de destino',
     historyNoResults: 'Nenhuma entrega concluída corresponde aos filtros.',
     exportHistory: 'Exportar CSV',
+    exportPdf: 'Exportar PDF',
+    historyPdfName: 'historico-de-entregas.pdf',
+    pdfExportFailed: 'Não foi possível gerar o PDF. Tente novamente.',
     historyCsvName: 'historico-de-entregas.csv',
-    historyCsvHeaders: ['Código', 'Origem', 'Destino', 'Chegada (UTC)'] as const,
+    historyExportHeaders: ['Código', 'Origem', 'Destino', 'Chegada (UTC)'] as const,
     arrivalPeriod: 'Período de chegada',
     arrivalStart: 'Data inicial',
     arrivalEnd: 'Data final',
@@ -95,8 +101,11 @@ const copy = {
     historySearch: 'Buscar por código o ciudad de destino',
     historyNoResults: 'No hay entregas completadas que coincidan con los filtros.',
     exportHistory: 'Exportar CSV',
+    exportPdf: 'Exportar PDF',
+    historyPdfName: 'historial-de-entregas.pdf',
+    pdfExportFailed: 'No se pudo generar el PDF. Inténtalo de nuevo.',
     historyCsvName: 'historial-de-entregas.csv',
-    historyCsvHeaders: ['Código', 'Origen', 'Destino', 'Llegada (UTC)'] as const,
+    historyExportHeaders: ['Código', 'Origen', 'Destino', 'Llegada (UTC)'] as const,
     arrivalPeriod: 'Período de llegada',
     arrivalStart: 'Fecha inicial',
     arrivalEnd: 'Fecha final',
@@ -127,6 +136,17 @@ function localArrivalDay(timestamp: string) {
   return date.getFullYear() * 10_000 + (date.getMonth() + 1) * 100 + date.getDate();
 }
 
+function downloadHistory(blob: Blob, fileName: string) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 export function DemoWorkspacePanel({
   workspaceId,
   language,
@@ -152,6 +172,9 @@ export function DemoWorkspacePanel({
   const [historySearch, setHistorySearch] = useState('');
   const [arrivalStart, setArrivalStart] = useState('');
   const [arrivalEnd, setArrivalEnd] = useState('');
+  const [pdfPending, setPdfPending] = useState(false);
+  const [pdfFailed, setPdfFailed] = useState(false);
+  const pdfExport = useRef<AbortController | null>(null);
   const deliveries = scenario?.map((delivery): DemoDelivery =>
     delivery.status === 'IN_TRANSIT' && completed.has(delivery.id)
       ? { ...delivery, status: 'DELIVERED' }
@@ -184,16 +207,42 @@ export function DemoWorkspacePanel({
   const canExportHistory = !invalidPeriod && matchingHistory.length > 0;
   function exportHistory() {
     if (!canExportHistory) return;
-    const csv = serializeDemoHistoryCsv(text.historyCsvHeaders, matchingHistory, completed);
-    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = text.historyCsvName;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    const csv = serializeDemoHistoryCsv(text.historyExportHeaders, matchingHistory, completed);
+    downloadHistory(new Blob([csv], { type: 'text/csv;charset=utf-8' }), text.historyCsvName);
   }
+
+  async function exportHistoryPdf() {
+    if (!canExportHistory || pdfExport.current) return;
+    const controller = new AbortController();
+    pdfExport.current = controller;
+    setPdfPending(true);
+    setPdfFailed(false);
+    try {
+      const { createDemoHistoryPdf } = await import('./demoHistoryPdf');
+      if (controller.signal.aborted) return;
+      const pdf = await createDemoHistoryPdf(
+        text.history,
+        text.historyExportHeaders,
+        matchingHistory,
+        completed,
+      );
+      if (!controller.signal.aborted) {
+        downloadHistory(
+          new Blob([new Uint8Array(pdf)], { type: 'application/pdf' }),
+          text.historyPdfName,
+        );
+      }
+    } catch {
+      if (!controller.signal.aborted) setPdfFailed(true);
+    } finally {
+      if (!controller.signal.aborted) {
+        pdfExport.current = null;
+        setPdfPending(false);
+      }
+    }
+  }
+
+  useEffect(() => () => pdfExport.current?.abort(), []);
 
   function closeHistoryRoute() {
     setExpanded((previous) => (previous?.list === 'history' ? undefined : previous));
@@ -331,10 +380,25 @@ export function DemoWorkspacePanel({
             <h3 id="demo-delivery-history-heading" className="text-lg font-semibold">
               {text.history}
             </h3>
-            <Button variant="secondary" onClick={exportHistory} disabled={!canExportHistory}>
-              {text.exportHistory}
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="secondary" onClick={exportHistory} disabled={!canExportHistory}>
+                {text.exportHistory}
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={() => void exportHistoryPdf()}
+                disabled={!canExportHistory}
+                loading={pdfPending}
+              >
+                {text.exportPdf}
+              </Button>
+            </div>
           </div>
+          {pdfFailed && (
+            <p role="alert" className="mt-3 text-sm text-wj-silver">
+              {text.pdfExportFailed}
+            </p>
+          )}
           <div className="mt-4 max-w-md">
             <label htmlFor="demo-delivery-history-search" className="block text-sm text-wj-silver">
               {text.historySearch}

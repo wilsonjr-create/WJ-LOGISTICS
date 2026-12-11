@@ -173,9 +173,9 @@ list. The search filters that visitor's completed deliveries by partial code
 or destination city and ignores case and accents. The arrival period uses
 inclusive start and end dates in the browser's time zone. Either date can be
 left blank. The period combines with the search and includes deliveries with
-a recorded arrival time. The CSV export uses the currently visible history
-and preserves its order. The UTF-8 file contains the delivery code, origin,
-destination and recorded arrival in UTC. The arrival column is blank for
+a recorded arrival time. CSV and PDF exports use the currently visible
+history and preserve its order. Both files contain the delivery code,
+origin, destination and recorded arrival in UTC. The arrival column is blank for
 deliveries without a recorded time. The tab keeps the completed
 delivery IDs and their recorded times for its authorized workspace. Reloading
 restores the history after the server confirms the same workspace. Ending the
@@ -410,6 +410,27 @@ query confirmed three distinct workspaces and revocation of all three test
 sessions.
 
 The update recreated only the demo Edge with frontend bundle `6dc900c2b7fc`
+mounted read-only. The Edge, demo server and PostgreSQL stayed healthy. No host
+ports were published. The other nine containers retained their IDs, images,
+states, networks and port bindings.
+
+### Delivery history PDF browser validation on 2026-12-11
+
+Two independent Chromium sessions downloaded PDFs from the local demo over
+TLS 1.3 on desktop and mobile. Each PDF contained only the completed deliveries
+visible to that visitor. The browser checks verified the delivery code, origin,
+destination and arrival time in UTC with the text and period filters applied
+separately and together.
+
+The full-history PDF preserved the visible row order and left unrecorded
+arrival times blank. Rendering the downloaded A4 sample confirmed that the
+columns aligned and accented text was legible. The export button was
+disabled for empty results and invalid periods. PDF generation sent no API
+requests. Cross-workspace detail requests returned `404 Not Found` in both
+directions. A read-only PostgreSQL query confirmed three distinct workspaces
+and revocation of all three test sessions.
+
+The update recreated only the demo Edge with frontend bundle `0703de218cbd`
 mounted read-only. The Edge, demo server and PostgreSQL stayed healthy. No host
 ports were published. The other nine containers retained their IDs, images,
 states, networks and port bindings.
