@@ -25,7 +25,8 @@ RUN jar xf api-gateway.jar \
         DemoPeerRateLimiter \
         DemoSessionCookieFactory \
         DemoSessionHttpClient \
-        DemoSessionMetadataDecoder; \
+        DemoSessionMetadataDecoder \
+        DemoWorkspaceOverview; \
     do \
         cp "$pkg/$name.class" "$dest/" || exit 1; \
         for nested in "$pkg/$name"\$*.class; do \

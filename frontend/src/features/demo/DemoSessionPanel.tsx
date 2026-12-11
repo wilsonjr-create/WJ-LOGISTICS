@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '../../shared/components/Button';
 import type { Language } from '../institutional/content';
+import { DemoWorkspacePanel } from './DemoWorkspacePanel';
 import { requestDemoSession } from './demoSession';
 import type { DemoSession } from './demoSession';
 
@@ -50,6 +51,7 @@ export function DemoSessionPanel({ language }: { language: Language }) {
   const [failed, setFailed] = useState(false);
   const [ended, setEnded] = useState(false);
   const operation = useRef(false);
+  const clearSession = useCallback(() => setSession(null), []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -87,30 +89,40 @@ export function DemoSessionPanel({ language }: { language: Language }) {
   const action = session === undefined ? copy.check : session === null ? copy.start : copy.end;
 
   return (
-    <section className="wj-editorial-topic max-w-xl" aria-labelledby="demo-session-heading">
-      <h2 id="demo-session-heading">{copy.title}</h2>
-      <p>{copy.intro}</p>
-      <p role="status" className="min-h-6">
-        {pending ? copy.working : session ? copy.active : ended ? copy.ended : ''}
-      </p>
-      {session && (
-        <p>
-          {copy.expires}{' '}
-          <time dateTime={session.expiresAt}>
-            {new Date(session.expiresAt).toLocaleTimeString(
-              language === 'pt' ? 'pt-BR' : language,
-              {
-                hour: '2-digit',
-                minute: '2-digit',
-              },
-            )}
-          </time>
+    <>
+      <section className="wj-editorial-topic max-w-xl" aria-labelledby="demo-session-heading">
+        <h2 id="demo-session-heading">{copy.title}</h2>
+        <p>{copy.intro}</p>
+        <p role="status" className="min-h-6">
+          {pending ? copy.working : session ? copy.active : ended ? copy.ended : ''}
         </p>
+        {session && (
+          <p>
+            {copy.expires}{' '}
+            <time dateTime={session.expiresAt}>
+              {new Date(session.expiresAt).toLocaleTimeString(
+                language === 'pt' ? 'pt-BR' : language,
+                {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                },
+              )}
+            </time>
+          </p>
+        )}
+        {failed && <p role="alert">{copy.error}</p>}
+        <Button className="mt-5" loading={pending} onClick={() => void updateSession()}>
+          {action}
+        </Button>
+      </section>
+      {session && (
+        <DemoWorkspacePanel
+          key={session.workspaceId}
+          workspaceId={session.workspaceId}
+          language={language}
+          onSessionLost={clearSession}
+        />
       )}
-      {failed && <p role="alert">{copy.error}</p>}
-      <Button className="mt-5" loading={pending} onClick={() => void updateSession()}>
-        {action}
-      </Button>
-    </section>
+    </>
   );
 }

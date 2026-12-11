@@ -7,6 +7,13 @@ const session = {
   workspaceId: '00000000-0000-4000-8000-000000000001',
   expiresAt: '2027-01-01T00:30:00Z',
 };
+const delivery = {
+  reference: 'WJ-00000000-01',
+  origin: 'Madrid',
+  destination: 'Valencia',
+  status: 'IN_TRANSIT',
+};
+const workspace = { workspaceId: session.workspaceId, deliveries: [delivery] };
 
 function json(status: number, body: unknown = session) {
   return new Response(JSON.stringify(body), {
@@ -24,14 +31,18 @@ describe('Live Demo session', () => {
       .mockResolvedValueOnce(new Response(null, { status: 401 }))
       .mockResolvedValueOnce(json(201))
       .mockResolvedValueOnce(new Response(null, { status: 204 }));
-    vi.stubGlobal('fetch', fetch);
+    vi.stubGlobal('fetch', (path: string, init: RequestInit) =>
+      path === '/api/demo/v1/workspace' ? Promise.resolve(json(200, workspace)) : fetch(path, init),
+    );
 
     render(<DemoSessionPanel language="pt" />);
     fireEvent.click(await screen.findByRole('button', { name: 'Iniciar demonstração' }));
     expect(await screen.findByText('Sessão da demo ativa')).toBeVisible();
     expect(screen.getByText('Expira às')).toBeVisible();
+    expect(await screen.findByText('Madrid → Valencia')).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Encerrar sessão da demo' }));
     expect(await screen.findByText('Sessão da demo encerrada')).toBeVisible();
+    expect(screen.queryByText('Madrid → Valencia')).not.toBeInTheDocument();
 
     expect(fetch.mock.calls.map(([path]) => path)).toEqual(Array(3).fill('/api/demo/v1/session'));
     expect(fetch.mock.calls.map(([, init]) => init.method)).toEqual(['GET', 'POST', 'DELETE']);
@@ -53,7 +64,9 @@ describe('Live Demo session', () => {
       .mockResolvedValueOnce(json(200))
       .mockResolvedValueOnce(new Response(null, { status: 503 }))
       .mockResolvedValueOnce(new Response(null, { status: 401 }));
-    vi.stubGlobal('fetch', fetch);
+    vi.stubGlobal('fetch', (path: string, init: RequestInit) =>
+      path === '/api/demo/v1/workspace' ? Promise.resolve(json(200, workspace)) : fetch(path, init),
+    );
 
     render(<DemoSessionPanel language="en" />);
     fireEvent.click(await screen.findByRole('button', { name: 'End demo session' }));
@@ -84,6 +97,34 @@ describe('Live Demo session', () => {
 
     await expect(requestDemoSession('POST')).resolves.toEqual(session);
     expect(fetch.mock.calls.map(([, init]) => init.method)).toEqual(['POST', 'GET']);
+  });
+
+  it('returns to the entry screen if the workspace request reports an expired session', async () => {
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(json(200))
+      .mockResolvedValueOnce(new Response(null, { status: 401 }));
+    vi.stubGlobal('fetch', fetch);
+    render(<DemoSessionPanel language="en" />);
+    expect(await screen.findByRole('button', { name: 'Start demo' })).toBeEnabled();
+    expect(screen.queryByRole('heading', { name: 'Operations overview' })).not.toBeInTheDocument();
+  });
+
+  it('allows the workspace to be retried after an unrelated or malformed response', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(json(200))
+        .mockResolvedValueOnce(json(200, { ...workspace, workspaceId: 'another-visitor' }))
+        .mockResolvedValueOnce(json(200, { ...workspace, deliveries: [null] }))
+        .mockResolvedValueOnce(json(200, workspace)),
+    );
+    render(<DemoSessionPanel language="en" />);
+    const retry = () => screen.findByRole('button', { name: 'Try again' });
+    fireEvent.click(await retry());
+    fireEvent.click(await retry());
+    expect(await screen.findByText('Madrid → Valencia')).toBeVisible();
   });
 
   it.each([null, {}, { ...session, expiresAt: 'invalid' }])(

@@ -15,6 +15,7 @@ class DemoSessionLifecycleIntegrationTest {
 
     private static final String ORIGIN = "https://demo.example.com";
     private static final String PATH = "/api/demo/v1/session";
+    private static final String WORKSPACE = "/api/demo/v1/workspace";
     private static final String TOKEN = "wj_demo_" + "A".repeat(43);
     private static final String PAIR = "__Host-wj_demo=" + TOKEN;
     private static final String ID =
@@ -28,6 +29,7 @@ class DemoSessionLifecycleIntegrationTest {
 
     private HttpServer upstream;
     private WebTestClient browser;
+    private WebTestClient workspaceBrowser;
     private Instant created;
 
     @BeforeEach void start() throws Exception {
@@ -126,6 +128,8 @@ class DemoSessionLifecycleIntegrationTest {
                 });
 
         browser = WebTestClient.bindToRouterFunction(route).build();
+        workspaceBrowser = WebTestClient.bindToRouterFunction(new DemoBrowserRoutes(
+                ORIGIN, admissionClient::admit, lifecycle, new DemoPeerRateLimiter()).router()).build();
     }
 
     @AfterEach void stop() {
@@ -172,6 +176,28 @@ class DemoSessionLifecycleIntegrationTest {
             assertTrue(cookie.contains("SameSite=Strict"));
             assertFalse(cookie.contains(TOKEN));
         });
+    }
+
+    @Test void workspaceUsesOnlyTheActiveSessionAndHasNoMutationRoutes() {
+        workspaceBrowser.get().uri(WORKSPACE).exchange().expectStatus().isUnauthorized();
+        workspaceBrowser.post().uri(WORKSPACE).exchange().expectStatus().isEqualTo(405);
+        workspaceBrowser.get().uri(WORKSPACE + "?workspaceId=other").exchange().expectStatus().isNotFound();
+
+        issue();
+        workspaceBrowser.get().uri(WORKSPACE).header(HttpHeaders.COOKIE, PAIR)
+                .header(HttpHeaders.ORIGIN, "https://other.example.com")
+                .exchange().expectStatus().isForbidden();
+        workspaceBrowser.get().uri(WORKSPACE).header(HttpHeaders.COOKIE, PAIR)
+                .exchange().expectStatus().isOk()
+                .expectHeader().valueEquals("Cache-Control", "no-store")
+                .expectHeader().doesNotExist("X-Upstream-Secret")
+                .expectBody().jsonPath("$.workspaceId").isEqualTo(ID)
+                .jsonPath("$.deliveries.length()").isEqualTo(4)
+                .jsonPath("$.deliveries[0].reference").isEqualTo("WJ-12345678-01");
+
+        session(HttpMethod.DELETE).expectStatus().isNoContent();
+        assertCleared(workspaceBrowser.get().uri(WORKSPACE).header(HttpHeaders.COOKIE, PAIR)
+                .exchange().expectStatus().isUnauthorized());
     }
 
     @Test void completesFullLifecycleAndRejectsReplay() {

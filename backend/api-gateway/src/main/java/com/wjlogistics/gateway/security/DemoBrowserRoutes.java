@@ -12,6 +12,7 @@ import reactor.core.publisher.Mono;
 public final class DemoBrowserRoutes {
 
     public static final String PATH = "/api/demo/v1/session";
+    private static final String WORKSPACE_PATH = "/api/demo/v1/workspace";
 
     private final String origin;
     private final Supplier<Mono<ResponseEntity<?>>> admission;
@@ -41,15 +42,28 @@ public final class DemoBrowserRoutes {
     }
 
     private Mono<ServerResponse> handle(ServerRequest request) {
-
-        if (!PATH.equals(request.uri().getRawPath())
-                || request.uri().getRawQuery() != null) {
+        String path = request.uri().getRawPath();
+        if (request.uri().getRawQuery() != null
+                || (!PATH.equals(path) && !WORKSPACE_PATH.equals(path))) {
             return render(error(HttpStatus.NOT_FOUND,
                     "demo_route_not_found", 0));
         }
 
         HttpMethod method = request.method();
         var headers = request.headers().asHttpHeaders();
+
+        if (WORKSPACE_PATH.equals(path)) {
+            if (!HttpMethod.GET.equals(method)) {
+                return methodNotAllowed(HttpMethod.GET);
+            }
+            return lifecycle.handle(method, headers).flatMap(result -> {
+                if (result.getBody() instanceof DemoAdmissionResponseFactory.SessionMetadata metadata) {
+                    return render(ResponseEntity.ok().headers(result.getHeaders())
+                            .body(DemoWorkspaceOverview.forWorkspace(metadata.workspaceId())));
+                }
+                return render(result);
+            });
+        }
 
         if (HttpMethod.POST.equals(method)) {
             var handler = new DemoBrowserAdmissionHandler(origin,
@@ -65,8 +79,12 @@ public final class DemoBrowserRoutes {
                     .flatMap(this::render);
         }
 
+        return methodNotAllowed(HttpMethod.GET, HttpMethod.POST, HttpMethod.DELETE);
+    }
+
+    private Mono<ServerResponse> methodNotAllowed(HttpMethod... methods) {
         return render(ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED)
-                .allow(HttpMethod.GET, HttpMethod.POST, HttpMethod.DELETE)
+                .allow(methods)
                 .contentType(MediaType.APPLICATION_JSON)
                 .cacheControl(CacheControl.noStore())
                 .header(HttpHeaders.PRAGMA, "no-cache")

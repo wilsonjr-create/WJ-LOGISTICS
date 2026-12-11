@@ -134,10 +134,33 @@ layout passed, and `/login` and the private vehicle API returned `404`.
 The local demo services stayed healthy with no host ports published, and
 the private containers retained their IDs, states, networks and port bindings.
 
+## Visitor operations overview
+
+`GET /api/demo/v1/workspace` returns the current visitor's synthetic delivery
+scenario after the Edge verifies the session cookie with the demo server.
+The workspace ID comes from that authorization result. The scenario is
+read-only and repeatable for the same session, with simulated deliveries
+between Spanish cities. The frontend derives the summary from those
+deliveries and clears it when the visitor ends the session.
+
+### Two-visitor browser validation on 2026-12-11
+
+Chromium ran over TLS 1.3 against both a disposable Compose stack and the
+running local demo. Two separate browser contexts opened distinct workspaces.
+Each visitor saw four simulated deliveries and retained the same delivery
+references and statuses after a page reload.
+
+When the first visitor ended their session, the dashboard disappeared and a
+workspace request returned `401 Unauthorized`. The second visitor still
+received `200 OK` with the same workspace and deliveries. A read-only
+PostgreSQL query confirmed that both test sessions were revoked at the end.
+The demo services stayed healthy, with network access confined to Docker.
+The private containers retained their IDs, states, networks and port bindings.
+
 ## Implementation boundaries
 
-This foundation does not expose a public endpoint or provision
-operational workspace data yet.
+The demo generates its current operational data on demand. Public access
+and persisted operational data remain future work.
 
 Before public availability, implement and validate:
 

@@ -10,15 +10,7 @@ export async function requestDemoSession(
   method: 'GET' | 'POST' | 'DELETE',
   signal = AbortSignal.timeout(10000),
 ): Promise<DemoSession | null> {
-  const response = await fetch(sessionPath, {
-    method,
-    signal,
-    mode: 'same-origin',
-    credentials: 'same-origin',
-    cache: 'no-store',
-    redirect: 'error',
-    headers: method === 'GET' ? { Accept: 'application/json' } : { 'X-WJ-Demo-Request': '1' },
-  });
+  const response = await fetchDemo(sessionPath, method, signal);
 
   if (method === 'POST' && response.status === 409) {
     return requestDemoSession('GET', signal);
@@ -46,4 +38,20 @@ export async function requestDemoSession(
   }
 
   return { workspaceId: body.workspaceId, expiresAt: body.expiresAt };
+}
+
+export function fetchDemo(
+  path: '/api/demo/v1/session' | '/api/demo/v1/workspace',
+  method: 'GET' | 'POST' | 'DELETE',
+  signal: AbortSignal,
+): Promise<Response> {
+  return fetch(path, {
+    method,
+    signal,
+    mode: 'same-origin',
+    credentials: 'same-origin',
+    cache: 'no-store',
+    redirect: 'error',
+    headers: method === 'GET' ? { Accept: 'application/json' } : { 'X-WJ-Demo-Request': '1' },
+  });
 }
