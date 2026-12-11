@@ -163,6 +163,12 @@ Both values follow the same progress as the vehicle marker. They hold while
 playback is paused and show zero distance and arrival at the destination.
 Planned deliveries show the full distance and wait for departure.
 
+When the vehicle reaches the destination, the browser marks that delivery as
+delivered in its detail, in the list and in the overview totals. The result
+stays in the visitor's open page, so closing and reopening the route keeps
+the marker at the destination. Reloading the page restores the initial demo
+scenario. Delivery endpoints remain read-only.
+
 The bundled outlines use the simplified 1:50m
 [Natural Earth Admin 0 countries data](https://www.naturalearthdata.com/downloads/50m-cultural-vectors/50m-admin-0-countries/)
 (public domain, version 5.1.2). The stop coordinates use the Spain extract
@@ -255,6 +261,26 @@ The update recreated only the demo Edge with the frontend bundle mounted
 read-only. The Edge, demo server and PostgreSQL passed their health checks.
 No host ports were published. The other nine containers retained their IDs,
 images, states, networks and port bindings.
+
+### Delivery completion browser validation on 2026-12-11
+
+Two independent Chromium contexts opened the running local demo over TLS 1.3
+on desktop and mobile. A delivery stayed in transit until the marker reached
+the destination. At 100%, the detail and list showed `Entregue`, and the
+overview moved one delivery from the in-transit total to the delivered total.
+The other deliveries kept their statuses. The second visitor's selected
+delivery stayed in transit until its own vehicle reached the destination.
+
+Closing and reopening a completed route kept the marker at the destination.
+Reloading restored the initial scenario. Both cross-workspace detail
+requests returned `404 Not Found`, and requests after logout returned
+`401 Unauthorized`. A read-only PostgreSQL query confirmed that both test
+sessions used distinct workspaces and were revoked.
+
+The update recreated only the demo Edge with the new frontend mounted
+read-only. The Edge, demo server and PostgreSQL stayed healthy. No host
+ports were published. The other nine containers retained their IDs, images,
+states, networks and port bindings.
 
 ## Implementation boundaries
 

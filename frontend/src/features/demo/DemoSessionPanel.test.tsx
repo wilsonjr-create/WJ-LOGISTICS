@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DemoSessionPanel } from './DemoSessionPanel';
 import { requestDemoSession } from './demoSession';
@@ -164,6 +164,57 @@ describe('Live Demo session', () => {
     fireEvent.click(row);
     expect(row).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByText('Tarancón')).not.toBeInTheDocument();
+  });
+
+  it('marks only the arriving delivery as delivered and keeps it at the destination when reopened', async () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
+      {} as CanvasRenderingContext2D,
+    );
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const frame = vi.fn<(callback: FrameRequestCallback) => number>().mockReturnValue(1);
+    vi.stubGlobal('requestAnimationFrame', frame);
+    vi.stubGlobal('cancelAnimationFrame', vi.fn());
+    const other = {
+      ...delivery,
+      id: '8b5a87df-d21f-4c8d-bab4-8cc80196cb57',
+      reference: 'WJ-00000000-02',
+    };
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(json(200))
+      .mockResolvedValueOnce(json(200, { ...workspace, deliveries: [delivery, other] }))
+      .mockResolvedValueOnce(json(200, route))
+      .mockResolvedValueOnce(json(200, route));
+    vi.stubGlobal('fetch', fetch);
+    render(<DemoSessionPanel language="pt" />);
+
+    const row = await screen.findByRole('button', { name: /WJ-00000000-01/ });
+    const otherRow = screen.getByRole('button', { name: /WJ-00000000-02/ });
+    fireEvent.click(row);
+    expect(await screen.findByText('Status · Em trânsito')).toBeVisible();
+    expect(row).toHaveTextContent('Em trânsito');
+    expect(frame).toHaveBeenCalledTimes(1);
+    act(() => frame.mock.calls[0]?.[0](performance.now() + 12_000));
+
+    expect(screen.getByText('Status · Entregue')).toBeVisible();
+    expect(row).toHaveTextContent('Entregue');
+    expect(otherRow).toHaveTextContent('Em trânsito');
+    expect(screen.getByText('Entregues', { selector: 'dt' }).parentElement).toHaveTextContent('1');
+
+    fireEvent.click(row);
+    fireEvent.click(row);
+    expect(
+      await screen.findByRole('img', { name: /Mapa da Espanha peninsular.*100%/ }),
+    ).toBeVisible();
+    expect(screen.getByText('Status · Entregue')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Pausar simulação' })).not.toBeInTheDocument();
+    expect(fetch.mock.calls.every(([, init]) => init.method === 'GET')).toBe(true);
   });
 
   it('withholds mismatched or unavailable delivery details and lets the visitor try again', async () => {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Button } from '../../shared/components/Button';
 import type { Language } from '../institutional/content';
 import { DemoDeliveryMap } from './DemoDeliveryMap';
@@ -20,6 +20,8 @@ const copy = {
     routeError: 'The delivery route could not be opened.',
     statusLabel: 'Status',
     status: { PLANNED: 'Planned', IN_TRANSIT: 'In transit', DELIVERED: 'Delivered' },
+    plannedTotal: 'Planned',
+    deliveredTotal: 'Delivered',
   },
   pt: {
     area: 'Simulação · Espanha',
@@ -34,7 +36,9 @@ const copy = {
     routeLoading: 'Carregando a rota…',
     routeError: 'Não foi possível abrir a rota da entrega.',
     statusLabel: 'Status',
-    status: { PLANNED: 'Planejadas', IN_TRANSIT: 'Em trânsito', DELIVERED: 'Entregues' },
+    status: { PLANNED: 'Planejada', IN_TRANSIT: 'Em trânsito', DELIVERED: 'Entregue' },
+    plannedTotal: 'Planejadas',
+    deliveredTotal: 'Entregues',
   },
   es: {
     area: 'Simulación · España',
@@ -49,7 +53,9 @@ const copy = {
     routeLoading: 'Cargando la ruta…',
     routeError: 'No se pudo abrir la ruta de la entrega.',
     statusLabel: 'Estado',
-    status: { PLANNED: 'Planificadas', IN_TRANSIT: 'En tránsito', DELIVERED: 'Entregadas' },
+    status: { PLANNED: 'Planificada', IN_TRANSIT: 'En tránsito', DELIVERED: 'Entregada' },
+    plannedTotal: 'Planificadas',
+    deliveredTotal: 'Entregadas',
   },
 };
 
@@ -69,10 +75,24 @@ export function DemoWorkspacePanel({
   onSessionLost: () => void;
 }) {
   const text = copy[language];
+  const summaryStatus = {
+    ...text.status,
+    PLANNED: text.plannedTotal,
+    DELIVERED: text.deliveredTotal,
+  };
   const [deliveries, setDeliveries] = useState<DemoDelivery[]>();
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [expanded, setExpanded] = useState<string>();
+  const completeDelivery = useCallback((deliveryId: string) => {
+    setDeliveries((items) =>
+      items?.map((delivery) =>
+        delivery.id === deliveryId && delivery.status === 'IN_TRANSIT'
+          ? { ...delivery, status: 'DELIVERED' }
+          : delivery,
+      ),
+    );
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -117,7 +137,7 @@ export function DemoWorkspacePanel({
           <dl className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
             {[
               [text.deliveries, deliveries.length],
-              ...Object.entries(text.status).map(([status, name]) => [
+              ...Object.entries(summaryStatus).map(([status, name]) => [
                 name,
                 deliveries.filter((delivery) => delivery.status === status).length,
               ]),
@@ -162,9 +182,11 @@ export function DemoWorkspacePanel({
                     {open && (
                       <DemoDeliveryRoute
                         deliveryId={delivery.id}
+                        deliveryStatus={delivery.status}
                         workspaceId={workspaceId}
                         language={language}
                         onSessionLost={onSessionLost}
+                        onArrival={completeDelivery}
                       />
                     )}
                   </li>
@@ -180,16 +202,21 @@ export function DemoWorkspacePanel({
 
 function DemoDeliveryRoute({
   deliveryId,
+  deliveryStatus,
   workspaceId,
   language,
   onSessionLost,
+  onArrival,
 }: {
   deliveryId: string;
+  deliveryStatus: DeliveryStatus;
   workspaceId: string;
   language: Language;
   onSessionLost: () => void;
+  onArrival: (deliveryId: string) => void;
 }) {
   const text = copy[language];
+  const delivered = deliveryStatus === 'DELIVERED';
   const [detail, setDetail] = useState<DemoDeliveryDetail>();
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -237,10 +264,15 @@ function DemoDeliveryRoute({
       )}
       {detail && (
         <div className="mt-3 grid gap-4 lg:grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)]">
-          <DemoDeliveryMap detail={detail} language={language} />
+          <DemoDeliveryMap
+            detail={detail}
+            language={language}
+            alreadyDelivered={delivered}
+            onArrival={onArrival}
+          />
           <div>
-            <p className="text-sm text-wj-silver">
-              {text.statusLabel} · {text.status[detail.delivery.status]}
+            <p role="status" className="text-sm text-wj-silver">
+              {text.statusLabel} · {text.status[delivered ? 'DELIVERED' : detail.delivery.status]}
             </p>
             <ol className="mt-3 list-inside list-decimal space-y-2 text-sm">
               {detail.stops.map((city, index) => (
