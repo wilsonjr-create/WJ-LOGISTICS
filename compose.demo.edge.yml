@@ -1,0 +1,74 @@
+services:
+  demo-edge:
+    image: ${WJ_DEMO_EDGE_IMAGE:?Demo edge image required}
+    pull_policy: never
+    user: "10001:10001"
+    restart: unless-stopped
+
+    depends_on:
+      demo-server:
+        condition: service_healthy
+
+    networks:
+      - demo-transit-network
+
+    command:
+      - serve-https
+      - ${WJ_DEMO_EDGE_ORIGIN:?Demo edge HTTPS origin required}
+      - "8443"
+      - /run/secrets/demo_edge_tls_identity
+      - /run/secrets/demo_edge_tls_password
+
+    secrets:
+      - demo_edge_tls_identity
+      - demo_edge_tls_password
+      - demo_edge_tls_trust
+
+    healthcheck:
+      test:
+        - CMD
+        - java
+        - -XX:ActiveProcessorCount=2
+        - -Xmx64m
+        - -cp
+        - /app/classes:/app/lib/*
+        - DemoEdgeMain
+        - check-https
+        - "8443"
+        - /run/secrets/demo_edge_tls_trust
+      interval: 30s
+      timeout: 15s
+      retries: 3
+      start_period: 15s
+      start_interval: 3s
+
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=64m
+
+    cap_drop:
+      - ALL
+
+    security_opt:
+      - no-new-privileges:true
+
+    mem_limit: 512m
+    cpus: 2.0
+    pids_limit: 128
+    stop_grace_period: 15s
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+secrets:
+  demo_edge_tls_identity:
+    file: ${WJ_DEMO_EDGE_TLS_IDENTITY_FILE:?Demo edge TLS identity file required}
+
+  demo_edge_tls_password:
+    file: ${WJ_DEMO_EDGE_TLS_PASSWORD_FILE:?Demo edge TLS password file required}
+
+  demo_edge_tls_trust:
+    file: ${WJ_DEMO_EDGE_TLS_TRUST_FILE:?Demo edge TLS trust certificate file required}

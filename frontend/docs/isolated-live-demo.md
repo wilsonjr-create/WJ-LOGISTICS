@@ -55,6 +55,51 @@ database constraints and concurrent admission.
 
 No private identity database is used by these tests.
 
+## Local HTTPS Edge in Docker Compose
+
+Apply `compose.demo.edge.yml` after `compose.demo.yml`,
+`compose.demo.runtime.yml` and `compose.demo.transit.yml` in the isolated
+demo project. The `demo-edge` service joins only the internal transit network
+and starts after the demo server passes its health check. Its HTTPS listener
+binds to `127.0.0.1:8443` inside the container with no published port.
+
+Set `WJ_DEMO_EDGE_IMAGE` to a local image built with
+`infra/demo/Dockerfile.edge`. The build context contains the Dockerfile,
+`DemoEdgeMain.java` and the packaged gateway JAR named `api-gateway.jar`.
+Set `WJ_DEMO_EDGE_ORIGIN` to the canonical HTTPS origin accepted by the demo
+browser routes.
+
+Keep the TLS files outside the repository, readable by the container user
+(`10001:10001`), and provide their paths through the following variables.
+
+| Variable | File |
+| --- | --- |
+| `WJ_DEMO_EDGE_TLS_IDENTITY_FILE` | PKCS12 with one private key entry and a certificate valid for IP address `127.0.0.1` |
+| `WJ_DEMO_EDGE_TLS_PASSWORD_FILE` | PKCS12 password as exactly 64 lowercase hexadecimal characters, without a newline |
+| `WJ_DEMO_EDGE_TLS_TRUST_FILE` | X.509 certificate trusted by the local HTTPS probe |
+
+The Edge health check uses the configured certificate to verify HTTPS and
+route isolation on loopback. The demo server's own health check verifies
+database readiness. The demo PostgreSQL service uses `unless-stopped`,
+matching the demo server, so both can recover after Docker restarts.
+
+### Local HTTPS validation on 2026-12-11
+
+The Edge, demo server and PostgreSQL passed their health checks. The Edge
+negotiated TLS 1.3 and reached the demo server through the internal transit
+network. No host ports were published.
+
+| Request to `/api/demo/v1/session` | Result |
+| --- | --- |
+| `POST` | `201 Created` with a `Secure`, `HttpOnly`, `SameSite=Strict` cookie |
+| `GET` with the session cookie | `200 OK` with the same workspace ID |
+| `DELETE` with the session cookie | `204 No Content` with the cookie cleared |
+| `GET` with the revoked credential | `401 Unauthorized` |
+
+A read-only PostgreSQL query confirmed that the test session was revoked.
+The temporary client was removed after the check, and the existing
+containers retained their IDs, images, states, networks and port bindings.
+
 ## Implementation boundaries
 
 This foundation does not expose a public endpoint or provision
