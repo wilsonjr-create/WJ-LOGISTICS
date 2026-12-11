@@ -169,7 +169,8 @@ shows completed deliveries with their recorded arrival times in the browser's
 time zone, newest first. Visitors can reopen a completed delivery from the
 history to review its route, vehicle at the destination and recorded arrival
 time. The detail uses the same workspace-authorized request as the delivery
-list. Deliveries that already had delivered status without
+list. The search filters that visitor's completed deliveries by partial code
+or destination city and ignores case and accents. Completed deliveries without
 a recorded time show that the time is unavailable. The tab keeps the completed
 delivery IDs and their recorded times for its authorized workspace. Reloading
 restores the history after the server confirms the same workspace. Ending the
@@ -344,6 +345,25 @@ A read-only PostgreSQL query confirmed three distinct workspaces and
 revocation of all three test sessions.
 
 The update recreated only the demo Edge with frontend bundle `e288d655e1ec`
+mounted read-only. The Edge, demo server and PostgreSQL stayed healthy. No host
+ports were published. The other nine containers retained their IDs, images,
+states, networks and port bindings.
+
+### Delivery history search browser validation on 2026-12-11
+
+Two independent Chromium sessions opened the local demo over TLS 1.3 on
+desktop and mobile. Each visitor searched by partial delivery code and by
+destination city and found only completed deliveries in their own workspace.
+Searching for the other visitor's delivery code returned an empty list. A new
+session in the same tab did not find the previous session's delivery.
+
+Both visitors opened the route and original arrival time from the search
+results. Clearing the field restored the history. Typing a search sent no
+requests to the API, and direct detail requests across workspaces returned
+`404 Not Found` in both directions. A read-only PostgreSQL query confirmed
+three distinct workspaces and revocation of all three test sessions.
+
+The update recreated only the demo Edge with frontend bundle `5c46bc8c9fb3`
 mounted read-only. The Edge, demo server and PostgreSQL stayed healthy. No host
 ports were published. The other nine containers retained their IDs, images,
 states, networks and port bindings.

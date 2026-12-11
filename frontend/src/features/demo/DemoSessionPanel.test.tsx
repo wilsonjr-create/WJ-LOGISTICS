@@ -349,6 +349,56 @@ describe('Live Demo session', () => {
     ).toBeVisible();
   });
 
+  it('filters only completed deliveries by partial code or destination in the visitor history', async () => {
+    const first = { ...delivery, destination: 'Córdoba', status: 'DELIVERED' };
+    const second = {
+      ...first,
+      id: '8b5a87df-d21f-4c8d-bab4-8cc80196cb57',
+      reference: 'WJ-00000000-02',
+      origin: 'Córdoba',
+      destination: 'Bilbao',
+    };
+    const inTransit = {
+      ...delivery,
+      id: '29a1cc74-4cb3-4863-b3f9-7a31cca2b89d',
+      reference: 'WJ-00000000-03',
+      destination: 'Córdoba',
+    };
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(json(200))
+      .mockResolvedValueOnce(json(200, { ...workspace, deliveries: [first, second, inTransit] }));
+    vi.stubGlobal('fetch', fetch);
+    render(<DemoSessionPanel language="pt" />);
+
+    const history = within(
+      await screen.findByRole('region', { name: 'Histórico de entregas concluídas' }),
+    );
+    const search = history.getByRole('searchbox', {
+      name: 'Buscar por código ou cidade de destino',
+    });
+    const actions = () => history.queryAllByRole('button', { name: /Ver rota/ });
+    expect(actions()).toHaveLength(2);
+
+    fireEvent.change(search, { target: { value: '  corDOb  ' } });
+    expect(actions()).toHaveLength(1);
+    expect(actions()[0]).toHaveAccessibleName(`Ver rota · ${first.reference}`);
+
+    fireEvent.change(search, { target: { value: 'wj-00000000-02' } });
+    expect(actions()).toHaveLength(1);
+    expect(actions()[0]).toHaveAccessibleName(`Ver rota · ${second.reference}`);
+
+    fireEvent.change(search, { target: { value: inTransit.reference } });
+    expect(actions()).toHaveLength(0);
+    expect(history.getByRole('status')).toHaveTextContent(
+      'Nenhuma entrega concluída corresponde à busca.',
+    );
+
+    fireEvent.change(search, { target: { value: '' } });
+    expect(actions()).toHaveLength(2);
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
   it('withholds mismatched or unavailable delivery details and lets the visitor try again', async () => {
     vi.stubGlobal(
       'fetch',

@@ -29,6 +29,8 @@ const copy = {
     deliveredTotal: 'Delivered',
     history: 'Completed delivery history',
     historyEmpty: 'No completed deliveries yet.',
+    historySearch: 'Search by delivery code or destination city',
+    historyNoResults: 'No completed deliveries match your search.',
     arrivedAt: 'Arrival',
     arrivalUnrecorded: 'Arrival time not recorded',
   },
@@ -50,6 +52,8 @@ const copy = {
     deliveredTotal: 'Entregues',
     history: 'Histórico de entregas concluídas',
     historyEmpty: 'Nenhuma entrega concluída até agora.',
+    historySearch: 'Buscar por código ou cidade de destino',
+    historyNoResults: 'Nenhuma entrega concluída corresponde à busca.',
     arrivedAt: 'Chegada',
     arrivalUnrecorded: 'Horário de chegada não registrado',
   },
@@ -71,6 +75,8 @@ const copy = {
     deliveredTotal: 'Entregadas',
     history: 'Historial de entregas completadas',
     historyEmpty: 'Todavía no hay entregas completadas.',
+    historySearch: 'Buscar por código o ciudad de destino',
+    historyNoResults: 'No hay entregas completadas que coincidan con la búsqueda.',
     arrivedAt: 'Llegada',
     arrivalUnrecorded: 'Hora de llegada sin registrar',
   },
@@ -83,6 +89,10 @@ const statusTheme: Record<DeliveryStatus, string> = {
 };
 
 type DeliveryList = 'deliveries' | 'history';
+
+function normalizeSearch(value: string) {
+  return value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+}
 
 export function DemoWorkspacePanel({
   workspaceId,
@@ -106,6 +116,7 @@ export function DemoWorkspacePanel({
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [expanded, setExpanded] = useState<{ id: string; list: DeliveryList }>();
+  const [historySearch, setHistorySearch] = useState('');
   const deliveries = scenario?.map((delivery): DemoDelivery =>
     delivery.status === 'IN_TRANSIT' && completed.has(delivery.id)
       ? { ...delivery, status: 'DELIVERED' }
@@ -116,6 +127,15 @@ export function DemoWorkspacePanel({
     .sort((first, second) =>
       (completed.get(second.id) ?? '').localeCompare(completed.get(first.id) ?? ''),
     );
+  const query = normalizeSearch(historySearch);
+  const matchingHistory =
+    (query
+      ? history?.filter(
+          ({ reference, destination }) =>
+            normalizeSearch(reference).includes(query) ||
+            normalizeSearch(destination).includes(query),
+        )
+      : history) ?? [];
   function toggleRoute(id: string, list: DeliveryList) {
     setExpanded((previous) =>
       previous?.id === id && previous.list === list ? undefined : { id, list },
@@ -248,11 +268,30 @@ export function DemoWorkspacePanel({
           <h3 id="demo-delivery-history-heading" className="pt-4 text-lg font-semibold">
             {text.history}
           </h3>
+          <div className="mt-4 max-w-md">
+            <label htmlFor="demo-delivery-history-search" className="block text-sm text-wj-silver">
+              {text.historySearch}
+            </label>
+            <input
+              id="demo-delivery-history-search"
+              type="search"
+              value={historySearch}
+              onChange={(event) => {
+                setHistorySearch(event.currentTarget.value);
+                setExpanded((previous) => (previous?.list === 'history' ? undefined : previous));
+              }}
+              className="mt-2 min-h-11 w-full rounded-md border border-wj-border bg-wj-background px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wj-steel"
+            />
+          </div>
           {history.length === 0 ? (
             <p className="py-4 text-sm text-wj-muted">{text.historyEmpty}</p>
+          ) : matchingHistory.length === 0 ? (
+            <p role="status" className="py-4 text-sm text-wj-muted">
+              {text.historyNoResults}
+            </p>
           ) : (
             <ul className="mt-1 divide-y divide-wj-border">
-              {history.map((delivery) => {
+              {matchingHistory.map((delivery) => {
                 const arrivedAt = completed.get(delivery.id) ?? null;
                 const open = expanded?.id === delivery.id && expanded.list === 'history';
                 const action = open ? text.closeRoute : text.openRoute;
