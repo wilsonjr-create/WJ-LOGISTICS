@@ -443,9 +443,7 @@ describe('Live Demo session', () => {
     const start = history.getByLabelText('Data inicial');
     const end = history.getByLabelText('Data final');
     const search = history.getByRole('searchbox');
-    const exportButton = history.getByRole('button', { name: 'Exportar CSV' });
-    const pdfButton = history.getByRole('button', { name: 'Exportar PDF' });
-    const excelButton = history.getByRole('button', { name: 'Exportar Excel' });
+    const exportButton = history.getByRole('button', { name: 'Exportar' });
     const codes = () =>
       history
         .queryAllByRole('button', { name: /Ver rota/ })
@@ -453,8 +451,17 @@ describe('Live Demo session', () => {
     const action = (code: string) => 'Ver rota · WJ-00000000-' + code;
     expect(codes()).toHaveLength(4);
     expect(exportButton).toBeEnabled();
-    expect(pdfButton).toBeEnabled();
-    expect(excelButton).toBeEnabled();
+    fireEvent.keyDown(exportButton, { key: 'ArrowDown' });
+    const menu = within(history.getByRole('menu', { name: 'Exportar' }));
+    const csv = menu.getByRole('menuitem', { name: 'CSV' });
+    const pdf = menu.getByRole('menuitem', { name: 'PDF' });
+    expect(csv).toHaveFocus();
+    expect(menu.getByRole('menuitem', { name: 'Excel (.xlsx)' })).toBeVisible();
+    fireEvent.keyDown(csv, { key: 'ArrowDown' });
+    expect(pdf).toHaveFocus();
+    fireEvent.keyDown(pdf, { key: 'Escape' });
+    expect(exportButton).toHaveFocus();
+    expect(history.queryByRole('menu')).not.toBeInTheDocument();
 
     fireEvent.change(end, { target: { value: '2026-12-11' } });
     expect(codes()).toEqual([action('02'), action('01')]);
@@ -469,16 +476,12 @@ describe('Live Demo session', () => {
     );
     expect(codes()).toEqual([]);
     expect(exportButton).toBeDisabled();
-    expect(pdfButton).toBeDisabled();
-    expect(excelButton).toBeDisabled();
     fireEvent.change(end, { target: { value: '' } });
     expect(codes()).toEqual([action('03')]);
     fireEvent.click(history.getByRole('button', { name: 'Limpar período' }));
     expect(codes()).toEqual([action('03'), action('01')]);
     expect(search).toHaveValue('cordoba');
     expect(exportButton).toBeEnabled();
-    expect(pdfButton).toBeEnabled();
-    expect(excelButton).toBeEnabled();
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 

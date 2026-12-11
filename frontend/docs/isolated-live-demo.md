@@ -173,10 +173,10 @@ list. The search filters that visitor's completed deliveries by partial code
 or destination city and ignores case and accents. The arrival period uses
 inclusive start and end dates in the browser's time zone. Either date can be
 left blank. The period combines with the search and includes deliveries with
-a recorded arrival time. CSV, PDF and Excel exports use the currently visible
-history and preserve its order. The files contain the delivery code, origin,
-destination and recorded arrival in UTC. The Excel workbook stores recorded
-arrivals as date-time cells. The arrival column is blank for
+a recorded arrival time. The Export menu offers CSV, PDF and Excel for the
+currently visible history and preserves its order. The files contain the
+delivery code, origin, destination and recorded arrival in UTC. The Excel
+workbook stores recorded arrivals as date-time cells. The arrival column is blank for
 deliveries without a recorded time. The tab keeps the completed
 delivery IDs and their recorded times for its authorized workspace. Reloading
 restores the history after the server confirms the same workspace. Ending the
@@ -456,6 +456,32 @@ The update recreated only the demo Edge with frontend bundle `4495690bde56`
 mounted read-only. The Edge, demo server and PostgreSQL stayed healthy. No host
 ports were published. The other nine containers retained their IDs, images,
 states, networks and port bindings.
+
+### Validação do menu Exportar no navegador em 11/12/2026
+
+Duas sessões independentes do Chromium acessaram a demo local via TLS 1.3,
+uma em modo desktop e outra em modo celular. Cada visitante concluiu uma
+entrega e combinou a busca pelo código com o filtro por período de chegada.
+Em cada sessão, buscar o código da entrega do outro visitante deixou o
+histórico sem resultados e desativou o menu **Exportar**.
+
+Cada visitante baixou um CSV, um PDF e um Excel (.xlsx) pelo mesmo menu. A
+conferência dos seis arquivos confirmou que cada um continha uma única
+entrega, da sessão que fez o download e dentro dos filtros aplicados. Foram
+conferidos o código, a origem, o destino e o horário de chegada em UTC,
+gravado como data e hora na planilha Excel.
+
+O menu abriu por clique e teclado e fechou com Escape, Tab ou clique fora.
+Os downloads foram gerados no navegador sem chamadas à API. O acesso ao
+detalhe da entrega do outro visitante retornou `404` nos dois sentidos. Uma
+terceira sessão começou sem o histórico dos visitantes anteriores. Uma
+consulta de leitura no PostgreSQL confirmou três espaços distintos e a
+revogação das três sessões de teste.
+
+A atualização recriou somente o Edge da demo, com a versão `af85e24ff6de`
+do frontend montada em modo somente leitura. O Edge, o servidor da demo e o
+PostgreSQL ficaram saudáveis. Nenhuma porta foi publicada. Os outros nove
+contêineres conservaram IDs, imagens, estados, redes e vínculos de portas.
 
 ## Implementation boundaries
 

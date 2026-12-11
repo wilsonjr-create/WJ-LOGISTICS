@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '../../shared/components/Button';
 import type { Language } from '../institutional/content';
 import { DemoDeliveryMap } from './DemoDeliveryMap';
+import { DemoHistoryExportMenu } from './DemoHistoryExportMenu';
+import type { HistoryExportFormat } from './DemoHistoryExportMenu';
 import { serializeDemoHistoryCsv } from './demoHistoryCsv';
 import {
   readDemoCompletions,
@@ -32,9 +34,8 @@ const copy = {
     historyEmpty: 'No completed deliveries yet.',
     historySearch: 'Search by delivery code or destination city',
     historyNoResults: 'No completed deliveries match the filters.',
-    exportHistory: 'Export CSV',
-    exportPdf: 'Export PDF',
-    exportExcel: 'Export Excel',
+    exportMenu: 'Export',
+    exportingHistory: 'Exporting…',
     historyExcelName: 'delivery-history.xlsx',
     excelExportFailed: 'The Excel file could not be generated. Try again.',
     historyPdfName: 'delivery-history.pdf',
@@ -69,9 +70,8 @@ const copy = {
     historyEmpty: 'Nenhuma entrega concluída até agora.',
     historySearch: 'Buscar por código ou cidade de destino',
     historyNoResults: 'Nenhuma entrega concluída corresponde aos filtros.',
-    exportHistory: 'Exportar CSV',
-    exportPdf: 'Exportar PDF',
-    exportExcel: 'Exportar Excel',
+    exportMenu: 'Exportar',
+    exportingHistory: 'Exportando…',
     historyExcelName: 'historico-de-entregas.xlsx',
     excelExportFailed: 'Não foi possível gerar a planilha. Tente novamente.',
     historyPdfName: 'historico-de-entregas.pdf',
@@ -106,9 +106,8 @@ const copy = {
     historyEmpty: 'Todavía no hay entregas completadas.',
     historySearch: 'Buscar por código o ciudad de destino',
     historyNoResults: 'No hay entregas completadas que coincidan con los filtros.',
-    exportHistory: 'Exportar CSV',
-    exportPdf: 'Exportar PDF',
-    exportExcel: 'Exportar Excel',
+    exportMenu: 'Exportar',
+    exportingHistory: 'Exportando…',
     historyExcelName: 'historial-de-entregas.xlsx',
     excelExportFailed: 'No se pudo generar la hoja de Excel. Inténtalo de nuevo.',
     historyPdfName: 'historial-de-entregas.pdf',
@@ -132,7 +131,7 @@ const statusTheme: Record<DeliveryStatus, string> = {
 };
 
 type DeliveryList = 'deliveries' | 'history';
-type HistoryDocument = 'pdf' | 'excel';
+type HistoryDocument = Exclude<HistoryExportFormat, 'csv'>;
 
 const historyInputClass =
   'mt-2 min-h-11 w-full rounded-md border border-wj-border bg-wj-background px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wj-steel';
@@ -402,27 +401,16 @@ export function DemoWorkspacePanel({
             <h3 id="demo-delivery-history-heading" className="text-lg font-semibold">
               {text.history}
             </h3>
-            <div className="flex flex-wrap gap-2">
-              <Button variant="secondary" onClick={exportHistory} disabled={!canExportHistory}>
-                {text.exportHistory}
-              </Button>
-              <Button
-                variant="secondary"
-                onClick={() => void exportHistoryDocument('pdf')}
-                disabled={!canExportHistory || pendingExport === 'excel'}
-                loading={pendingExport === 'pdf'}
-              >
-                {text.exportPdf}
-              </Button>
-              <Button
-                variant="secondary"
-                onClick={() => void exportHistoryDocument('excel')}
-                disabled={!canExportHistory || pendingExport === 'pdf'}
-                loading={pendingExport === 'excel'}
-              >
-                {text.exportExcel}
-              </Button>
-            </div>
+            <DemoHistoryExportMenu
+              label={text.exportMenu}
+              busyLabel={text.exportingHistory}
+              disabled={!canExportHistory}
+              busy={Boolean(pendingExport)}
+              onExport={(format) => {
+                if (format === 'csv') exportHistory();
+                else void exportHistoryDocument(format);
+              }}
+            />
           </div>
           {failedExport && (
             <p role="alert" className="mt-3 text-sm text-wj-silver">
