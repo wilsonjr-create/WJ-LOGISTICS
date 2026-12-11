@@ -443,12 +443,14 @@ describe('Live Demo session', () => {
     const start = history.getByLabelText('Data inicial');
     const end = history.getByLabelText('Data final');
     const search = history.getByRole('searchbox');
+    const exportButton = history.getByRole('button', { name: 'Exportar CSV' });
     const codes = () =>
       history
         .queryAllByRole('button', { name: /Ver rota/ })
         .map((item) => item.getAttribute('aria-label'));
     const action = (code: string) => 'Ver rota · WJ-00000000-' + code;
     expect(codes()).toHaveLength(4);
+    expect(exportButton).toBeEnabled();
 
     fireEvent.change(end, { target: { value: '2026-12-11' } });
     expect(codes()).toEqual([action('02'), action('01')]);
@@ -462,11 +464,13 @@ describe('Live Demo session', () => {
       'A data final deve ser igual ou posterior à data inicial.',
     );
     expect(codes()).toEqual([]);
+    expect(exportButton).toBeDisabled();
     fireEvent.change(end, { target: { value: '' } });
     expect(codes()).toEqual([action('03')]);
     fireEvent.click(history.getByRole('button', { name: 'Limpar período' }));
     expect(codes()).toEqual([action('03'), action('01')]);
     expect(search).toHaveValue('cordoba');
+    expect(exportButton).toBeEnabled();
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 

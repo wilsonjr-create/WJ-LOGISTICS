@@ -173,8 +173,10 @@ list. The search filters that visitor's completed deliveries by partial code
 or destination city and ignores case and accents. The arrival period uses
 inclusive start and end dates in the browser's time zone. Either date can be
 left blank. The period combines with the search and includes deliveries with
-a recorded arrival time. Completed deliveries without a recorded time show
-that the time is unavailable. The tab keeps the completed
+a recorded arrival time. The CSV export uses the currently visible history
+and preserves its order. The UTF-8 file contains the delivery code, origin,
+destination and recorded arrival in UTC. The arrival column is blank for
+deliveries without a recorded time. The tab keeps the completed
 delivery IDs and their recorded times for its authorized workspace. Reloading
 restores the history after the server confirms the same workspace. Ending the
 session clears the tab's progress, and a new workspace starts with the initial
@@ -387,6 +389,27 @@ Filtering sent no API requests. Direct detail requests across workspaces returne
 three distinct workspaces and revocation of all three test sessions.
 
 The update recreated only the demo Edge with frontend bundle `d182830b431f`
+mounted read-only. The Edge, demo server and PostgreSQL stayed healthy. No host
+ports were published. The other nine containers retained their IDs, images,
+states, networks and port bindings.
+
+### Delivery history CSV browser validation on 2026-12-11
+
+Two independent Chromium sessions downloaded CSV files from the local demo
+over TLS 1.3 on desktop and mobile. Each file contained only the completed
+deliveries visible to that visitor, with the delivery code, origin,
+destination and recorded arrival in UTC. The browser checks covered the
+text and arrival period filters separately and together.
+
+The unfiltered file preserved the history order and left unrecorded arrival
+times blank. The export button was disabled for empty results and invalid
+periods. Exporting sent no API requests. Direct detail requests across
+workspaces returned `404 Not Found` in both directions, and a new session
+could not export the previous visitor's deliveries. A read-only PostgreSQL
+query confirmed three distinct workspaces and revocation of all three test
+sessions.
+
+The update recreated only the demo Edge with frontend bundle `6dc900c2b7fc`
 mounted read-only. The Edge, demo server and PostgreSQL stayed healthy. No host
 ports were published. The other nine containers retained their IDs, images,
 states, networks and port bindings.

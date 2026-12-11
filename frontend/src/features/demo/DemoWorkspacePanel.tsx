@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Button } from '../../shared/components/Button';
 import type { Language } from '../institutional/content';
 import { DemoDeliveryMap } from './DemoDeliveryMap';
+import { serializeDemoHistoryCsv } from './demoHistoryCsv';
 import {
   readDemoCompletions,
   rememberDemoCompletion,
@@ -31,6 +32,9 @@ const copy = {
     historyEmpty: 'No completed deliveries yet.',
     historySearch: 'Search by delivery code or destination city',
     historyNoResults: 'No completed deliveries match the filters.',
+    exportHistory: 'Export CSV',
+    historyCsvName: 'delivery-history.csv',
+    historyCsvHeaders: ['Code', 'Origin', 'Destination', 'Arrival (UTC)'] as const,
     arrivalPeriod: 'Arrival period',
     arrivalStart: 'Start date',
     arrivalEnd: 'End date',
@@ -59,6 +63,9 @@ const copy = {
     historyEmpty: 'Nenhuma entrega concluída até agora.',
     historySearch: 'Buscar por código ou cidade de destino',
     historyNoResults: 'Nenhuma entrega concluída corresponde aos filtros.',
+    exportHistory: 'Exportar CSV',
+    historyCsvName: 'historico-de-entregas.csv',
+    historyCsvHeaders: ['Código', 'Origem', 'Destino', 'Chegada (UTC)'] as const,
     arrivalPeriod: 'Período de chegada',
     arrivalStart: 'Data inicial',
     arrivalEnd: 'Data final',
@@ -87,6 +94,9 @@ const copy = {
     historyEmpty: 'Todavía no hay entregas completadas.',
     historySearch: 'Buscar por código o ciudad de destino',
     historyNoResults: 'No hay entregas completadas que coincidan con los filtros.',
+    exportHistory: 'Exportar CSV',
+    historyCsvName: 'historial-de-entregas.csv',
+    historyCsvHeaders: ['Código', 'Origen', 'Destino', 'Llegada (UTC)'] as const,
     arrivalPeriod: 'Período de llegada',
     arrivalStart: 'Fecha inicial',
     arrivalEnd: 'Fecha final',
@@ -171,6 +181,20 @@ export function DemoWorkspacePanel({
       const day = localArrivalDay(arrivedAt);
       return (!arrivalStart || day >= startDay) && (!arrivalEnd || day <= endDay);
     }) ?? [];
+  const canExportHistory = !invalidPeriod && matchingHistory.length > 0;
+  function exportHistory() {
+    if (!canExportHistory) return;
+    const csv = serializeDemoHistoryCsv(text.historyCsvHeaders, matchingHistory, completed);
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = text.historyCsvName;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   function closeHistoryRoute() {
     setExpanded((previous) => (previous?.list === 'history' ? undefined : previous));
   }
@@ -303,9 +327,14 @@ export function DemoWorkspacePanel({
           aria-labelledby="demo-delivery-history-heading"
           className="mt-6 rounded-lg border border-wj-border bg-wj-panel px-4 sm:px-5"
         >
-          <h3 id="demo-delivery-history-heading" className="pt-4 text-lg font-semibold">
-            {text.history}
-          </h3>
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-4">
+            <h3 id="demo-delivery-history-heading" className="text-lg font-semibold">
+              {text.history}
+            </h3>
+            <Button variant="secondary" onClick={exportHistory} disabled={!canExportHistory}>
+              {text.exportHistory}
+            </Button>
+          </div>
           <div className="mt-4 max-w-md">
             <label htmlFor="demo-delivery-history-search" className="block text-sm text-wj-silver">
               {text.historySearch}
