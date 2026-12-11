@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { DemoSessionPanel } from '../demo/DemoSessionPanel';
 import { content, editorial, navigationPaths } from './content';
 import type { ContentPage, Language } from './content';
 import { readLanguage, saveLanguage } from './language';
@@ -103,15 +104,17 @@ function EditorialSection({
 
 interface InstitutionalSiteProps {
   path: string;
+  demoEnabled?: boolean;
 }
 
-export function InstitutionalSite({ path }: InstitutionalSiteProps) {
+export function InstitutionalSite({ path, demoEnabled = false }: InstitutionalSiteProps) {
   const [language, setLanguage] = useState(readLanguage);
   const [menuOpen, setMenuOpen] = useState(false);
   const [activePath, setActivePath] = useState(path);
   const copy = content[language];
 
   const pageKey = path.slice(1);
+  const showSession = demoEnabled && pageKey === 'demo';
   const isHome = path === '/';
 
   const page = Object.prototype.hasOwnProperty.call(copy.pages, pageKey)
@@ -257,12 +260,14 @@ export function InstitutionalSite({ path }: InstitutionalSiteProps) {
                 ))}
               </div>
 
-              <a
-                className="wj-site-button wj-site-outline select-none motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 motion-safe:active:scale-[0.99]"
-                href="/login"
-              >
-                {copy.secure}
-              </a>
+              {!demoEnabled && (
+                <a
+                  className="wj-site-button wj-site-outline select-none motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 motion-safe:active:scale-[0.99]"
+                  href="/login"
+                >
+                  {copy.secure}
+                </a>
+              )}
               <a
                 className="wj-site-button wj-site-primary select-none motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 motion-safe:active:scale-[0.99]"
                 href="/demo"
@@ -299,14 +304,16 @@ export function InstitutionalSite({ path }: InstitutionalSiteProps) {
                     >
                       <span aria-hidden="true">▶</span> {copy.demo}
                     </a>
-                    <a
-                      className="wj-site-button wj-site-outline select-none motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 motion-safe:active:scale-[0.99]"
-                      href="/login"
-                    >
-                      {copy.secure}
-                    </a>
+                    {!demoEnabled && (
+                      <a
+                        className="wj-site-button wj-site-outline select-none motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 motion-safe:active:scale-[0.99]"
+                        href="/login"
+                      >
+                        {copy.secure}
+                      </a>
+                    )}
                   </div>
-                  <p className="wj-demo-note">{copy.demoNote}</p>
+                  {!demoEnabled && <p className="wj-demo-note">{copy.demoNote}</p>}
                 </div>
               </div>
             </section>
@@ -342,10 +349,12 @@ export function InstitutionalSite({ path }: InstitutionalSiteProps) {
             <div className="wj-inner-heading">
               <p className="wj-site-eyebrow">{page?.eyebrow ?? 'WJ LOGISTICS'}</p>
               <h1>{heading}</h1>
-              {page && <p>{page.description}</p>}
+              {page && !showSession && <p>{page.description}</p>}
             </div>
 
-            {page ? (
+            {showSession ? (
+              <DemoSessionPanel language={language} />
+            ) : page ? (
               <div className="wj-editorial-topics">
                 {page.topics.map((topic) => (
                   <article

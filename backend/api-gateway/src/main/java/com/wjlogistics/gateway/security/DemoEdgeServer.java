@@ -1,6 +1,7 @@
 package com.wjlogistics.gateway.security;
 
 import java.net.InetSocketAddress;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Objects;
 import javax.net.ssl.KeyManagerFactory;
@@ -11,7 +12,9 @@ import io.netty.handler.ssl.SslProvider;
 import io.netty.channel.group.DefaultChannelGroup;
 import io.netty.util.concurrent.GlobalEventExecutor;
 import org.springframework.http.server.reactive.ReactorHttpHandlerAdapter;
+import org.springframework.web.reactive.function.server.RouterFunction;
 import org.springframework.web.reactive.function.server.RouterFunctions;
+import org.springframework.web.reactive.function.server.ServerResponse;
 import reactor.netty.DisposableServer;
 import reactor.netty.http.HttpProtocol;
 import reactor.netty.http.server.HttpServer;
@@ -38,10 +41,19 @@ public final class DemoEdgeServer implements AutoCloseable {
     public static DemoEdgeServer startHttps(
             String origin, int port, KeyManagerFactory keys)
             throws SSLException {
+        return startHttps(origin, port, keys, null);
+    }
+
+    public static DemoEdgeServer startHttps(
+            String origin, int port, KeyManagerFactory keys, Path frontend)
+            throws SSLException {
 
         Objects.requireNonNull(keys, "Missing demo TLS identity");
 
-        var routes = new DemoBrowserRoutes(origin);
+        var routes = new DemoBrowserRoutes(origin).router();
+        if (frontend != null) {
+            routes = DemoFrontendRoutes.router(frontend).and(routes);
+        }
 
         SslContext tls = SslContextBuilder.forServer(keys)
                 .sslProvider(SslProvider.JDK)
@@ -52,18 +64,16 @@ public final class DemoEdgeServer implements AutoCloseable {
     }
 
     static DemoEdgeServer start(int port, DemoBrowserRoutes routes) {
-        return start(port, routes, null);
+        return start(port, routes.router(), null);
     }
 
     private static DemoEdgeServer start(
-            int port, DemoBrowserRoutes routes, SslContext tls) {
+            int port, RouterFunction<ServerResponse> routes, SslContext tls) {
         if (port < 0 || port > 65535)
             throw new IllegalArgumentException("Invalid demo edge port");
 
-        Objects.requireNonNull(routes);
-
         var handler = new ReactorHttpHandlerAdapter(
-                RouterFunctions.toHttpHandler(routes.router()));
+                RouterFunctions.toHttpHandler(routes));
 
         var channels = new DefaultChannelGroup(GlobalEventExecutor.INSTANCE, true);
 

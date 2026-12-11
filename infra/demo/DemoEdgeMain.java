@@ -217,12 +217,12 @@ public final class DemoEdgeMain {
 
     private static void launch(
             String origin, int port, boolean probeMode,
-            KeyManagerFactory keys, SSLContext trust)
+            KeyManagerFactory keys, SSLContext trust, Path frontend)
             throws Exception {
 
         var server = keys == null
                 ? DemoEdgeServer.start(origin, port)
-                : DemoEdgeServer.startHttps(origin, port, keys);
+                : DemoEdgeServer.startHttps(origin, port, keys, frontend);
 
         Thread shutdown = new Thread(() -> {
             try {
@@ -287,7 +287,7 @@ public final class DemoEdgeMain {
                     new DemoBrowserRequestPolicy(args[1]);
 
                     launch(args[1], port(args[2], probeMode),
-                            probeMode, null, null);
+                            probeMode, null, null, null);
                 }
 
                 case "probe-https", "serve-https" -> {
@@ -310,7 +310,17 @@ public final class DemoEdgeMain {
                             Path.of(args[3]), Path.of(args[4]));
 
                     launch(args[1], listenPort,
-                            probeMode, keys, trust);
+                            probeMode, keys, trust, null);
+                }
+
+                case "serve-frontend-https" -> {
+                    if (args.length != 6)
+                        throw new IllegalArgumentException();
+
+                    new DemoBrowserRequestPolicy(args[1]);
+                    var keys = loadKeys(Path.of(args[3]), Path.of(args[4]));
+                    launch(args[1], port(args[2], false), false,
+                            keys, null, Path.of(args[5]));
                 }
 
                 default -> throw new IllegalArgumentException();

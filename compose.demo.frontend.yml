@@ -1,0 +1,16 @@
+services:
+  demo-edge:
+    command:
+      - serve-frontend-https
+      - ${WJ_DEMO_EDGE_ORIGIN:?Demo edge HTTPS origin required}
+      - "8443"
+      - /run/secrets/demo_edge_tls_identity
+      - /run/secrets/demo_edge_tls_password
+      - /app/frontend
+    volumes:
+      - type: bind
+        source: ${WJ_DEMO_FRONTEND_DIST:?Demo frontend build directory required}
+        target: /app/frontend
+        read_only: true
+        bind:
+          create_host_path: false

@@ -72,11 +72,11 @@ browser routes.
 Keep the TLS files outside the repository, readable by the container user
 (`10001:10001`), and provide their paths through the following variables.
 
-| Variable | File |
-| --- | --- |
+| Variable                         | File                                                                                 |
+| -------------------------------- | ------------------------------------------------------------------------------------ |
 | `WJ_DEMO_EDGE_TLS_IDENTITY_FILE` | PKCS12 with one private key entry and a certificate valid for IP address `127.0.0.1` |
-| `WJ_DEMO_EDGE_TLS_PASSWORD_FILE` | PKCS12 password as exactly 64 lowercase hexadecimal characters, without a newline |
-| `WJ_DEMO_EDGE_TLS_TRUST_FILE` | X.509 certificate trusted by the local HTTPS probe |
+| `WJ_DEMO_EDGE_TLS_PASSWORD_FILE` | PKCS12 password as exactly 64 lowercase hexadecimal characters, without a newline    |
+| `WJ_DEMO_EDGE_TLS_TRUST_FILE`    | X.509 certificate trusted by the local HTTPS probe                                   |
 
 The Edge health check uses the configured certificate to verify HTTPS and
 route isolation on loopback. The demo server's own health check verifies
@@ -89,16 +89,50 @@ The Edge, demo server and PostgreSQL passed their health checks. The Edge
 negotiated TLS 1.3 and reached the demo server through the internal transit
 network. No host ports were published.
 
-| Request to `/api/demo/v1/session` | Result |
-| --- | --- |
-| `POST` | `201 Created` with a `Secure`, `HttpOnly`, `SameSite=Strict` cookie |
-| `GET` with the session cookie | `200 OK` with the same workspace ID |
-| `DELETE` with the session cookie | `204 No Content` with the cookie cleared |
-| `GET` with the revoked credential | `401 Unauthorized` |
+| Request to `/api/demo/v1/session` | Result                                                              |
+| --------------------------------- | ------------------------------------------------------------------- |
+| `POST`                            | `201 Created` with a `Secure`, `HttpOnly`, `SameSite=Strict` cookie |
+| `GET` with the session cookie     | `200 OK` with the same workspace ID                                 |
+| `DELETE` with the session cookie  | `204 No Content` with the cookie cleared                            |
+| `GET` with the revoked credential | `401 Unauthorized`                                                  |
 
 A read-only PostgreSQL query confirmed that the test session was revoked.
 The temporary client was removed after the check, and the existing
 containers retained their IDs, images, states, networks and port bindings.
+
+## Visitor frontend on the HTTPS Edge
+
+From `frontend`, build the isolated bundle with `npm run build -- --mode demo`.
+Set `WJ_DEMO_FRONTEND_DIST` to the absolute path of that build directory and
+add `compose.demo.frontend.yml` after `compose.demo.edge.yml`. The optional
+overlay mounts the bundle read-only and serves it on the existing HTTPS
+listener. Use the configured HTTPS origin inside the Edge's network namespace.
+
+At `/demo`, the visitor can open a session without an account, reload to
+resume the same session, and end it. The browser sends same-origin requests
+to `/api/demo/v1/session` and handles the `HttpOnly` demo cookie. The isolated
+frontend serves the institutional pages and their assets. The private login
+and private API routes remain outside the demo Edge.
+
+### Browser validation on 2026-12-11
+
+The visitor flow passed in Chromium against both a disposable Compose stack
+and the running local demo. Chromium trusted the configured certificate and
+negotiated TLS 1.3. The browser ran inside the Edge network namespace.
+
+| Visitor action                     | Observed result                                           |
+| ---------------------------------- | --------------------------------------------------------- |
+| Start the demo from `/demo`        | `201 Created` and an active session                       |
+| Reload while the session is active | `200 OK` with the same workspace ID                       |
+| End the session from the interface | `204 No Content` and the demo cookie cleared              |
+| Reload after ending the session    | `401 Unauthorized`, with the start action available again |
+
+The session cookie was `Secure`, `HttpOnly` and `SameSite=Strict`. The
+credential stayed out of Web Storage, and a read-only PostgreSQL query
+confirmed the test session was revoked. Portuguese navigation and the mobile
+layout passed, and `/login` and the private vehicle API returned `404`.
+The local demo services stayed healthy with no host ports published, and
+the private containers retained their IDs, states, networks and port bindings.
 
 ## Implementation boundaries
 
@@ -120,5 +154,5 @@ Before public availability, implement and validate:
 The active-session limit controls credential admission only. It does
 not yet limit retained historical rows or allocated workspace resources.
 
-The demonstration page remains informational until the actual isolated
-environment is ready.
+The standard institutional build keeps the demonstration page informational.
+The isolated HTTPS build enables the visitor session controls.
