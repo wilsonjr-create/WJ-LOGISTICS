@@ -84,6 +84,12 @@ public final class DemoBrowserSessionHandler {
                                 DemoAdmissionResponseFactory.SessionMetadata metadata)
                             return response(HttpStatus.OK).body(metadata);
 
+                        if (status == 429)
+                            return response(HttpStatus.TOO_MANY_REQUESTS)
+                                    .header(HttpHeaders.RETRY_AFTER, "60")
+                                    .body(Map.of("error",
+                                            "demo_rate_limit_exceeded"));
+
                         if (status == 503)
                             return response(HttpStatus.SERVICE_UNAVAILABLE)
                                     .header(HttpHeaders.RETRY_AFTER, "30")

@@ -76,6 +76,9 @@ public final class DemoSessionHttpClient {
             case 204 -> HttpMethod.DELETE.equals(method)
                     ? response(HttpStatus.NO_CONTENT).build() : invalid();
             case 401 -> unauthorized();
+            case 429 -> response(HttpStatus.TOO_MANY_REQUESTS)
+                    .header(HttpHeaders.RETRY_AFTER, "60")
+                    .body(Map.of("error", "demo_rate_limit_exceeded"));
             case 503 -> response(HttpStatus.SERVICE_UNAVAILABLE)
                     .header(HttpHeaders.RETRY_AFTER, "30")
                     .body(Map.of("error", "demo_temporarily_unavailable"));
