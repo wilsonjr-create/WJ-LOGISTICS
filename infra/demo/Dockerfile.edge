@@ -1,0 +1,56 @@
+FROM eclipse-temurin:25-jdk AS build
+
+WORKDIR /build
+
+COPY api-gateway.jar /build/api-gateway.jar
+COPY DemoEdgeMain.java /build/DemoEdgeMain.java
+
+RUN jar xf api-gateway.jar \
+    && pkg=BOOT-INF/classes/com/wjlogistics/gateway/security \
+    && dest=/edge/classes/com/wjlogistics/gateway/security \
+    && mkdir -p "$dest" \
+    && for name in \
+        DemoAdmissionBodyReader \
+        DemoAdmissionHttpClient \
+        DemoAdmissionJsonDecoder \
+        DemoAdmissionResponseFactory \
+        DemoBrowserAdmissionHandler \
+        DemoBrowserCredentialExtractor \
+        DemoBrowserRequestPolicy \
+        DemoBrowserRoutes \
+        DemoBrowserSessionHandler \
+        DemoEdgeRequestBodyGuard \
+        DemoEdgeServer \
+        DemoPeerRateLimiter \
+        DemoSessionCookieFactory \
+        DemoSessionHttpClient \
+        DemoSessionMetadataDecoder; \
+    do \
+        cp "$pkg/$name.class" "$dest/" || exit 1; \
+        for nested in "$pkg/$name"\$*.class; do \
+            if [ -f "$nested" ]; then \
+                cp "$nested" "$dest/" || exit 1; \
+            fi; \
+        done; \
+    done \
+    && javac --release 25 \
+        -cp "/edge/classes:BOOT-INF/lib/*" \
+        -d /edge/classes \
+        DemoEdgeMain.java
+
+FROM eclipse-temurin:25-jre
+
+WORKDIR /app
+
+RUN groupadd --gid 10001 wjedge \
+    && useradd --uid 10001 --gid 10001 \
+        --no-create-home --shell /usr/sbin/nologin wjedge
+
+COPY --from=build /edge/classes/ /app/classes/
+COPY --from=build /build/BOOT-INF/lib/ /app/lib/
+
+USER 10001:10001
+
+STOPSIGNAL SIGTERM
+
+ENTRYPOINT ["java", "-XX:ActiveProcessorCount=2", "-Xms32m", "-Xmx256m", "-cp", "/app/classes:/app/lib/*", "DemoEdgeMain"]
