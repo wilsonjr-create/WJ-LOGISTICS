@@ -17,6 +17,13 @@ export interface DemoDelivery {
 export interface DemoDeliveryDetail {
   delivery: DemoDelivery;
   stops: string[];
+  path: MapPoint[];
+  progress: number;
+}
+
+export interface MapPoint {
+  longitude: number;
+  latitude: number;
 }
 
 function isDelivery(value: unknown): value is DemoDelivery {
@@ -29,6 +36,19 @@ function isDelivery(value: unknown): value is DemoDelivery {
     typeof delivery.origin === 'string' &&
     typeof delivery.destination === 'string' &&
     deliveryStatuses.some((status) => status === delivery.status)
+  );
+}
+
+function isMapPoint(value: unknown): value is MapPoint {
+  if (!value || typeof value !== 'object') return false;
+  const { longitude, latitude } = value as Partial<MapPoint>;
+  return (
+    typeof longitude === 'number' &&
+    longitude >= -180 &&
+    longitude <= 180 &&
+    typeof latitude === 'number' &&
+    latitude >= -90 &&
+    latitude <= 90
   );
 }
 
@@ -63,6 +83,8 @@ export async function requestDemoDelivery(
     workspaceId?: unknown;
     delivery?: unknown;
     stops?: unknown;
+    path?: unknown;
+    progress?: unknown;
   } | null;
   if (
     body?.workspaceId !== workspaceId ||
@@ -71,11 +93,19 @@ export async function requestDemoDelivery(
     !Array.isArray(body.stops) ||
     !body.stops.every((city: unknown): city is string => typeof city === 'string') ||
     body.stops[0] !== body.delivery.origin ||
-    body.stops.at(-1) !== body.delivery.destination
+    body.stops.at(-1) !== body.delivery.destination ||
+    !Array.isArray(body.path) ||
+    body.path.length < 2 ||
+    body.path.length !== body.stops.length ||
+    !body.path.every(isMapPoint) ||
+    typeof body.progress !== 'number' ||
+    !Number.isFinite(body.progress) ||
+    body.progress < 0 ||
+    body.progress > 1
   ) {
     throw new Error('Invalid demo delivery details');
   }
-  return { delivery: body.delivery, stops: body.stops };
+  return { delivery: body.delivery, stops: body.stops, path: body.path, progress: body.progress };
 }
 
 async function readDemoJson(response: Response): Promise<unknown> {

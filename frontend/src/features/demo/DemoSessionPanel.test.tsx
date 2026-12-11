@@ -15,6 +15,17 @@ const delivery = {
   status: 'IN_TRANSIT',
 };
 const workspace = { workspaceId: session.workspaceId, deliveries: [delivery] };
+const route = {
+  workspaceId: session.workspaceId,
+  delivery,
+  stops: ['Madrid', 'Tarancón', 'Valencia'],
+  path: [
+    { longitude: -3.70256, latitude: 40.4165 },
+    { longitude: -3.00731, latitude: 40.00851 },
+    { longitude: -0.37966, latitude: 39.47391 },
+  ],
+  progress: 0.36,
+};
 
 function json(status: number, body: unknown = session) {
   return new Response(JSON.stringify(body), {
@@ -129,17 +140,12 @@ describe('Live Demo session', () => {
   });
 
   it('loads a selected delivery on demand and displays the authorized itinerary and status', async () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
     const fetch = vi
       .fn()
       .mockResolvedValueOnce(json(200))
       .mockResolvedValueOnce(json(200, workspace))
-      .mockResolvedValueOnce(
-        json(200, {
-          workspaceId: session.workspaceId,
-          delivery,
-          stops: ['Madrid', 'Tarancón', 'Valencia'],
-        }),
-      );
+      .mockResolvedValueOnce(json(200, route));
     vi.stubGlobal('fetch', fetch);
     render(<DemoSessionPanel language="pt" />);
 
@@ -149,6 +155,7 @@ describe('Live Demo session', () => {
     expect(row).toHaveAttribute('aria-expanded', 'true');
     expect(await screen.findByText('Tarancón')).toBeVisible();
     expect(screen.getByText('Status · Em trânsito')).toBeVisible();
+    expect(screen.getByRole('img', { name: /Mapa da Espanha peninsular.*36%/ })).toBeVisible();
     expect(fetch).toHaveBeenNthCalledWith(
       3,
       `/api/demo/v1/workspace/deliveries/${delivery.id}`,

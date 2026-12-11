@@ -149,6 +149,18 @@ workspace authorized by the session cookie. A delivery missing from that
 workspace returns `404`, including IDs from another visitor. An inactive
 session returns `401`.
 
+The delivery detail displays a map of mainland Spain. It connects the demo's
+ordered stops with illustrative segments. The simulated vehicle appears at
+the departure point for a planned delivery, between the stops in transit,
+and at the destination after delivery. The Edge serves the map geometry as
+part of the frontend bundle.
+
+The bundled outlines use the simplified 1:50m
+[Natural Earth Admin 0 countries data](https://www.naturalearthdata.com/downloads/50m-cultural-vectors/50m-admin-0-countries/)
+(public domain, version 5.1.2). The stop coordinates use the Spain extract
+from [GeoNames](https://www.geonames.org/export/) under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
 ### Two-visitor browser validation on 2026-12-11
 
 Chromium ran over TLS 1.3 against both a disposable Compose stack and the
@@ -175,6 +187,25 @@ After the first visitor ended their session, the detail closed and its next
 request returned `401 Unauthorized`. The second visitor could still open
 their own delivery. A read-only PostgreSQL query confirmed both revocations
 at the end. The demo services remained healthy with no host ports published.
+
+### Delivery map browser validation on 2026-12-11
+
+Two separate Chromium contexts trusted the local Edge certificate and
+negotiated TLS 1.3 against the running demo. Each visitor clicked a delivery
+in their own workspace and saw the Spain map, route and simulated vehicle
+marker. The check covered desktop and mobile widths. It also covered the
+vehicle at departure, in transit and at the destination. The browser made
+no external map requests.
+
+Both cross-workspace delivery requests returned the same `404 Not Found`
+response as a missing delivery. When the first visitor ended their session,
+the next detail request returned `401 Unauthorized` and the second visitor
+could still open their own delivery. A read-only PostgreSQL query confirmed
+two distinct workspaces and that both sessions were revoked at the end.
+
+The update replaced only the demo Edge. The Edge, demo server and PostgreSQL
+passed their health checks. No host ports were published. The other nine
+containers retained their IDs, images, states, networks and port bindings.
 
 ## Implementation boundaries
 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Button } from '../../shared/components/Button';
 import type { Language } from '../institutional/content';
+import { DemoDeliveryMap } from './DemoDeliveryMap';
 import { requestDemoDeliveries, requestDemoDelivery } from './demoWorkspace';
 import type { DeliveryStatus, DemoDelivery, DemoDeliveryDetail } from './demoWorkspace';
 
@@ -235,16 +236,19 @@ function DemoDeliveryRoute({
         </div>
       )}
       {detail && (
-        <>
-          <p className="mt-2 text-sm text-wj-silver">
-            {text.statusLabel} · {text.status[detail.delivery.status]}
-          </p>
-          <ol className="mt-3 list-inside list-decimal space-y-2 text-sm">
-            {detail.stops.map((city, index) => (
-              <li key={`${index}-${city}`}>{city}</li>
-            ))}
-          </ol>
-        </>
+        <div className="mt-3 grid gap-4 lg:grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)]">
+          <DemoDeliveryMap detail={detail} language={language} />
+          <div>
+            <p className="text-sm text-wj-silver">
+              {text.statusLabel} · {text.status[detail.delivery.status]}
+            </p>
+            <ol className="mt-3 list-inside list-decimal space-y-2 text-sm">
+              {detail.stops.map((city, index) => (
+                <li key={`${index}-${city}`}>{city}</li>
+              ))}
+            </ol>
+          </div>
+        </div>
       )}
     </section>
   );

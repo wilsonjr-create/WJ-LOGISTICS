@@ -39,7 +39,11 @@ class DemoDeliveryDetailsTest {
                 .jsonPath("$.delivery.id").isEqualTo(first.id())
                 .jsonPath("$.delivery.status").isEqualTo(first.status().name())
                 .jsonPath("$.stops[0]").isEqualTo(first.origin())
-                .jsonPath("$.stops[2]").isEqualTo(first.destination());
+                .jsonPath("$.stops[2]").isEqualTo(first.destination())
+                .jsonPath("$.path.length()").isEqualTo(3)
+                .jsonPath("$.path[0].longitude").isNumber()
+                .jsonPath("$.path[0].latitude").isNumber()
+                .jsonPath("$.progress").isEqualTo(0.36);
         browser.get().uri(DETAILS + second.id()).header(HttpHeaders.COOKIE, "__Host-wj_demo=" + SECOND_TOKEN)
                 .exchange().expectStatus().isOk().expectBody().jsonPath("$.workspaceId").isEqualTo(SECOND);
 
@@ -54,5 +58,14 @@ class DemoDeliveryDetailsTest {
         browser.get().uri(DETAILS + first.id() + "?workspaceId=" + SECOND)
                 .header(HttpHeaders.COOKIE, "__Host-wj_demo=" + FIRST_TOKEN)
                 .exchange().expectStatus().isNotFound();
+    }
+
+    @Test
+    void placesPlannedAndDeliveredVehiclesAtOppositeEndsOfTheRoute() {
+        var workspace = DemoWorkspaceOverview.forWorkspace(FIRST);
+        var deliveries = workspace.deliveries();
+        assertEquals(0.68, workspace.delivery(deliveries.get(1).id()).orElseThrow().progress());
+        assertEquals(0, workspace.delivery(deliveries.get(2).id()).orElseThrow().progress());
+        assertEquals(1, workspace.delivery(deliveries.get(3).id()).orElseThrow().progress());
     }
 }
