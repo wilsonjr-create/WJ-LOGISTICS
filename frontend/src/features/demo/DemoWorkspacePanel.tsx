@@ -2,7 +2,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { Button } from '../../shared/components/Button';
 import type { Language } from '../institutional/content';
 import { DemoDeliveryMap } from './DemoDeliveryMap';
-import { requestDemoDeliveries, requestDemoDelivery } from './demoWorkspace';
+import {
+  readDemoCompletions,
+  rememberDemoCompletion,
+  requestDemoDeliveries,
+  requestDemoDelivery,
+} from './demoWorkspace';
 import type { DeliveryStatus, DemoDelivery, DemoDeliveryDetail } from './demoWorkspace';
 
 const copy = {
@@ -80,19 +85,25 @@ export function DemoWorkspacePanel({
     PLANNED: text.plannedTotal,
     DELIVERED: text.deliveredTotal,
   };
-  const [deliveries, setDeliveries] = useState<DemoDelivery[]>();
+  const [scenario, setScenario] = useState<DemoDelivery[]>();
+  const [completed, setCompleted] = useState<ReadonlySet<string>>(
+    () => new Set(readDemoCompletions(workspaceId)),
+  );
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [expanded, setExpanded] = useState<string>();
-  const completeDelivery = useCallback((deliveryId: string) => {
-    setDeliveries((items) =>
-      items?.map((delivery) =>
-        delivery.id === deliveryId && delivery.status === 'IN_TRANSIT'
-          ? { ...delivery, status: 'DELIVERED' }
-          : delivery,
-      ),
-    );
-  }, []);
+  const deliveries = scenario?.map((delivery): DemoDelivery =>
+    delivery.status === 'IN_TRANSIT' && completed.has(delivery.id)
+      ? { ...delivery, status: 'DELIVERED' }
+      : delivery,
+  );
+  const completeDelivery = useCallback(
+    (deliveryId: string) => {
+      rememberDemoCompletion(workspaceId, deliveryId);
+      setCompleted((previous) => new Set(previous).add(deliveryId));
+    },
+    [workspaceId],
+  );
 
   useEffect(() => {
     const controller = new AbortController();
@@ -101,7 +112,7 @@ export function DemoWorkspacePanel({
       .then((items) => {
         if (controller.signal.aborted) return;
         if (items === null) onSessionLost();
-        else setDeliveries(items);
+        else setScenario(items);
       })
       .catch(() => {
         if (!controller.signal.aborted) setFailed(true);

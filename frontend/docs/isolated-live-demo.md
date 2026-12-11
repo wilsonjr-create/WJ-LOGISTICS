@@ -164,10 +164,11 @@ playback is paused and show zero distance and arrival at the destination.
 Planned deliveries show the full distance and wait for departure.
 
 When the vehicle reaches the destination, the browser marks that delivery as
-delivered in its detail, in the list and in the overview totals. The result
-stays in the visitor's open page, so closing and reopening the route keeps
-the marker at the destination. Reloading the page restores the initial demo
-scenario. Delivery endpoints remain read-only.
+delivered in its detail, in the list and in the overview totals. The tab
+keeps the completed delivery IDs for its authorized workspace. Reloading the
+page in that tab restores the conclusions after the server confirms the
+same workspace. Ending the session clears the tab's progress, and a new
+workspace starts with the initial scenario. Delivery endpoints remain read-only.
 
 The bundled outlines use the simplified 1:50m
 [Natural Earth Admin 0 countries data](https://www.naturalearthdata.com/downloads/50m-cultural-vectors/50m-admin-0-countries/)
@@ -272,8 +273,8 @@ The other deliveries kept their statuses. The second visitor's selected
 delivery stayed in transit until its own vehicle reached the destination.
 
 Closing and reopening a completed route kept the marker at the destination.
-Reloading restored the initial scenario. Both cross-workspace detail
-requests returned `404 Not Found`, and requests after logout returned
+In that build, reloading restored the initial scenario. Both cross-workspace
+detail requests returned `404 Not Found`, and requests after logout returned
 `401 Unauthorized`. A read-only PostgreSQL query confirmed that both test
 sessions used distinct workspaces and were revoked.
 
@@ -281,6 +282,26 @@ The update recreated only the demo Edge with the new frontend mounted
 read-only. The Edge, demo server and PostgreSQL stayed healthy. No host
 ports were published. The other nine containers retained their IDs, images,
 states, networks and port bindings.
+
+### Completed deliveries after reload browser validation on 2026-12-11
+
+Two independent Chromium contexts opened the local demo over TLS 1.3 on
+desktop and mobile. Each visitor completed a different delivery and reloaded
+their active session in the same tab. The list still marked that visitor's
+delivery as `Entregue`, and the overview retained the updated totals.
+Reopening its route showed the vehicle at the destination with 100% progress.
+The second visitor's delivery stayed in transit when reloaded before arrival.
+
+Ending a session cleared its saved completions. Starting a new session in
+the same tab restored the initial scenario. Requests for another workspace's
+delivery returned `404 Not Found`. The browser stored only the workspace ID
+and completed delivery IDs. A read-only PostgreSQL query confirmed three
+distinct workspaces and revocation of all three test sessions.
+
+The update recreated only the demo Edge with the frontend mounted read-only.
+The Edge, demo server and PostgreSQL stayed healthy. No host ports were
+published. The other nine containers retained their IDs, images, states,
+networks and port bindings.
 
 ## Implementation boundaries
 

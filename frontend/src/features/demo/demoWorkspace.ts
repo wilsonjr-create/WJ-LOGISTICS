@@ -3,6 +3,7 @@ import { fetchDemo } from './demoSession';
 const deliveryStatuses = ['PLANNED', 'IN_TRANSIT', 'DELIVERED'] as const;
 const deliveryId = /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/;
 const workspacePath = '/api/demo/v1/workspace';
+const completionStorageKey = 'wj-logistics-demo-completions-v1';
 
 export type DeliveryStatus = (typeof deliveryStatuses)[number];
 
@@ -24,6 +25,43 @@ export interface DemoDeliveryDetail {
 export interface MapPoint {
   longitude: number;
   latitude: number;
+}
+
+export function readDemoCompletions(workspaceId: string): string[] {
+  try {
+    const stored = JSON.parse(sessionStorage.getItem(completionStorageKey) ?? 'null') as {
+      workspaceId?: unknown;
+      deliveryIds?: unknown;
+    } | null;
+    if (stored?.workspaceId === workspaceId && Array.isArray(stored.deliveryIds)) {
+      return stored.deliveryIds.filter(
+        (id: unknown): id is string => typeof id === 'string' && deliveryId.test(id),
+      );
+    }
+  } catch {
+    // The visitor can still complete deliveries when browser storage is unavailable.
+  }
+  return [];
+}
+
+export function rememberDemoCompletion(workspaceId: string, id: string) {
+  try {
+    const deliveryIds = new Set(readDemoCompletions(workspaceId)).add(id);
+    sessionStorage.setItem(
+      completionStorageKey,
+      JSON.stringify({ workspaceId, deliveryIds: [...deliveryIds] }),
+    );
+  } catch {
+    // The open page keeps the simulated status in memory.
+  }
+}
+
+export function clearDemoCompletions() {
+  try {
+    sessionStorage.removeItem(completionStorageKey);
+  } catch {
+    // The workspace check also prevents restoration in a later session.
+  }
 }
 
 function isDelivery(value: unknown): value is DemoDelivery {

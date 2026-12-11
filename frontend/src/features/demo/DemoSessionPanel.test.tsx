@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DemoSessionPanel } from './DemoSessionPanel';
 import { requestDemoSession } from './demoSession';
+import { readDemoCompletions, rememberDemoCompletion } from './demoWorkspace';
 
 const session = {
   workspaceId: '00000000-0000-4000-8000-000000000001',
@@ -34,7 +35,10 @@ function json(status: number, body: unknown = session) {
   });
 }
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  sessionStorage.clear();
+});
 
 describe('Live Demo session', () => {
   it('opens and closes a session using the same-origin cookie boundary', async () => {
@@ -166,7 +170,7 @@ describe('Live Demo session', () => {
     expect(screen.queryByText('Tarancón')).not.toBeInTheDocument();
   });
 
-  it('marks only the arriving delivery as delivered and keeps it at the destination when reopened', async () => {
+  it('restores the arriving delivery after reload and clears its completion at logout', async () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
       {} as CanvasRenderingContext2D,
     );
@@ -192,7 +196,7 @@ describe('Live Demo session', () => {
       .mockResolvedValueOnce(json(200, route))
       .mockResolvedValueOnce(json(200, route));
     vi.stubGlobal('fetch', fetch);
-    render(<DemoSessionPanel language="pt" />);
+    const { unmount } = render(<DemoSessionPanel language="pt" />);
 
     const row = await screen.findByRole('button', { name: /WJ-00000000-01/ });
     const otherRow = screen.getByRole('button', { name: /WJ-00000000-02/ });
@@ -215,6 +219,41 @@ describe('Live Demo session', () => {
     expect(screen.getByText('Status · Entregue')).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Pausar simulação' })).not.toBeInTheDocument();
     expect(fetch.mock.calls.every(([, init]) => init.method === 'GET')).toBe(true);
+
+    unmount();
+    fetch
+      .mockResolvedValueOnce(json(200))
+      .mockResolvedValueOnce(json(200, { ...workspace, deliveries: [delivery, other] }))
+      .mockResolvedValueOnce(json(200, route))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+    render(<DemoSessionPanel language="pt" />);
+
+    const restored = await screen.findByRole('button', { name: /WJ-00000000-01/ });
+    expect(restored).toHaveTextContent('Entregue');
+    expect(screen.getByRole('button', { name: /WJ-00000000-02/ })).toHaveTextContent('Em trânsito');
+    expect(screen.getByText('Entregues', { selector: 'dt' }).parentElement).toHaveTextContent('1');
+    fireEvent.click(restored);
+    expect(
+      await screen.findByRole('img', { name: /Mapa da Espanha peninsular.*100%/ }),
+    ).toBeVisible();
+    expect(screen.getByText('Status · Entregue')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Encerrar sessão da demo' }));
+    expect(await screen.findByText('Sessão da demo encerrada')).toBeVisible();
+    expect(readDemoCompletions(session.workspaceId)).toEqual([]);
+  });
+
+  it('ignores a delivery completion from a different workspace', async () => {
+    rememberDemoCompletion('00000000-0000-4000-8000-000000000002', delivery.id);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValueOnce(json(200)).mockResolvedValueOnce(json(200, workspace)),
+    );
+    render(<DemoSessionPanel language="pt" />);
+
+    expect(await screen.findByRole('button', { name: /WJ-00000000-01/ })).toHaveTextContent(
+      'Em trânsito',
+    );
+    expect(screen.getByText('Entregues', { selector: 'dt' }).parentElement).toHaveTextContent('0');
   });
 
   it('withholds mismatched or unavailable delivery details and lets the visitor try again', async () => {

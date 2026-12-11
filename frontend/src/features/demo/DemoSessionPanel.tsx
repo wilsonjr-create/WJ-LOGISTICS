@@ -4,6 +4,7 @@ import type { Language } from '../institutional/content';
 import { DemoWorkspacePanel } from './DemoWorkspacePanel';
 import { requestDemoSession } from './demoSession';
 import type { DemoSession } from './demoSession';
+import { clearDemoCompletions } from './demoWorkspace';
 
 const text = {
   en: {
@@ -51,13 +52,18 @@ export function DemoSessionPanel({ language }: { language: Language }) {
   const [failed, setFailed] = useState(false);
   const [ended, setEnded] = useState(false);
   const operation = useRef(false);
-  const clearSession = useCallback(() => setSession(null), []);
+  const clearSession = useCallback(() => {
+    clearDemoCompletions();
+    setSession(null);
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
     requestDemoSession('GET', AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]))
       .then((current) => {
-        if (!controller.signal.aborted) setSession(current);
+        if (controller.signal.aborted) return;
+        if (current) setSession(current);
+        else clearSession();
       })
       .catch(() => {
         if (!controller.signal.aborted) setFailed(true);
@@ -66,7 +72,7 @@ export function DemoSessionPanel({ language }: { language: Language }) {
         if (!controller.signal.aborted) setPending(false);
       });
     return () => controller.abort();
-  }, []);
+  }, [clearSession]);
 
   async function updateSession() {
     if (operation.current) return;
@@ -76,7 +82,9 @@ export function DemoSessionPanel({ language }: { language: Language }) {
     const method = session === undefined ? 'GET' : session === null ? 'POST' : 'DELETE';
 
     try {
-      setSession(await requestDemoSession(method));
+      const current = await requestDemoSession(method);
+      if (current) setSession(current);
+      else clearSession();
       setEnded(method === 'DELETE');
     } catch {
       setFailed(true);
