@@ -1,0 +1,8 @@
+services:
+  demo-server:
+    networks:
+      - demo-transit-network
+
+networks:
+  demo-transit-network:
+    internal: true
