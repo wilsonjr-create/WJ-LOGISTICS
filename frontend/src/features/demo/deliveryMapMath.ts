@@ -5,6 +5,38 @@ export interface CanvasPoint {
   y: number;
 }
 
+const radiansPerDegree = Math.PI / 180;
+const earthRadiusKm = 6371.0088;
+const simulatedSpeedKmh = 80;
+
+export function routeDistances(path: readonly MapPoint[]) {
+  const segments: number[] = [];
+  let previous: MapPoint | undefined;
+  for (const point of path) {
+    if (previous) {
+      const latitudeDelta = (point.latitude - previous.latitude) * radiansPerDegree;
+      const longitudeDelta = (point.longitude - previous.longitude) * radiansPerDegree;
+      const haversine =
+        Math.sin(latitudeDelta / 2) ** 2 +
+        Math.cos(previous.latitude * radiansPerDegree) *
+          Math.cos(point.latitude * radiansPerDegree) *
+          Math.sin(longitudeDelta / 2) ** 2;
+      segments.push(2 * earthRadiusKm * Math.asin(Math.sqrt(Math.min(1, haversine))));
+    }
+    previous = point;
+  }
+  return { segments, total: segments.reduce((sum, length) => sum + length, 0) };
+}
+
+export function routeTelemetry(totalKm: number, progress: number) {
+  const remainingKm = totalKm * (1 - progress);
+  return {
+    percent: Math.floor(progress * 100),
+    remainingKm: Math.ceil(remainingKm),
+    remainingMinutes: Math.ceil((remainingKm / simulatedSpeedKmh) * 60),
+  };
+}
+
 export function advanceRouteProgress(start: number, elapsedMs: number) {
   const fraction = Math.min(elapsedMs / 12_000, 1);
   return start + (1 - start) * fraction;
@@ -45,26 +77,27 @@ export function spainProjection(width: number, height: number, path: readonly Ma
   });
 }
 
-export function positionAlongRoute(points: readonly CanvasPoint[], progress: number) {
-  const segments: { start: CanvasPoint; end: CanvasPoint; length: number }[] = [];
+export function positionAlongRoute(
+  points: readonly CanvasPoint[],
+  progress: number,
+  distances: ReturnType<typeof routeDistances>,
+) {
   let start = points[0];
   if (!start) return undefined;
 
-  for (const end of points.slice(1)) {
-    segments.push({ start, end, length: Math.hypot(end.x - start.x, end.y - start.y) });
-    start = end;
-  }
-
-  let distance = segments.reduce((total, segment) => total + segment.length, 0) * progress;
-  for (const segment of segments) {
-    if (segment.length > 0 && distance <= segment.length) {
-      const ratio = distance / segment.length;
+  let distance = distances.total * progress;
+  for (const [index, length] of distances.segments.entries()) {
+    const end = points[index + 1];
+    if (!end) break;
+    if (length > 0 && distance <= length) {
+      const ratio = distance / length;
       return {
-        x: segment.start.x + (segment.end.x - segment.start.x) * ratio,
-        y: segment.start.y + (segment.end.y - segment.start.y) * ratio,
+        x: start.x + (end.x - start.x) * ratio,
+        y: start.y + (end.y - start.y) * ratio,
       };
     }
-    distance -= segment.length;
+    distance -= length;
+    start = end;
   }
   return start;
 }

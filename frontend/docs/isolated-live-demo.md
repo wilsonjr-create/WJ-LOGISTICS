@@ -157,6 +157,12 @@ can pause and resume. With reduced motion enabled, playback starts paused.
 Planned deliveries stay at the departure point, and delivered vehicles stay
 at the destination. The Edge serves the map geometry in the frontend bundle.
 
+The map displays the remaining distance along the ordered geographic segments
+and estimates the remaining travel time at a simulated speed of 80 km/h.
+Both values follow the same progress as the vehicle marker. They hold while
+playback is paused and show zero distance and arrival at the destination.
+Planned deliveries show the full distance and wait for departure.
+
 The bundled outlines use the simplified 1:50m
 [Natural Earth Admin 0 countries data](https://www.naturalearthdata.com/downloads/50m-cultural-vectors/50m-admin-0-countries/)
 (public domain, version 5.1.2). The stop coordinates use the Spain extract
@@ -228,6 +234,27 @@ Only the demo Edge was recreated to mount the new frontend bundle read-only.
 The Edge, demo server and PostgreSQL passed their health checks. No host
 ports were published. The other nine containers retained their IDs, images,
 states, networks and port bindings.
+
+### Remaining distance and arrival browser validation on 2026-12-11
+
+Two independent Chromium contexts opened the running local demo over TLS 1.3
+using the verified Edge certificate. On desktop and mobile, each visitor
+opened an in-transit delivery from their own workspace and saw the remaining
+distance and estimated travel time decrease with the marker. Both values
+held while paused and resumed with the marker. At arrival the map showed
+`0 km` and `No destino` in Portuguese. Planned deliveries showed the full
+distance and `Aguardando partida`.
+
+Requests for the other visitor's delivery returned the same `404 Not Found`
+as a missing delivery. After the first visitor ended their session, their
+next detail request returned `401 Unauthorized` while the second visitor's
+map continued to update. A read-only PostgreSQL query confirmed that both test
+sessions used distinct workspaces and were revoked.
+
+The update recreated only the demo Edge with the frontend bundle mounted
+read-only. The Edge, demo server and PostgreSQL passed their health checks.
+No host ports were published. The other nine containers retained their IDs,
+images, states, networks and port bindings.
 
 ## Implementation boundaries
 

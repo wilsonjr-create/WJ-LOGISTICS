@@ -1,7 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Language } from '../institutional/content';
 import { Button } from '../../shared/components/Button';
-import { advanceRouteProgress, positionAlongRoute, spainProjection } from './deliveryMapMath';
+import {
+  advanceRouteProgress,
+  positionAlongRoute,
+  routeDistances,
+  routeTelemetry,
+  spainProjection,
+} from './deliveryMapMath';
 import type { DemoDeliveryDetail } from './demoWorkspace';
 import boundaries from './spainBoundaries.json';
 
@@ -19,6 +25,11 @@ const labels = {
     title: 'Map of mainland Spain',
     route: 'Simulated route',
     vehicle: 'Simulated vehicle position',
+    remainingDistance: 'Remaining distance',
+    estimatedArrival: 'Simulated arrival estimate',
+    arrivalIn: 'In',
+    awaitingDeparture: 'Awaiting departure',
+    arrived: 'At destination',
     pause: 'Pause simulation',
     play: 'Play simulation',
     finished: 'Simulation complete',
@@ -29,6 +40,11 @@ const labels = {
     title: 'Mapa da Espanha peninsular',
     route: 'Trajeto simulado',
     vehicle: 'Posição simulada do veículo',
+    remainingDistance: 'Distância restante',
+    estimatedArrival: 'Previsão de chegada simulada',
+    arrivalIn: 'Em',
+    awaitingDeparture: 'Aguardando partida',
+    arrived: 'No destino',
     pause: 'Pausar simulação',
     play: 'Continuar simulação',
     finished: 'Simulação concluída',
@@ -39,6 +55,11 @@ const labels = {
     title: 'Mapa de la España peninsular',
     route: 'Trayecto simulado',
     vehicle: 'Posición simulada del vehículo',
+    remainingDistance: 'Distancia restante',
+    estimatedArrival: 'Llegada estimada (simulada)',
+    arrivalIn: 'En',
+    awaitingDeparture: 'Pendiente de salida',
+    arrived: 'En destino',
     pause: 'Pausar simulación',
     play: 'Continuar simulación',
     finished: 'Simulación completada',
@@ -53,6 +74,7 @@ function drawMap(
   height: number,
   path: DemoDeliveryDetail['path'],
   progress: number,
+  distances: ReturnType<typeof routeDistances>,
   copy: (typeof labels)[Language],
 ) {
   const project = spainProjection(width, height, path);
@@ -112,7 +134,7 @@ function drawMap(
     context.fill();
   }
 
-  const vehicle = positionAlongRoute(points, progress);
+  const vehicle = positionAlongRoute(points, progress, distances);
   if (vehicle) {
     context.beginPath();
     context.arc(vehicle.x, vehicle.y, 8, 0, Math.PI * 2);
@@ -125,6 +147,15 @@ function drawMap(
   }
 }
 
+function formatRemainingTime(locale: string, totalMinutes: number) {
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  const minutesText = new Intl.NumberFormat(locale, { style: 'unit', unit: 'minute' }).format(minutes);
+  if (hours === 0) return minutesText;
+  const hoursText = new Intl.NumberFormat(locale, { style: 'unit', unit: 'hour' }).format(hours);
+  return minutes === 0 ? hoursText : `${hoursText} ${minutesText}`;
+}
+
 export function DemoDeliveryMap({
   detail,
   language,
@@ -135,15 +166,25 @@ export function DemoDeliveryMap({
   const ref = useRef<HTMLCanvasElement>(null);
   const elapsed = useRef(0);
   const copy = labels[language];
+  const locale = language === 'pt' ? 'pt-BR' : language;
+  const distances = useMemo(() => routeDistances(detail.path), [detail.path]);
   const canAnimate = detail.delivery.status === 'IN_TRANSIT' && detail.progress < 1;
   const [playing, setPlaying] = useState(
     () => canAnimate && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
   );
-  const [percent, setPercent] = useState(() => Math.floor(detail.progress * 100));
-  const finished = percent === 100;
-  const progress = new Intl.NumberFormat(language === 'pt' ? 'pt-BR' : language, {
+  const [telemetry, setTelemetry] = useState(() => routeTelemetry(distances.total, detail.progress));
+  const finished = telemetry.percent === 100;
+  const progress = new Intl.NumberFormat(locale, {
     style: 'percent',
-  }).format(percent / 100);
+  }).format(telemetry.percent / 100);
+  const distance = new Intl.NumberFormat(locale, { style: 'unit', unit: 'kilometer' }).format(
+    telemetry.remainingKm,
+  );
+  const arrival = finished
+    ? copy.arrived
+    : detail.delivery.status === 'PLANNED'
+      ? copy.awaitingDeparture
+      : `${copy.arrivalIn} ${formatRemainingTime(locale, telemetry.remainingMinutes)}`;
 
   useEffect(() => {
     const canvas = ref.current;
@@ -160,7 +201,7 @@ export function DemoDeliveryMap({
       if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
       if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
       context.setTransform(ratio, 0, 0, ratio, 0, 0);
-      drawMap(context, width, height, detail.path, position, copy);
+      drawMap(context, width, height, detail.path, position, distances, copy);
     };
 
     paint(currentProgress());
@@ -174,7 +215,14 @@ export function DemoDeliveryMap({
         elapsed.current = Math.max(elapsed.current, now - startedAt);
         const position = currentProgress();
         paint(position);
-        setPercent(Math.floor(position * 100));
+        const next = routeTelemetry(distances.total, position);
+        setTelemetry((previous) =>
+          previous.percent === next.percent &&
+          previous.remainingKm === next.remainingKm &&
+          previous.remainingMinutes === next.remainingMinutes
+            ? previous
+            : next,
+        );
         if (position < 1) frame = requestAnimationFrame(advance);
       };
       frame = requestAnimationFrame(advance);
@@ -183,7 +231,7 @@ export function DemoDeliveryMap({
       cancelAnimationFrame(frame);
       observer.disconnect();
     };
-  }, [canAnimate, copy, detail, playing]);
+  }, [canAnimate, copy, detail, distances, playing]);
 
   return (
     <figure className="min-w-0 overflow-hidden rounded-lg border border-wj-border bg-[#0a1b29]">
@@ -195,30 +243,42 @@ export function DemoDeliveryMap({
           aria-label={`${copy.title}. ${detail.stops.join(' → ')}. ${copy.vehicle} · ${progress}`}
         />
       </div>
-      <figcaption className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-wj-border px-3 py-2 text-xs text-wj-silver">
-        <span className="inline-flex items-center gap-2">
-          <span aria-hidden="true" className="h-0.5 w-4 bg-[#74c8ff]" />
-          {copy.route}
-        </span>
-        <span className="inline-flex items-center gap-2">
-          <span aria-hidden="true" className="size-2 rounded-full bg-[#ffca76]" />
-          {copy.vehicle} · {progress}
-        </span>
-        {canAnimate && (
-          <Button
-            variant="secondary"
-            disabled={finished}
-            onClick={() => setPlaying((previous) => !previous)}
-          >
-            {finished ? copy.finished : playing ? copy.pause : copy.play}
-          </Button>
-        )}
-        <span className="text-wj-muted">
-          Natural Earth ·{' '}
-          <a className="underline" href="https://www.geonames.org/">
-            GeoNames
-          </a>
-        </span>
+      <figcaption className="border-t border-wj-border">
+        <dl className="grid grid-cols-2 gap-3 px-3 py-3">
+          <div>
+            <dt className="text-xs text-wj-silver">{copy.remainingDistance}</dt>
+            <dd className="mt-1 text-sm font-semibold tabular-nums">{distance}</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-wj-silver">{copy.estimatedArrival}</dt>
+            <dd className="mt-1 text-sm font-semibold tabular-nums">{arrival}</dd>
+          </div>
+        </dl>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-wj-border px-3 py-2 text-xs text-wj-silver">
+          <span className="inline-flex items-center gap-2">
+            <span aria-hidden="true" className="h-0.5 w-4 bg-[#74c8ff]" />
+            {copy.route}
+          </span>
+          <span className="inline-flex items-center gap-2">
+            <span aria-hidden="true" className="size-2 rounded-full bg-[#ffca76]" />
+            {copy.vehicle} · {progress}
+          </span>
+          {canAnimate && (
+            <Button
+              variant="secondary"
+              disabled={finished}
+              onClick={() => setPlaying((previous) => !previous)}
+            >
+              {finished ? copy.finished : playing ? copy.pause : copy.play}
+            </Button>
+          )}
+          <span className="text-wj-muted">
+            Natural Earth ·{' '}
+            <a className="underline" href="https://www.geonames.org/">
+              GeoNames
+            </a>
+          </span>
+        </div>
       </figcaption>
     </figure>
   );

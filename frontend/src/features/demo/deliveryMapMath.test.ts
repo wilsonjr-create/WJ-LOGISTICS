@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { advanceRouteProgress, positionAlongRoute, spainProjection } from './deliveryMapMath';
+import {
+  advanceRouteProgress,
+  positionAlongRoute,
+  routeDistances,
+  routeTelemetry,
+  spainProjection,
+} from './deliveryMapMath';
 
 describe('delivery map geometry', () => {
   const route = [
@@ -9,10 +15,28 @@ describe('delivery map geometry', () => {
   ];
 
   it('places the vehicle by distance along the route and respects both ends', () => {
-    expect(positionAlongRoute(route, 0)).toEqual({ x: 0, y: 0 });
-    expect(positionAlongRoute(route, 0.5)).toEqual({ x: 6, y: 1 });
-    expect(positionAlongRoute(route, 1)).toEqual({ x: 6, y: 8 });
-    expect(positionAlongRoute([], 0.5)).toBeUndefined();
+    const distances = { segments: [2, 4], total: 6 };
+    expect(positionAlongRoute(route, 0, distances)).toEqual({ x: 0, y: 0 });
+    expect(positionAlongRoute(route, 0.5, distances)).toEqual({ x: 6, y: 2 });
+    expect(positionAlongRoute(route, 1, distances)).toEqual({ x: 6, y: 8 });
+    expect(positionAlongRoute([], 0.5, distances)).toBeUndefined();
+  });
+
+  it('sums distances through the ordered stops and handles a repeated point', () => {
+    const first = { longitude: 0, latitude: 0 };
+    const stop = { longitude: 1, latitude: 0 };
+    const destination = { longitude: 1, latitude: 1 };
+    const distances = routeDistances([first, stop, stop, destination]);
+    expect(distances.segments[1]).toBe(0);
+    expect(distances.total).toBeCloseTo(222.39, 2);
+    expect(distances.total).toBeGreaterThan(routeDistances([first, destination]).total);
+  });
+
+  it('keeps remaining distance and simulated time positive until arrival', () => {
+    expect(routeTelemetry(160, 0)).toEqual({ percent: 0, remainingKm: 160, remainingMinutes: 120 });
+    expect(routeTelemetry(160, 0.5)).toEqual({ percent: 50, remainingKm: 80, remainingMinutes: 60 });
+    expect(routeTelemetry(160, 0.999)).toEqual({ percent: 99, remainingKm: 1, remainingMinutes: 1 });
+    expect(routeTelemetry(160, 1)).toEqual({ percent: 100, remainingKm: 0, remainingMinutes: 0 });
   });
 
   it('advances from the authorized starting position and stops at the destination', () => {
