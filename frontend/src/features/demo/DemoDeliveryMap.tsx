@@ -1,6 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Language } from '../institutional/content';
-import { positionAlongRoute, spainProjection } from './deliveryMapMath';
+import { Button } from '../../shared/components/Button';
+import { advanceRouteProgress, positionAlongRoute, spainProjection } from './deliveryMapMath';
 import type { DemoDeliveryDetail } from './demoWorkspace';
 import boundaries from './spainBoundaries.json';
 
@@ -18,6 +19,9 @@ const labels = {
     title: 'Map of mainland Spain',
     route: 'Simulated route',
     vehicle: 'Simulated vehicle position',
+    pause: 'Pause simulation',
+    play: 'Play simulation',
+    finished: 'Simulation complete',
     spain: 'SPAIN',
     france: 'FRANCE',
   },
@@ -25,6 +29,9 @@ const labels = {
     title: 'Mapa da Espanha peninsular',
     route: 'Trajeto simulado',
     vehicle: 'Posição simulada do veículo',
+    pause: 'Pausar simulação',
+    play: 'Continuar simulação',
+    finished: 'Simulação concluída',
     spain: 'ESPANHA',
     france: 'FRANÇA',
   },
@@ -32,6 +39,9 @@ const labels = {
     title: 'Mapa de la España peninsular',
     route: 'Trayecto simulado',
     vehicle: 'Posición simulada del vehículo',
+    pause: 'Pausar simulación',
+    play: 'Continuar simulación',
+    finished: 'Simulación completada',
     spain: 'ESPAÑA',
     france: 'FRANCIA',
   },
@@ -123,31 +133,57 @@ export function DemoDeliveryMap({
   language: Language;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const elapsed = useRef(0);
   const copy = labels[language];
+  const canAnimate = detail.delivery.status === 'IN_TRANSIT' && detail.progress < 1;
+  const [playing, setPlaying] = useState(
+    () => canAnimate && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
+  );
+  const [percent, setPercent] = useState(() => Math.floor(detail.progress * 100));
+  const finished = percent === 100;
   const progress = new Intl.NumberFormat(language === 'pt' ? 'pt-BR' : language, {
     style: 'percent',
-  }).format(detail.progress);
+  }).format(percent / 100);
 
   useEffect(() => {
     const canvas = ref.current;
     const context = canvas?.getContext('2d');
     if (!canvas || !context) return;
 
-    const resize = () => {
+    const currentProgress = () => advanceRouteProgress(detail.progress, elapsed.current);
+    const paint = (position: number) => {
       const { clientWidth: width, clientHeight: height } = canvas;
       if (!width || !height) return;
       const ratio = window.devicePixelRatio || 1;
-      canvas.width = Math.round(width * ratio);
-      canvas.height = Math.round(height * ratio);
-      context.scale(ratio, ratio);
-      drawMap(context, width, height, detail.path, detail.progress, copy);
+      const pixelWidth = Math.round(width * ratio);
+      const pixelHeight = Math.round(height * ratio);
+      if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
+      if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
+      context.setTransform(ratio, 0, 0, ratio, 0, 0);
+      drawMap(context, width, height, detail.path, position, copy);
     };
 
-    resize();
-    const observer = new ResizeObserver(resize);
+    paint(currentProgress());
+    const observer = new ResizeObserver(() => paint(currentProgress()));
     observer.observe(canvas);
-    return () => observer.disconnect();
-  }, [detail, copy]);
+
+    let frame = 0;
+    if (canAnimate && playing && currentProgress() < 1) {
+      const startedAt = performance.now() - elapsed.current;
+      const advance = (now: number) => {
+        elapsed.current = Math.max(elapsed.current, now - startedAt);
+        const position = currentProgress();
+        paint(position);
+        setPercent(Math.floor(position * 100));
+        if (position < 1) frame = requestAnimationFrame(advance);
+      };
+      frame = requestAnimationFrame(advance);
+    }
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
+  }, [canAnimate, copy, detail, playing]);
 
   return (
     <figure className="min-w-0 overflow-hidden rounded-lg border border-wj-border bg-[#0a1b29]">
@@ -168,6 +204,15 @@ export function DemoDeliveryMap({
           <span aria-hidden="true" className="size-2 rounded-full bg-[#ffca76]" />
           {copy.vehicle} · {progress}
         </span>
+        {canAnimate && (
+          <Button
+            variant="secondary"
+            disabled={finished}
+            onClick={() => setPlaying((previous) => !previous)}
+          >
+            {finished ? copy.finished : playing ? copy.pause : copy.play}
+          </Button>
+        )}
         <span className="text-wj-muted">
           Natural Earth ·{' '}
           <a className="underline" href="https://www.geonames.org/">

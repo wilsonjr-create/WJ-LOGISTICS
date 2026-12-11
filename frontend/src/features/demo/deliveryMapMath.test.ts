@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { positionAlongRoute, spainProjection } from './deliveryMapMath';
+import { advanceRouteProgress, positionAlongRoute, spainProjection } from './deliveryMapMath';
 
 describe('delivery map geometry', () => {
   const route = [
@@ -13,6 +13,13 @@ describe('delivery map geometry', () => {
     expect(positionAlongRoute(route, 0.5)).toEqual({ x: 6, y: 1 });
     expect(positionAlongRoute(route, 1)).toEqual({ x: 6, y: 8 });
     expect(positionAlongRoute([], 0.5)).toBeUndefined();
+  });
+
+  it('advances from the authorized starting position and stops at the destination', () => {
+    expect(advanceRouteProgress(0.36, 0)).toBe(0.36);
+    expect(advanceRouteProgress(0.36, 6_000)).toBeCloseTo(0.68);
+    expect(advanceRouteProgress(0.36, 12_000)).toBe(1);
+    expect(advanceRouteProgress(0.68, 20_000)).toBe(1);
   });
 
   it('projects departures, stops and destinations with north up and east to the right', () => {

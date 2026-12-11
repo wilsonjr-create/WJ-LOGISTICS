@@ -5,6 +5,11 @@ export interface CanvasPoint {
   y: number;
 }
 
+export function advanceRouteProgress(start: number, elapsedMs: number) {
+  const fraction = Math.min(elapsedMs / 12_000, 1);
+  return start + (1 - start) * fraction;
+}
+
 export function spainProjection(width: number, height: number, path: readonly MapPoint[] = []) {
   const west = -10.2;
   const east = 4.8;

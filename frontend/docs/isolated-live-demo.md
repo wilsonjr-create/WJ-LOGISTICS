@@ -150,10 +150,12 @@ workspace returns `404`, including IDs from another visitor. An inactive
 session returns `401`.
 
 The delivery detail displays a map of mainland Spain. It connects the demo's
-ordered stops with illustrative segments. The simulated vehicle appears at
-the departure point for a planned delivery, between the stops in transit,
-and at the destination after delivery. The Edge serves the map geometry as
-part of the frontend bundle.
+ordered stops with illustrative segments. When a visitor opens an in-transit
+delivery, the browser moves the vehicle from the position in the authorized
+detail response to the destination over 12 seconds of playback. The visitor
+can pause and resume. With reduced motion enabled, playback starts paused.
+Planned deliveries stay at the departure point, and delivered vehicles stay
+at the destination. The Edge serves the map geometry in the frontend bundle.
 
 The bundled outlines use the simplified 1:50m
 [Natural Earth Admin 0 countries data](https://www.naturalearthdata.com/downloads/50m-cultural-vectors/50m-admin-0-countries/)
@@ -206,6 +208,26 @@ two distinct workspaces and that both sessions were revoked at the end.
 The update replaced only the demo Edge. The Edge, demo server and PostgreSQL
 passed their health checks. No host ports were published. The other nine
 containers retained their IDs, images, states, networks and port bindings.
+
+### Simulated vehicle movement browser validation on 2026-12-11
+
+Two independent Chromium contexts opened the running local demo over TLS 1.3
+using the verified Edge certificate. Each visitor opened an in-transit
+delivery in their own workspace and saw the marker move along its route.
+The checks covered desktop and mobile, pause and resume, reduced motion,
+and the stop at 100% progress. Planned and delivered markers stayed fixed.
+
+Both visitors received the same `404 Not Found` response when requesting the
+other visitor's delivery as when requesting a missing delivery. After the
+first visitor ended their session, their map closed and the next detail
+request returned `401 Unauthorized`. The second visitor's marker continued
+to advance. A read-only PostgreSQL query confirmed two distinct workspaces
+and revocation of both test sessions.
+
+Only the demo Edge was recreated to mount the new frontend bundle read-only.
+The Edge, demo server and PostgreSQL passed their health checks. No host
+ports were published. The other nine containers retained their IDs, images,
+states, networks and port bindings.
 
 ## Implementation boundaries
 
