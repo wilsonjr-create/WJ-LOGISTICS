@@ -3,6 +3,11 @@ package com.wjlogistics.gateway.security;
 import java.net.InetSocketAddress;
 import java.time.Duration;
 import java.util.Objects;
+import javax.net.ssl.KeyManagerFactory;
+import javax.net.ssl.SSLException;
+import io.netty.handler.ssl.SslContext;
+import io.netty.handler.ssl.SslContextBuilder;
+import io.netty.handler.ssl.SslProvider;
 import io.netty.channel.group.DefaultChannelGroup;
 import io.netty.util.concurrent.GlobalEventExecutor;
 import org.springframework.http.server.reactive.ReactorHttpHandlerAdapter;
@@ -30,7 +35,28 @@ public final class DemoEdgeServer implements AutoCloseable {
         return start(port, new DemoBrowserRoutes(origin));
     }
 
+    public static DemoEdgeServer startHttps(
+            String origin, int port, KeyManagerFactory keys)
+            throws SSLException {
+
+        Objects.requireNonNull(keys, "Missing demo TLS identity");
+
+        var routes = new DemoBrowserRoutes(origin);
+
+        SslContext tls = SslContextBuilder.forServer(keys)
+                .sslProvider(SslProvider.JDK)
+                .protocols("TLSv1.3", "TLSv1.2")
+                .build();
+
+        return start(port, routes, tls);
+    }
+
     static DemoEdgeServer start(int port, DemoBrowserRoutes routes) {
+        return start(port, routes, null);
+    }
+
+    private static DemoEdgeServer start(
+            int port, DemoBrowserRoutes routes, SslContext tls) {
         if (port < 0 || port > 65535)
             throw new IllegalArgumentException("Invalid demo edge port");
 
@@ -41,7 +67,7 @@ public final class DemoEdgeServer implements AutoCloseable {
 
         var channels = new DefaultChannelGroup(GlobalEventExecutor.INSTANCE, true);
 
-        DisposableServer server = HttpServer.create()
+        HttpServer transport = HttpServer.create()
                 .host("127.0.0.1")
                 .port(port)
                 .protocol(HttpProtocol.HTTP11)
@@ -56,7 +82,15 @@ public final class DemoEdgeServer implements AutoCloseable {
                 .idleTimeout(Duration.ofSeconds(15))
                 .readTimeout(Duration.ofSeconds(5))
                 .requestTimeout(Duration.ofSeconds(10))
-                .channelGroup(channels)
+                .channelGroup(channels);
+
+        if (tls != null) {
+            transport = transport.secure(spec -> spec
+                    .sslContext(tls)
+                    .handshakeTimeout(Duration.ofSeconds(5)));
+        }
+
+        DisposableServer server = transport
                 .handle((request, response) -> DemoEdgeRequestBodyGuard.handle(request, response, handler))
                 .bindNow(START_TIMEOUT);
 
