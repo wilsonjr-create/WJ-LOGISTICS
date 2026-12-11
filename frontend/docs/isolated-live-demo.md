@@ -170,8 +170,11 @@ time zone, newest first. Visitors can reopen a completed delivery from the
 history to review its route, vehicle at the destination and recorded arrival
 time. The detail uses the same workspace-authorized request as the delivery
 list. The search filters that visitor's completed deliveries by partial code
-or destination city and ignores case and accents. Completed deliveries without
-a recorded time show that the time is unavailable. The tab keeps the completed
+or destination city and ignores case and accents. The arrival period uses
+inclusive start and end dates in the browser's time zone. Either date can be
+left blank. The period combines with the search and includes deliveries with
+a recorded arrival time. Completed deliveries without a recorded time show
+that the time is unavailable. The tab keeps the completed
 delivery IDs and their recorded times for its authorized workspace. Reloading
 restores the history after the server confirms the same workspace. Ending the
 session clears the tab's progress, and a new workspace starts with the initial
@@ -364,6 +367,26 @@ requests to the API, and direct detail requests across workspaces returned
 three distinct workspaces and revocation of all three test sessions.
 
 The update recreated only the demo Edge with frontend bundle `5c46bc8c9fb3`
+mounted read-only. The Edge, demo server and PostgreSQL stayed healthy. No host
+ports were published. The other nine containers retained their IDs, images,
+states, networks and port bindings.
+
+### Delivery history arrival period browser validation on 2026-12-11
+
+Two independent Chromium sessions opened the local demo over TLS 1.3 on
+desktop and mobile. Both applied the same period and saw completed deliveries
+only from their own workspace. Simulated arrivals with the same UTC date fell
+on different local dates. The results included both boundary dates according
+to the browser's time zone.
+
+The check covered open-ended periods, validation of a reversed interval,
+combining dates with text search and opening a route from the results.
+Deliveries without a recorded arrival reappeared when the dates were cleared.
+Filtering sent no API requests. Direct detail requests across workspaces returned
+`404 Not Found` in both directions. A read-only PostgreSQL query confirmed
+three distinct workspaces and revocation of all three test sessions.
+
+The update recreated only the demo Edge with frontend bundle `d182830b431f`
 mounted read-only. The Edge, demo server and PostgreSQL stayed healthy. No host
 ports were published. The other nine containers retained their IDs, images,
 states, networks and port bindings.

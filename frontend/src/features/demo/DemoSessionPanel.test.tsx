@@ -391,11 +391,82 @@ describe('Live Demo session', () => {
     fireEvent.change(search, { target: { value: inTransit.reference } });
     expect(actions()).toHaveLength(0);
     expect(history.getByRole('status')).toHaveTextContent(
-      'Nenhuma entrega concluída corresponde à busca.',
+      'Nenhuma entrega concluída corresponde aos filtros.',
     );
 
     fireEvent.change(search, { target: { value: '' } });
     expect(actions()).toHaveLength(2);
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('filters recorded arrivals by inclusive local dates and combines the period with text', async () => {
+    const fixtures = [
+      { ...delivery, destination: 'Córdoba' },
+      {
+        ...delivery,
+        id: '8b5a87df-d21f-4c8d-bab4-8cc80196cb57',
+        reference: 'WJ-00000000-02',
+        destination: 'Bilbao',
+      },
+      {
+        ...delivery,
+        id: '29a1cc74-4cb3-4863-b3f9-7a31cca2b89d',
+        reference: 'WJ-00000000-03',
+        destination: 'Córdoba',
+      },
+      {
+        ...delivery,
+        id: '4dc6a3e3-60c7-4926-b910-764dd94289e8',
+        reference: 'WJ-00000000-04',
+        status: 'DELIVERED',
+      },
+    ];
+    fixtures.slice(0, 3).forEach(({ id }, index) => {
+      const arrivals = [
+        new Date(2026, 11, 11),
+        new Date(2026, 11, 11, 23, 59, 59),
+        new Date(2026, 11, 12),
+      ];
+      const arrival = arrivals[index];
+      if (arrival) rememberDemoCompletion(session.workspaceId, id, arrival.toISOString());
+    });
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(json(200))
+      .mockResolvedValueOnce(json(200, { ...workspace, deliveries: fixtures }));
+    vi.stubGlobal('fetch', fetch);
+    render(<DemoSessionPanel language="pt" />);
+
+    const history = within(
+      await screen.findByRole('region', { name: 'Histórico de entregas concluídas' }),
+    );
+    const start = history.getByLabelText('Data inicial');
+    const end = history.getByLabelText('Data final');
+    const search = history.getByRole('searchbox');
+    const codes = () =>
+      history
+        .queryAllByRole('button', { name: /Ver rota/ })
+        .map((item) => item.getAttribute('aria-label'));
+    const action = (code: string) => 'Ver rota · WJ-00000000-' + code;
+    expect(codes()).toHaveLength(4);
+
+    fireEvent.change(end, { target: { value: '2026-12-11' } });
+    expect(codes()).toEqual([action('02'), action('01')]);
+    fireEvent.change(start, { target: { value: '2026-12-11' } });
+    expect(codes()).toEqual([action('02'), action('01')]);
+    fireEvent.change(search, { target: { value: 'cordoba' } });
+    expect(codes()).toEqual([action('01')]);
+
+    fireEvent.change(start, { target: { value: '2026-12-12' } });
+    expect(history.getByRole('status')).toHaveTextContent(
+      'A data final deve ser igual ou posterior à data inicial.',
+    );
+    expect(codes()).toEqual([]);
+    fireEvent.change(end, { target: { value: '' } });
+    expect(codes()).toEqual([action('03')]);
+    fireEvent.click(history.getByRole('button', { name: 'Limpar período' }));
+    expect(codes()).toEqual([action('03'), action('01')]);
+    expect(search).toHaveValue('cordoba');
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 

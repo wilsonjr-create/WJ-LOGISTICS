@@ -30,7 +30,12 @@ const copy = {
     history: 'Completed delivery history',
     historyEmpty: 'No completed deliveries yet.',
     historySearch: 'Search by delivery code or destination city',
-    historyNoResults: 'No completed deliveries match your search.',
+    historyNoResults: 'No completed deliveries match the filters.',
+    arrivalPeriod: 'Arrival period',
+    arrivalStart: 'Start date',
+    arrivalEnd: 'End date',
+    clearPeriod: 'Clear period',
+    invalidPeriod: 'The end date must be on or after the start date.',
     arrivedAt: 'Arrival',
     arrivalUnrecorded: 'Arrival time not recorded',
   },
@@ -53,7 +58,12 @@ const copy = {
     history: 'Histórico de entregas concluídas',
     historyEmpty: 'Nenhuma entrega concluída até agora.',
     historySearch: 'Buscar por código ou cidade de destino',
-    historyNoResults: 'Nenhuma entrega concluída corresponde à busca.',
+    historyNoResults: 'Nenhuma entrega concluída corresponde aos filtros.',
+    arrivalPeriod: 'Período de chegada',
+    arrivalStart: 'Data inicial',
+    arrivalEnd: 'Data final',
+    clearPeriod: 'Limpar período',
+    invalidPeriod: 'A data final deve ser igual ou posterior à data inicial.',
     arrivedAt: 'Chegada',
     arrivalUnrecorded: 'Horário de chegada não registrado',
   },
@@ -76,7 +86,12 @@ const copy = {
     history: 'Historial de entregas completadas',
     historyEmpty: 'Todavía no hay entregas completadas.',
     historySearch: 'Buscar por código o ciudad de destino',
-    historyNoResults: 'No hay entregas completadas que coincidan con la búsqueda.',
+    historyNoResults: 'No hay entregas completadas que coincidan con los filtros.',
+    arrivalPeriod: 'Período de llegada',
+    arrivalStart: 'Fecha inicial',
+    arrivalEnd: 'Fecha final',
+    clearPeriod: 'Borrar período',
+    invalidPeriod: 'La fecha final debe ser igual o posterior a la fecha inicial.',
     arrivedAt: 'Llegada',
     arrivalUnrecorded: 'Hora de llegada sin registrar',
   },
@@ -90,8 +105,16 @@ const statusTheme: Record<DeliveryStatus, string> = {
 
 type DeliveryList = 'deliveries' | 'history';
 
+const historyInputClass =
+  'mt-2 min-h-11 w-full rounded-md border border-wj-border bg-wj-background px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wj-steel';
+
 function normalizeSearch(value: string) {
   return value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+}
+
+function localArrivalDay(timestamp: string) {
+  const date = new Date(timestamp);
+  return date.getFullYear() * 10_000 + (date.getMonth() + 1) * 100 + date.getDate();
 }
 
 export function DemoWorkspacePanel({
@@ -117,6 +140,8 @@ export function DemoWorkspacePanel({
   const [attempt, setAttempt] = useState(0);
   const [expanded, setExpanded] = useState<{ id: string; list: DeliveryList }>();
   const [historySearch, setHistorySearch] = useState('');
+  const [arrivalStart, setArrivalStart] = useState('');
+  const [arrivalEnd, setArrivalEnd] = useState('');
   const deliveries = scenario?.map((delivery): DemoDelivery =>
     delivery.status === 'IN_TRANSIT' && completed.has(delivery.id)
       ? { ...delivery, status: 'DELIVERED' }
@@ -128,14 +153,27 @@ export function DemoWorkspacePanel({
       (completed.get(second.id) ?? '').localeCompare(completed.get(first.id) ?? ''),
     );
   const query = normalizeSearch(historySearch);
+  const startDay = Number(arrivalStart.replaceAll('-', ''));
+  const endDay = Number(arrivalEnd.replaceAll('-', ''));
+  const hasPeriod = Boolean(arrivalStart || arrivalEnd);
+  const invalidPeriod = Boolean(arrivalStart && arrivalEnd && startDay > endDay);
   const matchingHistory =
-    (query
-      ? history?.filter(
-          ({ reference, destination }) =>
-            normalizeSearch(reference).includes(query) ||
-            normalizeSearch(destination).includes(query),
-        )
-      : history) ?? [];
+    history?.filter(({ id, reference, destination }) => {
+      if (
+        query &&
+        !normalizeSearch(reference).includes(query) &&
+        !normalizeSearch(destination).includes(query)
+      )
+        return false;
+      if (!hasPeriod) return true;
+      const arrivedAt = completed.get(id);
+      if (!arrivedAt) return false;
+      const day = localArrivalDay(arrivedAt);
+      return (!arrivalStart || day >= startDay) && (!arrivalEnd || day <= endDay);
+    }) ?? [];
+  function closeHistoryRoute() {
+    setExpanded((previous) => (previous?.list === 'history' ? undefined : previous));
+  }
   function toggleRoute(id: string, list: DeliveryList) {
     setExpanded((previous) =>
       previous?.id === id && previous.list === list ? undefined : { id, list },
@@ -278,12 +316,61 @@ export function DemoWorkspacePanel({
               value={historySearch}
               onChange={(event) => {
                 setHistorySearch(event.currentTarget.value);
-                setExpanded((previous) => (previous?.list === 'history' ? undefined : previous));
+                closeHistoryRoute();
               }}
-              className="mt-2 min-h-11 w-full rounded-md border border-wj-border bg-wj-background px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wj-steel"
+              className={historyInputClass}
             />
           </div>
-          {history.length === 0 ? (
+          <fieldset className="mt-4">
+            <legend className="text-sm font-medium">{text.arrivalPeriod}</legend>
+            <div className="mt-2 flex flex-wrap items-end gap-3">
+              <label className="block w-full max-w-44 text-sm text-wj-silver">
+                {text.arrivalStart}
+                <input
+                  type="date"
+                  value={arrivalStart}
+                  onChange={(event) => {
+                    setArrivalStart(event.currentTarget.value);
+                    closeHistoryRoute();
+                  }}
+                  aria-invalid={invalidPeriod}
+                  aria-describedby={invalidPeriod ? 'demo-history-period-error' : undefined}
+                  className={historyInputClass}
+                />
+              </label>
+              <label className="block w-full max-w-44 text-sm text-wj-silver">
+                {text.arrivalEnd}
+                <input
+                  type="date"
+                  value={arrivalEnd}
+                  onChange={(event) => {
+                    setArrivalEnd(event.currentTarget.value);
+                    closeHistoryRoute();
+                  }}
+                  aria-invalid={invalidPeriod}
+                  aria-describedby={invalidPeriod ? 'demo-history-period-error' : undefined}
+                  className={historyInputClass}
+                />
+              </label>
+              {hasPeriod && (
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    setArrivalStart('');
+                    setArrivalEnd('');
+                    closeHistoryRoute();
+                  }}
+                >
+                  {text.clearPeriod}
+                </Button>
+              )}
+            </div>
+          </fieldset>
+          {invalidPeriod ? (
+            <p id="demo-history-period-error" role="status" className="py-4 text-sm text-wj-silver">
+              {text.invalidPeriod}
+            </p>
+          ) : history.length === 0 ? (
             <p className="py-4 text-sm text-wj-muted">{text.historyEmpty}</p>
           ) : matchingHistory.length === 0 ? (
             <p role="status" className="py-4 text-sm text-wj-muted">
