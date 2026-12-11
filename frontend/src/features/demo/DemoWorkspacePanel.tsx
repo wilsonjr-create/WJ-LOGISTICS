@@ -27,6 +27,10 @@ const copy = {
     status: { PLANNED: 'Planned', IN_TRANSIT: 'In transit', DELIVERED: 'Delivered' },
     plannedTotal: 'Planned',
     deliveredTotal: 'Delivered',
+    history: 'Completed delivery history',
+    historyEmpty: 'No completed deliveries yet.',
+    arrivedAt: 'Arrival',
+    arrivalUnrecorded: 'Arrival time not recorded',
   },
   pt: {
     area: 'Simulação · Espanha',
@@ -44,6 +48,10 @@ const copy = {
     status: { PLANNED: 'Planejada', IN_TRANSIT: 'Em trânsito', DELIVERED: 'Entregue' },
     plannedTotal: 'Planejadas',
     deliveredTotal: 'Entregues',
+    history: 'Histórico de entregas concluídas',
+    historyEmpty: 'Nenhuma entrega concluída até agora.',
+    arrivedAt: 'Chegada',
+    arrivalUnrecorded: 'Horário de chegada não registrado',
   },
   es: {
     area: 'Simulación · España',
@@ -61,6 +69,10 @@ const copy = {
     status: { PLANNED: 'Planificada', IN_TRANSIT: 'En tránsito', DELIVERED: 'Entregada' },
     plannedTotal: 'Planificadas',
     deliveredTotal: 'Entregadas',
+    history: 'Historial de entregas completadas',
+    historyEmpty: 'Todavía no hay entregas completadas.',
+    arrivedAt: 'Llegada',
+    arrivalUnrecorded: 'Hora de llegada sin registrar',
   },
 };
 
@@ -86,8 +98,8 @@ export function DemoWorkspacePanel({
     DELIVERED: text.deliveredTotal,
   };
   const [scenario, setScenario] = useState<DemoDelivery[]>();
-  const [completed, setCompleted] = useState<ReadonlySet<string>>(
-    () => new Set(readDemoCompletions(workspaceId)),
+  const [completed, setCompleted] = useState<ReadonlyMap<string, string | null>>(() =>
+    readDemoCompletions(workspaceId),
   );
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -97,10 +109,22 @@ export function DemoWorkspacePanel({
       ? { ...delivery, status: 'DELIVERED' }
       : delivery,
   );
+  const history = deliveries
+    ?.filter((delivery) => delivery.status === 'DELIVERED')
+    .sort((first, second) =>
+      (completed.get(second.id) ?? '').localeCompare(completed.get(first.id) ?? ''),
+    );
+  const formatArrival = new Intl.DateTimeFormat(language === 'pt' ? 'pt-BR' : language, {
+    dateStyle: 'short',
+    timeStyle: 'medium',
+  });
   const completeDelivery = useCallback(
     (deliveryId: string) => {
-      rememberDemoCompletion(workspaceId, deliveryId);
-      setCompleted((previous) => new Set(previous).add(deliveryId));
+      const arrivedAt = new Date().toISOString();
+      rememberDemoCompletion(workspaceId, deliveryId, arrivedAt);
+      setCompleted((previous) =>
+        previous.has(deliveryId) ? previous : new Map(previous).set(deliveryId, arrivedAt),
+      );
     },
     [workspaceId],
   );
@@ -206,6 +230,48 @@ export function DemoWorkspacePanel({
             </ul>
           </div>
         </>
+      )}
+      {history && (
+        <section
+          aria-labelledby="demo-delivery-history-heading"
+          className="mt-6 rounded-lg border border-wj-border bg-wj-panel px-4 sm:px-5"
+        >
+          <h3 id="demo-delivery-history-heading" className="pt-4 text-lg font-semibold">
+            {text.history}
+          </h3>
+          {history.length === 0 ? (
+            <p className="py-4 text-sm text-wj-muted">{text.historyEmpty}</p>
+          ) : (
+            <ul className="mt-1 divide-y divide-wj-border">
+              {history.map((delivery) => {
+                const arrivedAt = completed.get(delivery.id);
+                return (
+                  <li
+                    key={delivery.id}
+                    className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 py-4"
+                  >
+                    <div>
+                      <p className="text-xs text-wj-muted">{delivery.reference}</p>
+                      <p className="mt-1 text-sm font-medium">
+                        {delivery.origin} → {delivery.destination}
+                      </p>
+                    </div>
+                    {arrivedAt ? (
+                      <div>
+                        <p className="text-xs text-wj-muted">{text.arrivedAt}</p>
+                        <time className="mt-1 block text-sm tabular-nums" dateTime={arrivedAt}>
+                          {formatArrival.format(new Date(arrivedAt))}
+                        </time>
+                      </div>
+                    ) : (
+                      <p className="text-sm text-wj-muted">{text.arrivalUnrecorded}</p>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
       )}
     </section>
   );

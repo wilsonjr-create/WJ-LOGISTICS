@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DemoSessionPanel } from './DemoSessionPanel';
 import { requestDemoSession } from './demoSession';
@@ -204,12 +204,19 @@ describe('Live Demo session', () => {
     expect(await screen.findByText('Status · Em trânsito')).toBeVisible();
     expect(row).toHaveTextContent('Em trânsito');
     expect(frame).toHaveBeenCalledTimes(1);
+    const beforeArrival = Date.now();
     act(() => frame.mock.calls[0]?.[0](performance.now() + 12_000));
 
     expect(screen.getByText('Status · Entregue')).toBeVisible();
     expect(row).toHaveTextContent('Entregue');
     expect(otherRow).toHaveTextContent('Em trânsito');
     expect(screen.getByText('Entregues', { selector: 'dt' }).parentElement).toHaveTextContent('1');
+    const arrival = readDemoCompletions(session.workspaceId).get(delivery.id) ?? '';
+    const history = () => screen.getByRole('region', { name: 'Histórico de entregas concluídas' });
+    expect(Date.parse(arrival)).toBeGreaterThanOrEqual(beforeArrival);
+    expect(Date.parse(arrival)).toBeLessThanOrEqual(Date.now());
+    expect(within(history()).getByRole('listitem')).toHaveTextContent(delivery.reference);
+    expect(history().querySelector('time')).toHaveAttribute('datetime', arrival);
 
     fireEvent.click(row);
     fireEvent.click(row);
@@ -232,6 +239,7 @@ describe('Live Demo session', () => {
     expect(restored).toHaveTextContent('Entregue');
     expect(screen.getByRole('button', { name: /WJ-00000000-02/ })).toHaveTextContent('Em trânsito');
     expect(screen.getByText('Entregues', { selector: 'dt' }).parentElement).toHaveTextContent('1');
+    expect(history().querySelector('time')).toHaveAttribute('datetime', arrival);
     fireEvent.click(restored);
     expect(
       await screen.findByRole('img', { name: /Mapa da Espanha peninsular.*100%/ }),
@@ -239,11 +247,18 @@ describe('Live Demo session', () => {
     expect(screen.getByText('Status · Entregue')).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Encerrar sessão da demo' }));
     expect(await screen.findByText('Sessão da demo encerrada')).toBeVisible();
-    expect(readDemoCompletions(session.workspaceId)).toEqual([]);
+    expect(readDemoCompletions(session.workspaceId).size).toBe(0);
+    expect(
+      screen.queryByRole('region', { name: 'Histórico de entregas concluídas' }),
+    ).not.toBeInTheDocument();
   });
 
   it('ignores a delivery completion from a different workspace', async () => {
-    rememberDemoCompletion('00000000-0000-4000-8000-000000000002', delivery.id);
+    rememberDemoCompletion(
+      '00000000-0000-4000-8000-000000000002',
+      delivery.id,
+      '2026-12-11T15:20:00.000Z',
+    );
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValueOnce(json(200)).mockResolvedValueOnce(json(200, workspace)),
@@ -254,6 +269,41 @@ describe('Live Demo session', () => {
       'Em trânsito',
     );
     expect(screen.getByText('Entregues', { selector: 'dt' }).parentElement).toHaveTextContent('0');
+    expect(screen.getByText('Nenhuma entrega concluída até agora.')).toBeVisible();
+  });
+
+  it('keeps older completions without inventing arrival times', async () => {
+    const recent = {
+      ...delivery,
+      id: '8b5a87df-d21f-4c8d-bab4-8cc80196cb57',
+      reference: 'WJ-00000000-02',
+    };
+    sessionStorage.setItem(
+      'wj-logistics-demo-completions-v1',
+      JSON.stringify({
+        workspaceId: session.workspaceId,
+        deliveryIds: [delivery.id],
+      }),
+    );
+    const arrival = '2026-12-11T15:20:00.000Z';
+    rememberDemoCompletion(session.workspaceId, recent.id, arrival);
+    rememberDemoCompletion(session.workspaceId, recent.id, '2026-12-11T15:30:00.000Z');
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(json(200))
+        .mockResolvedValueOnce(json(200, { ...workspace, deliveries: [delivery, recent] })),
+    );
+    render(<DemoSessionPanel language="pt" />);
+
+    const history = await screen.findByRole('region', { name: 'Histórico de entregas concluídas' });
+    const rows = within(history).getAllByRole('listitem');
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toHaveTextContent(recent.reference);
+    expect(rows[0]?.querySelector('time')).toHaveAttribute('datetime', arrival);
+    expect(rows[1]).toHaveTextContent(delivery.reference);
+    expect(rows[1]).toHaveTextContent('Horário de chegada não registrado');
   });
 
   it('withholds mismatched or unavailable delivery details and lets the visitor try again', async () => {

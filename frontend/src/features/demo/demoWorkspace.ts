@@ -27,29 +27,43 @@ export interface MapPoint {
   latitude: number;
 }
 
-export function readDemoCompletions(workspaceId: string): string[] {
+export function readDemoCompletions(workspaceId: string): Map<string, string | null> {
   try {
     const stored = JSON.parse(sessionStorage.getItem(completionStorageKey) ?? 'null') as {
       workspaceId?: unknown;
       deliveryIds?: unknown;
+      arrivalTimes?: Record<string, unknown>;
     } | null;
     if (stored?.workspaceId === workspaceId && Array.isArray(stored.deliveryIds)) {
-      return stored.deliveryIds.filter(
+      const ids = stored.deliveryIds.filter(
         (id: unknown): id is string => typeof id === 'string' && deliveryId.test(id),
+      );
+      return new Map(
+        ids.map((id) => {
+          const time = stored.arrivalTimes?.[id];
+          const arrival = typeof time === 'string' ? Date.parse(time) : NaN;
+          return [id, Number.isFinite(arrival) ? new Date(arrival).toISOString() : null];
+        }),
       );
     }
   } catch {
     // The visitor can still complete deliveries when browser storage is unavailable.
   }
-  return [];
+  return new Map();
 }
 
-export function rememberDemoCompletion(workspaceId: string, id: string) {
+export function rememberDemoCompletion(workspaceId: string, id: string, arrivedAt: string) {
   try {
-    const deliveryIds = new Set(readDemoCompletions(workspaceId)).add(id);
+    const completions = readDemoCompletions(workspaceId);
+    if (completions.has(id)) return;
+    completions.set(id, arrivedAt);
     sessionStorage.setItem(
       completionStorageKey,
-      JSON.stringify({ workspaceId, deliveryIds: [...deliveryIds] }),
+      JSON.stringify({
+        workspaceId,
+        deliveryIds: [...completions.keys()],
+        arrivalTimes: Object.fromEntries(completions),
+      }),
     );
   } catch {
     // The open page keeps the simulated status in memory.

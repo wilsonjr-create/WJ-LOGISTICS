@@ -164,11 +164,14 @@ playback is paused and show zero distance and arrival at the destination.
 Planned deliveries show the full distance and wait for departure.
 
 When the vehicle reaches the destination, the browser marks that delivery as
-delivered in its detail, in the list and in the overview totals. The tab
-keeps the completed delivery IDs for its authorized workspace. Reloading the
-page in that tab restores the conclusions after the server confirms the
-same workspace. Ending the session clears the tab's progress, and a new
-workspace starts with the initial scenario. Delivery endpoints remain read-only.
+delivered in its detail, in the list and in the overview totals. The history
+shows completed deliveries with their recorded arrival times in the browser's
+time zone, newest first. Deliveries that already had delivered status without
+a recorded time show that the time is unavailable. The tab keeps the completed
+delivery IDs and their recorded times for its authorized workspace. Reloading
+restores the history after the server confirms the same workspace. Ending the
+session clears the tab's progress, and a new workspace starts with the initial
+scenario. Delivery endpoints remain read-only.
 
 The bundled outlines use the simplified 1:50m
 [Natural Earth Admin 0 countries data](https://www.naturalearthdata.com/downloads/50m-cultural-vectors/50m-admin-0-countries/)
@@ -302,6 +305,25 @@ The update recreated only the demo Edge with the frontend mounted read-only.
 The Edge, demo server and PostgreSQL stayed healthy. No host ports were
 published. The other nine containers retained their IDs, images, states,
 networks and port bindings.
+
+### Completed delivery history browser validation on 2026-12-11
+
+Two independent Chromium contexts opened the local demo over TLS 1.3 on
+desktop and mobile. Each visitor saw only their own completed deliveries
+and arrival times. The history showed the most recent arrival first and
+formatted each recorded time in the browser's time zone. The initial
+completed delivery showed `Horário de chegada não registrado` in Portuguese.
+
+Reloading the same tab preserved each visitor's original arrival times.
+A new session in that tab started with the initial scenario. Requests for
+the other workspace's deliveries returned `404 Not Found`. The only write
+requests created or ended demo sessions. A read-only PostgreSQL query
+confirmed three distinct workspaces and revocation of all three test sessions.
+
+The update recreated only the demo Edge with frontend bundle `aa2e6cec7c14`
+mounted read-only. The Edge, demo server and PostgreSQL stayed healthy. No host
+ports were published. The other nine containers retained their IDs, images,
+states, networks and port bindings.
 
 ## Implementation boundaries
 
