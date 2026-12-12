@@ -39,6 +39,9 @@ const copy = {
     history: 'Completed delivery history',
     historySearch: 'Search by delivery code or destination city',
     historySort: 'Sort by arrival',
+    appliedSearch: 'Search',
+    noSearch: 'No search',
+    appliedSort: 'Sort order',
     newestFirst: 'Newest first',
     oldestFirst: 'Oldest first',
     historyCount: (count: number) =>
@@ -86,6 +89,9 @@ const copy = {
     history: 'Histórico de entregas concluídas',
     historySearch: 'Buscar por código ou cidade de destino',
     historySort: 'Ordenar por chegada',
+    appliedSearch: 'Busca',
+    noSearch: 'Sem busca',
+    appliedSort: 'Ordenação',
     newestFirst: 'Mais recentes primeiro',
     oldestFirst: 'Mais antigas primeiro',
     historyCount: (count: number) =>
@@ -133,6 +139,9 @@ const copy = {
     history: 'Historial de entregas completadas',
     historySearch: 'Buscar por código o ciudad de destino',
     historySort: 'Ordenar por llegada',
+    appliedSearch: 'Búsqueda',
+    noSearch: 'Sin búsqueda',
+    appliedSort: 'Orden',
     newestFirst: 'Más recientes primero',
     oldestFirst: 'Más antiguas primero',
     historyCount: (count: number) =>
@@ -588,15 +597,23 @@ export function DemoWorkspacePanel({
               )}
             </div>
           </fieldset>
-          {!invalidPeriod && (
-            <dl className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm">
-              <dt className="font-medium text-wj-text">{text.appliedPeriod}</dt>
-              <dd className="text-wj-silver">
-                {hasPeriod && `${periodLabel} · `}
-                {describeArrivalPeriod(arrivalStart, arrivalEnd, language)}
-              </dd>
-            </dl>
-          )}
+          <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-3 gap-y-1 text-sm">
+            <dt className="font-medium text-wj-text">{text.appliedSearch}</dt>
+            <dd className="text-wj-silver [overflow-wrap:anywhere]">
+              {query ? historySearch.trim() : text.noSearch}
+            </dd>
+            {!invalidPeriod && (
+              <>
+                <dt className="font-medium text-wj-text">{text.appliedPeriod}</dt>
+                <dd className="text-wj-silver">
+                  {hasPeriod && `${periodLabel} · `}
+                  {describeArrivalPeriod(arrivalStart, arrivalEnd, language)}
+                </dd>
+              </>
+            )}
+            <dt className="font-medium text-wj-text">{text.appliedSort}</dt>
+            <dd className="text-wj-silver">{newestFirst ? text.newestFirst : text.oldestFirst}</dd>
+          </dl>
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2">
             <p
               id={invalidPeriod ? 'demo-history-period-error' : undefined}
