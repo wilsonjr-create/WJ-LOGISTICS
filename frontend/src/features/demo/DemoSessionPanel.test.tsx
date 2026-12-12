@@ -270,7 +270,7 @@ describe('Live Demo session', () => {
       'Em trânsito',
     );
     expect(screen.getByText('Entregues', { selector: 'dt' }).parentElement).toHaveTextContent('0');
-    expect(screen.getByText('Nenhuma entrega concluída até agora.')).toBeVisible();
+    expect(screen.getByText('0 entregas encontradas')).toBeVisible();
   });
 
   it('keeps older completions without inventing arrival times', async () => {
@@ -378,10 +378,13 @@ describe('Live Demo session', () => {
       name: 'Buscar por código ou cidade de destino',
     });
     const actions = () => history.queryAllByRole('button', { name: /Ver rota/ });
+    const count = history.getByRole('status');
     expect(actions()).toHaveLength(2);
+    expect(count).toHaveTextContent('2 entregas encontradas');
 
     fireEvent.change(search, { target: { value: '  corDOb  ' } });
     expect(actions()).toHaveLength(1);
+    expect(count).toHaveTextContent('1 entrega encontrada');
     expect(actions()[0]).toHaveAccessibleName(`Ver rota · ${first.reference}`);
 
     fireEvent.change(search, { target: { value: 'wj-00000000-02' } });
@@ -390,12 +393,11 @@ describe('Live Demo session', () => {
 
     fireEvent.change(search, { target: { value: inTransit.reference } });
     expect(actions()).toHaveLength(0);
-    expect(history.getByRole('status')).toHaveTextContent(
-      'Nenhuma entrega concluída corresponde aos filtros.',
-    );
+    expect(count).toHaveTextContent('0 entregas encontradas');
 
     fireEvent.change(search, { target: { value: '' } });
     expect(actions()).toHaveLength(2);
+    expect(count).toHaveTextContent('2 entregas encontradas');
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 
@@ -469,12 +471,14 @@ describe('Live Demo session', () => {
 
     fireEvent.change(end, { target: { value: '2026-12-11' } });
     expect(codes()).toEqual([action('01'), action('02')]);
+    expect(history.getByRole('status')).toHaveTextContent('2 entregas encontradas');
     fireEvent.change(start, { target: { value: '2026-12-11' } });
     expect(codes()).toEqual([action('01'), action('02')]);
     fireEvent.change(sort, { target: { value: 'newest' } });
     expect(codes()).toEqual([action('02'), action('01')]);
     fireEvent.change(search, { target: { value: 'cordoba' } });
     expect(codes()).toEqual([action('01')]);
+    expect(history.getByRole('status')).toHaveTextContent('1 entrega encontrada');
 
     fireEvent.change(start, { target: { value: '2026-12-12' } });
     expect(history.getByRole('status')).toHaveTextContent(

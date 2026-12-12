@@ -31,12 +31,12 @@ const copy = {
     plannedTotal: 'Planned',
     deliveredTotal: 'Delivered',
     history: 'Completed delivery history',
-    historyEmpty: 'No completed deliveries yet.',
     historySearch: 'Search by delivery code or destination city',
     historySort: 'Sort by arrival',
     newestFirst: 'Newest first',
     oldestFirst: 'Oldest first',
-    historyNoResults: 'No completed deliveries match the filters.',
+    historyCount: (count: number) =>
+      `${count} ${count === 1 ? 'delivery found' : 'deliveries found'}`,
     exportMenu: 'Export',
     exportingHistory: 'Exporting…',
     historyExcelName: 'delivery-history.xlsx',
@@ -70,12 +70,12 @@ const copy = {
     plannedTotal: 'Planejadas',
     deliveredTotal: 'Entregues',
     history: 'Histórico de entregas concluídas',
-    historyEmpty: 'Nenhuma entrega concluída até agora.',
     historySearch: 'Buscar por código ou cidade de destino',
     historySort: 'Ordenar por chegada',
     newestFirst: 'Mais recentes primeiro',
     oldestFirst: 'Mais antigas primeiro',
-    historyNoResults: 'Nenhuma entrega concluída corresponde aos filtros.',
+    historyCount: (count: number) =>
+      `${count} ${count === 1 ? 'entrega encontrada' : 'entregas encontradas'}`,
     exportMenu: 'Exportar',
     exportingHistory: 'Exportando…',
     historyExcelName: 'historico-de-entregas.xlsx',
@@ -109,12 +109,12 @@ const copy = {
     plannedTotal: 'Planificadas',
     deliveredTotal: 'Entregadas',
     history: 'Historial de entregas completadas',
-    historyEmpty: 'Todavía no hay entregas completadas.',
     historySearch: 'Buscar por código o ciudad de destino',
     historySort: 'Ordenar por llegada',
     newestFirst: 'Más recientes primero',
     oldestFirst: 'Más antiguas primero',
-    historyNoResults: 'No hay entregas completadas que coincidan con los filtros.',
+    historyCount: (count: number) =>
+      `${count} ${count === 1 ? 'entrega encontrada' : 'entregas encontradas'}`,
     exportMenu: 'Exportar',
     exportingHistory: 'Exportando…',
     historyExcelName: 'historial-de-entregas.xlsx',
@@ -228,15 +228,15 @@ export function DemoWorkspacePanel({
       const day = localArrivalDay(arrivedAt);
       return (!arrivalStart || day >= startDay) && (!arrivalEnd || day <= endDay);
     }) ?? [];
-  const canExportHistory = !invalidPeriod && matchingHistory.length > 0;
+  const hasHistoryResults = !invalidPeriod && matchingHistory.length > 0;
   function exportHistory() {
-    if (!canExportHistory) return;
+    if (!hasHistoryResults) return;
     const csv = serializeDemoHistoryCsv(text.historyExportHeaders, matchingHistory, completed);
     downloadHistory(new Blob([csv], { type: 'text/csv;charset=utf-8' }), text.historyCsvName);
   }
 
   async function exportHistoryDocument(format: HistoryDocument) {
-    if (!canExportHistory || historyExport.current) return;
+    if (!hasHistoryResults || historyExport.current) return;
     const controller = new AbortController();
     historyExport.current = controller;
     setPendingExport(format);
@@ -419,7 +419,7 @@ export function DemoWorkspacePanel({
             <DemoHistoryExportMenu
               label={text.exportMenu}
               busyLabel={text.exportingHistory}
-              disabled={!canExportHistory}
+              disabled={!hasHistoryResults}
               busy={Boolean(pendingExport)}
               onExport={(format) => {
                 if (format === 'csv') exportHistory();
@@ -502,17 +502,14 @@ export function DemoWorkspacePanel({
               )}
             </div>
           </fieldset>
-          {invalidPeriod ? (
-            <p id="demo-history-period-error" role="status" className="py-4 text-sm text-wj-silver">
-              {text.invalidPeriod}
-            </p>
-          ) : history.length === 0 ? (
-            <p className="py-4 text-sm text-wj-muted">{text.historyEmpty}</p>
-          ) : matchingHistory.length === 0 ? (
-            <p role="status" className="py-4 text-sm text-wj-muted">
-              {text.historyNoResults}
-            </p>
-          ) : (
+          <p
+            id={invalidPeriod ? 'demo-history-period-error' : undefined}
+            role="status"
+            className="py-4 text-sm text-wj-silver"
+          >
+            {invalidPeriod ? text.invalidPeriod : text.historyCount(matchingHistory.length)}
+          </p>
+          {hasHistoryResults && (
             <ul className="mt-1 divide-y divide-wj-border">
               {matchingHistory.map((delivery) => {
                 const arrivedAt = completed.get(delivery.id) ?? null;
