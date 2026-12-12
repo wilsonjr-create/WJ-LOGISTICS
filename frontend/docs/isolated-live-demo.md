@@ -183,9 +183,9 @@ restores its expanded or collapsed state after a reload in the same session.
 It shows the shortcut or custom dates, including ranges with only a start or
 end date, and indicates when the search or period is clear. The period
 combines with the search and includes deliveries with a recorded arrival time.
-The Clear filters button beside the summary resets the search and both
-arrival dates, even while the panel is collapsed. It preserves the selected
-order and the panel state. The tab restores the search, dates and
+The buttons beside the summary can clear the search or arrival period
+separately, or clear both, even while the panel is collapsed. They preserve
+the selected order and the panel state. The tab restores the search, dates and
 order after a reload in the same authorized demo session. Ending the session
 clears these preferences, and a new workspace starts with the default values.
 The history defaults to newest arrivals first and
@@ -758,6 +758,26 @@ campos estavam vazios. A limpeza não gerou chamadas à API.
 Uma consulta de leitura ao PostgreSQL confirmou dois espaços distintos e a
 revogação das duas sessões de teste. A atualização recriou somente o Edge
 da demo, com o build `03bd015dc775` montado em modo somente leitura. O Edge,
+o servidor da demo e o PostgreSQL ficaram saudáveis. Nenhuma porta foi
+publicada. Os outros nove contêineres conservaram IDs, imagens, estados,
+redes e vínculos de portas.
+
+### Validação de Limpar busca e Limpar período no navegador em 12/12/2026
+
+Duas sessões independentes do Chromium acessaram o Edge HTTPS da demo local
+via TLS 1.3. Com os painéis recolhidos, um visitante acionou **Limpar busca**
+pelo teclado no desktop. O resumo manteve as datas e a lista passou a
+mostrar duas entregas. O outro acionou **Limpar período** por toque no
+celular. O resumo manteve a busca e a lista passou a mostrar três entregas.
+
+Cada ação atualizou apenas a sessão que a acionou. A ordenação e o painel
+recolhido foram preservados. Após recarregar, cada visitante manteve o
+filtro que havia preservado. Cada botão ficou desativado com seu filtro
+vazio, e limpar a busca ou o período não gerou chamadas à API.
+
+Uma consulta de leitura ao PostgreSQL confirmou dois espaços distintos e a
+revogação das duas sessões de teste. A atualização recriou somente o Edge
+da demo, com o build `40ab0194a842` montado em modo somente leitura. O Edge,
 o servidor da demo e o PostgreSQL ficaram saudáveis. Nenhuma porta foi
 publicada. Os outros nove contêineres conservaram IDs, imagens, estados,
 redes e vínculos de portas.

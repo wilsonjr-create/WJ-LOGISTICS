@@ -67,6 +67,7 @@ const copy = {
     periodBetween: (start: string, end: string) => `From ${start} to ${end}`,
     arrivalStart: 'Start date',
     arrivalEnd: 'End date',
+    clearSearch: 'Clear search',
     clearPeriod: 'Clear period',
     clearFilters: 'Clear filters',
     invalidPeriod: 'The end date must be on or after the start date.',
@@ -120,6 +121,7 @@ const copy = {
     periodBetween: (start: string, end: string) => `De ${start} a ${end}`,
     arrivalStart: 'Data inicial',
     arrivalEnd: 'Data final',
+    clearSearch: 'Limpar busca',
     clearPeriod: 'Limpar período',
     clearFilters: 'Limpar filtros',
     invalidPeriod: 'A data final deve ser igual ou posterior à data inicial.',
@@ -173,6 +175,7 @@ const copy = {
     periodBetween: (start: string, end: string) => `Del ${start} al ${end}`,
     arrivalStart: 'Fecha inicial',
     arrivalEnd: 'Fecha final',
+    clearSearch: 'Borrar búsqueda',
     clearPeriod: 'Borrar período',
     clearFilters: 'Borrar filtros',
     invalidPeriod: 'La fecha final debe ser igual o posterior a la fecha inicial.',
@@ -191,6 +194,7 @@ type DeliveryList = 'deliveries' | 'history';
 type HistoryDocument = Exclude<HistoryExportFormat, 'csv'>;
 
 const arrivalShortcuts = [1, 7, 30] as const;
+const emptyArrivalPeriod = { arrivalStart: '', arrivalEnd: '' };
 
 const historyInputClass =
   'mt-2 min-h-11 w-full rounded-md border border-wj-border bg-wj-background px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wj-steel';
@@ -273,6 +277,7 @@ export function DemoWorkspacePanel({
   const [failedExport, setFailedExport] = useState<HistoryDocument>();
   const historyExport = useRef<AbortController | null>(null);
   const historySearchInput = useRef<HTMLInputElement>(null);
+  const historyArrivalStartInput = useRef<HTMLInputElement>(null);
   const deliveries = scenario?.map((delivery): DemoDelivery =>
     delivery.status === 'IN_TRANSIT' && completed.has(delivery.id)
       ? { ...delivery, status: 'DELIVERED' }
@@ -375,9 +380,16 @@ export function DemoWorkspacePanel({
     writeDemoHistoryFilters(workspaceId, nextFilters);
   }
 
-  function clearHistoryPeriod() {
-    updateHistoryFilters({ arrivalStart: '', arrivalEnd: '' });
+  function clearHistoryFilters(
+    changes: Partial<DemoHistoryFilters>,
+    input = historySearchInput.current,
+  ) {
+    updateHistoryFilters(changes);
     closeHistoryRoute();
+    const focusTarget = panelExpanded
+      ? input
+      : document.getElementById('demo-delivery-history-filters-toggle');
+    focusTarget?.focus();
   }
   function toggleRoute(id: string, list: DeliveryList) {
     setExpanded((previous) =>
@@ -592,6 +604,7 @@ export function DemoWorkspacePanel({
                 <label className="block w-full max-w-44 text-sm text-wj-silver">
                   {text.arrivalStart}
                   <input
+                    ref={historyArrivalStartInput}
                     type="date"
                     value={arrivalStart}
                     onChange={(event) => {
@@ -617,11 +630,6 @@ export function DemoWorkspacePanel({
                     className={historyInputClass}
                   />
                 </label>
-                {hasPeriod && (
-                  <Button variant="ghost" onClick={clearHistoryPeriod}>
-                    {text.clearPeriod}
-                  </Button>
-                )}
               </div>
             </fieldset>
           </div>
@@ -648,18 +656,27 @@ export function DemoWorkspacePanel({
               </span>
             </dd>
           </dl>
-          <div className="flex justify-end pb-2">
+          <div className="flex flex-wrap justify-end gap-2 pb-2">
+            <Button
+              variant="ghost"
+              disabled={!historySearch}
+              onClick={() => clearHistoryFilters({ search: '' })}
+            >
+              {text.clearSearch}
+            </Button>
+            <Button
+              variant="ghost"
+              disabled={!hasPeriod}
+              onClick={() =>
+                clearHistoryFilters(emptyArrivalPeriod, historyArrivalStartInput.current)
+              }
+            >
+              {text.clearPeriod}
+            </Button>
             <Button
               variant="ghost"
               disabled={!historySearch && !hasPeriod}
-              onClick={() => {
-                updateHistoryFilters({ search: '', arrivalStart: '', arrivalEnd: '' });
-                closeHistoryRoute();
-                const focusTarget = panelExpanded
-                  ? historySearchInput.current
-                  : document.getElementById('demo-delivery-history-filters-toggle');
-                focusTarget?.focus();
-              }}
+              onClick={() => clearHistoryFilters({ search: '', ...emptyArrivalPeriod })}
             >
               {text.clearFilters}
             </Button>

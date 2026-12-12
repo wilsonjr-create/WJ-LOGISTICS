@@ -515,6 +515,8 @@ describe('Live Demo session', () => {
     const search = history.getByRole('searchbox');
     const sort = history.getByRole('combobox', { name: 'Ordenar por chegada' });
     const exportButton = history.getByRole('button', { name: 'Exportar' });
+    const clearSearch = history.getByRole('button', { name: 'Limpar busca' });
+    const clearPeriod = history.getByRole('button', { name: 'Limpar período' });
     const clearFilters = history.getByRole('button', { name: 'Limpar filtros' });
     const summaryValue = (label: string) =>
       history.getByText(label, { selector: 'dt' }).nextElementSibling;
@@ -525,6 +527,8 @@ describe('Live Demo session', () => {
         .map((item) => item.getAttribute('aria-label'));
     const action = (code: string) => 'Ver rota · WJ-00000000-' + code;
     expect(sort).toHaveValue('newest');
+    expect(clearSearch).toBeDisabled();
+    expect(clearPeriod).toBeDisabled();
     expect(clearFilters).toBeDisabled();
     expect(periodSummary()).toHaveTextContent('Sem filtro de período');
     expect(summaryValue('Busca')).toHaveTextContent('Sem busca');
@@ -654,6 +658,27 @@ describe('Live Demo session', () => {
     fireEvent.change(start, { target: { value: '2026-12-11' } });
     fireEvent.change(end, { target: { value: '2026-12-11' } });
     fireEvent.click(collapse);
+    fireEvent.click(clearSearch);
+    expect(expand).toHaveFocus();
+    expect(expand).toHaveAttribute('aria-expanded', 'false');
+    expect(summaryValue('Busca')).toHaveTextContent('Sem busca');
+    expect(start).toHaveValue('2026-12-11');
+    expect(end).toHaveValue('2026-12-11');
+    expect(summaryValue('Resultados')).toHaveTextContent('2 entregas encontradas');
+    expect(clearSearch).toBeDisabled();
+    expect(clearPeriod).toBeEnabled();
+
+    fireEvent.click(expand);
+    fireEvent.change(search, { target: { value: 'cordoba' } });
+    fireEvent.click(collapse);
+    fireEvent.click(clearPeriod);
+    expect(expand).toHaveFocus();
+    expect(expand).toHaveAttribute('aria-expanded', 'false');
+    expect(summaryValue('Busca')).toHaveTextContent('cordoba');
+    expect(periodSummary()).toHaveTextContent('Sem filtro de período');
+    expect(summaryValue('Resultados')).toHaveTextContent('2 entregas encontradas');
+    expect(clearSearch).toBeEnabled();
+    expect(clearPeriod).toBeDisabled();
     expect(clearFilters).toBeEnabled();
     fireEvent.click(clearFilters);
     expect(expand).toHaveFocus();
