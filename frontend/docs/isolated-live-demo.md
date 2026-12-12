@@ -177,6 +177,8 @@ today in each range. The shortcut is highlighted when its range matches
 both date fields. A custom or cleared period leaves all shortcuts unselected.
 The history summary shows the current search, arrival period, sort order and
 number of deliveries matching the visitor's filters, including zero results.
+The filter controls start expanded. Visitors can collapse them while keeping
+the summary and the filtered results visible.
 It shows the shortcut or custom dates, including ranges with only a start or
 end date, and indicates when the search or period is clear. The period
 combines with the search and includes deliveries with a recorded arrival time.
@@ -696,6 +698,27 @@ A atualização recriou somente o Edge da demo, com o build `6e48f87aa10b`
 montado em modo somente leitura. O Edge, o servidor da demo e o PostgreSQL
 ficaram saudáveis. Nenhuma porta foi publicada. Os outros nove contêineres
 conservaram IDs, imagens, estados, redes e vínculos de portas.
+
+### Validação do painel recolhível de filtros no navegador em 12/12/2026
+
+Duas sessões independentes do Chromium acessaram o Edge HTTPS da demo local
+via TLS 1.3. Os visitantes aplicaram filtros diferentes, obtendo duas
+entregas no desktop e uma no celular. Ambos recolheram e expandiram o próprio
+painel, usando teclado no desktop e toque no celular.
+
+Com os controles recolhidos, permaneceram visíveis a busca, o período, a
+ordenação e a contagem no resumo, além da lista filtrada. A exportação
+continuou disponível e a tecla Tab avançou para **Exportar**. Ao reabrir o
+painel, os campos conservaram os valores anteriores. A abertura do painel,
+os filtros e os resultados da outra sessão permaneceram intactos.
+
+Recolher ou expandir os filtros não acionou a API. Uma consulta de leitura
+ao PostgreSQL confirmou dois espaços distintos e a revogação das duas
+sessões de teste. A atualização recriou somente o Edge da demo, com o build
+`63e497b3987c` montado em modo somente leitura. O Edge, o servidor da demo
+e o PostgreSQL ficaram saudáveis. Nenhuma porta foi publicada. Os outros
+nove contêineres conservaram IDs, imagens, estados, redes e vínculos de
+portas.
 
 ## Implementation boundaries
 

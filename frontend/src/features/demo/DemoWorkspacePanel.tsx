@@ -43,6 +43,8 @@ const copy = {
     noSearch: 'No search',
     appliedSort: 'Sort order',
     historyResults: 'Results',
+    showHistoryFilters: 'Expand filters',
+    hideHistoryFilters: 'Collapse filters',
     newestFirst: 'Newest first',
     oldestFirst: 'Oldest first',
     historyCount: (count: number) =>
@@ -94,6 +96,8 @@ const copy = {
     noSearch: 'Sem busca',
     appliedSort: 'Ordenação',
     historyResults: 'Resultados',
+    showHistoryFilters: 'Expandir filtros',
+    hideHistoryFilters: 'Recolher filtros',
     newestFirst: 'Mais recentes primeiro',
     oldestFirst: 'Mais antigas primeiro',
     historyCount: (count: number) =>
@@ -145,6 +149,8 @@ const copy = {
     noSearch: 'Sin búsqueda',
     appliedSort: 'Orden',
     historyResults: 'Resultados',
+    showHistoryFilters: 'Expandir filtros',
+    hideHistoryFilters: 'Contraer filtros',
     newestFirst: 'Más recientes primero',
     oldestFirst: 'Más antiguas primero',
     historyCount: (count: number) =>
@@ -255,6 +261,7 @@ export function DemoWorkspacePanel({
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [expanded, setExpanded] = useState<{ id: string; list: DeliveryList }>();
+  const [historyFiltersExpanded, setHistoryFiltersExpanded] = useState(true);
   const [historyFilters, setHistoryFilters] = useState(() => readDemoHistoryFilters(workspaceId));
   const { search: historySearch, newestFirst, arrivalStart, arrivalEnd } = historyFilters;
   const [pendingExport, setPendingExport] = useState<HistoryDocument>();
@@ -500,107 +507,132 @@ export function DemoWorkspacePanel({
             <h3 id="demo-delivery-history-heading" className="text-lg font-semibold">
               {text.history}
             </h3>
-            <DemoHistoryExportMenu
-              label={text.exportMenu}
-              busyLabel={text.exportingHistory}
-              disabled={!hasHistoryResults}
-              busy={Boolean(pendingExport)}
-              onExport={(format) => {
-                if (format === 'csv') exportHistory();
-                else void exportHistoryDocument(format);
-              }}
-            />
+            <div className="ml-auto flex flex-wrap items-center gap-2">
+              <Button
+                variant="ghost"
+                aria-expanded={historyFiltersExpanded}
+                aria-controls="demo-delivery-history-filters"
+                onClick={() => setHistoryFiltersExpanded((previous) => !previous)}
+              >
+                {historyFiltersExpanded ? text.hideHistoryFilters : text.showHistoryFilters}
+              </Button>
+              <DemoHistoryExportMenu
+                label={text.exportMenu}
+                busyLabel={text.exportingHistory}
+                disabled={!hasHistoryResults}
+                busy={Boolean(pendingExport)}
+                onExport={(format) => {
+                  if (format === 'csv') exportHistory();
+                  else void exportHistoryDocument(format);
+                }}
+              />
+            </div>
           </div>
           {failedExport && (
             <p role="alert" className="mt-3 text-sm text-wj-silver">
               {failedExport === 'pdf' ? text.pdfExportFailed : text.excelExportFailed}
             </p>
           )}
-          <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
-            <label className="block w-full max-w-md text-sm text-wj-silver">
-              {text.historySearch}
-              <input
-                ref={historySearchInput}
-                type="search"
-                value={historySearch}
-                onChange={(event) => {
-                  updateHistoryFilters({ search: event.currentTarget.value });
-                  closeHistoryRoute();
-                }}
-                className={historyInputClass}
-              />
-            </label>
-            <label className="block w-full text-sm text-wj-silver sm:w-56 sm:shrink-0">
-              {text.historySort}
-              <select
-                value={newestFirst ? 'newest' : 'oldest'}
-                onChange={(event) =>
-                  updateHistoryFilters({ newestFirst: event.currentTarget.value === 'newest' })
-                }
-                className={historyInputClass}
-              >
-                <option value="newest">{text.newestFirst}</option>
-                <option value="oldest">{text.oldestFirst}</option>
-              </select>
-            </label>
-          </div>
-          <fieldset className="mt-4">
-            <legend className="text-sm font-medium">{text.arrivalPeriod}</legend>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {arrivalShortcuts.map((days) => {
-                const active = days === activeShortcut;
-                return (
-                  <Button
-                    key={days}
-                    variant={active ? 'primary' : 'secondary'}
-                    aria-pressed={active}
-                    onClick={() => {
-                      updateHistoryFilters(getDemoArrivalPeriod(days));
+          <div id="demo-delivery-history-filters" hidden={!historyFiltersExpanded}>
+            <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
+              <label className="block w-full max-w-md text-sm text-wj-silver">
+                {text.historySearch}
+                <input
+                  ref={historySearchInput}
+                  type="search"
+                  value={historySearch}
+                  onChange={(event) => {
+                    updateHistoryFilters({ search: event.currentTarget.value });
+                    closeHistoryRoute();
+                  }}
+                  className={historyInputClass}
+                />
+              </label>
+              <label className="block w-full text-sm text-wj-silver sm:w-56 sm:shrink-0">
+                {text.historySort}
+                <select
+                  value={newestFirst ? 'newest' : 'oldest'}
+                  onChange={(event) =>
+                    updateHistoryFilters({ newestFirst: event.currentTarget.value === 'newest' })
+                  }
+                  className={historyInputClass}
+                >
+                  <option value="newest">{text.newestFirst}</option>
+                  <option value="oldest">{text.oldestFirst}</option>
+                </select>
+              </label>
+            </div>
+            <fieldset className="mt-4">
+              <legend className="text-sm font-medium">{text.arrivalPeriod}</legend>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {arrivalShortcuts.map((days) => {
+                  const active = days === activeShortcut;
+                  return (
+                    <Button
+                      key={days}
+                      variant={active ? 'primary' : 'secondary'}
+                      aria-pressed={active}
+                      onClick={() => {
+                        updateHistoryFilters(getDemoArrivalPeriod(days));
+                        closeHistoryRoute();
+                      }}
+                    >
+                      {text.arrivalShortcuts[days]}
+                    </Button>
+                  );
+                })}
+              </div>
+              <div className="mt-2 flex flex-wrap items-end gap-3">
+                <label className="block w-full max-w-44 text-sm text-wj-silver">
+                  {text.arrivalStart}
+                  <input
+                    type="date"
+                    value={arrivalStart}
+                    onChange={(event) => {
+                      updateHistoryFilters({ arrivalStart: event.currentTarget.value });
                       closeHistoryRoute();
                     }}
-                  >
-                    {text.arrivalShortcuts[days]}
+                    aria-invalid={invalidPeriod}
+                    aria-describedby={invalidPeriod ? 'demo-history-period-error' : undefined}
+                    className={historyInputClass}
+                  />
+                </label>
+                <label className="block w-full max-w-44 text-sm text-wj-silver">
+                  {text.arrivalEnd}
+                  <input
+                    type="date"
+                    value={arrivalEnd}
+                    onChange={(event) => {
+                      updateHistoryFilters({ arrivalEnd: event.currentTarget.value });
+                      closeHistoryRoute();
+                    }}
+                    aria-invalid={invalidPeriod}
+                    aria-describedby={invalidPeriod ? 'demo-history-period-error' : undefined}
+                    className={historyInputClass}
+                  />
+                </label>
+                {hasPeriod && (
+                  <Button variant="ghost" onClick={clearHistoryPeriod}>
+                    {text.clearPeriod}
                   </Button>
-                );
-              })}
+                )}
+              </div>
+            </fieldset>
+            <div className="mt-2 flex justify-end">
+              <Button
+                variant="ghost"
+                disabled={!historySearch && !hasPeriod}
+                onClick={() => {
+                  updateHistoryFilters({ search: '', arrivalStart: '', arrivalEnd: '' });
+                  closeHistoryRoute();
+                  historySearchInput.current?.focus();
+                }}
+              >
+                {text.clearFilters}
+              </Button>
             </div>
-            <div className="mt-2 flex flex-wrap items-end gap-3">
-              <label className="block w-full max-w-44 text-sm text-wj-silver">
-                {text.arrivalStart}
-                <input
-                  type="date"
-                  value={arrivalStart}
-                  onChange={(event) => {
-                    updateHistoryFilters({ arrivalStart: event.currentTarget.value });
-                    closeHistoryRoute();
-                  }}
-                  aria-invalid={invalidPeriod}
-                  aria-describedby={invalidPeriod ? 'demo-history-period-error' : undefined}
-                  className={historyInputClass}
-                />
-              </label>
-              <label className="block w-full max-w-44 text-sm text-wj-silver">
-                {text.arrivalEnd}
-                <input
-                  type="date"
-                  value={arrivalEnd}
-                  onChange={(event) => {
-                    updateHistoryFilters({ arrivalEnd: event.currentTarget.value });
-                    closeHistoryRoute();
-                  }}
-                  aria-invalid={invalidPeriod}
-                  aria-describedby={invalidPeriod ? 'demo-history-period-error' : undefined}
-                  className={historyInputClass}
-                />
-              </label>
-              {hasPeriod && (
-                <Button variant="ghost" onClick={clearHistoryPeriod}>
-                  {text.clearPeriod}
-                </Button>
-              )}
-            </div>
-          </fieldset>
-          <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-3 gap-y-1 text-sm">
+          </div>
+          <dl className="my-3 grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-3 gap-y-1 text-sm">
             <dt className="font-medium text-wj-text">{text.appliedSearch}</dt>
             <dd className="text-wj-silver [overflow-wrap:anywhere]">
               {query ? historySearch.trim() : text.noSearch}
@@ -623,19 +655,6 @@ export function DemoWorkspacePanel({
               </span>
             </dd>
           </dl>
-          <div className="flex justify-end py-2">
-            <Button
-              variant="ghost"
-              disabled={!historySearch && !hasPeriod}
-              onClick={() => {
-                updateHistoryFilters({ search: '', arrivalStart: '', arrivalEnd: '' });
-                closeHistoryRoute();
-                historySearchInput.current?.focus();
-              }}
-            >
-              {text.clearFilters}
-            </Button>
-          </div>
           {hasHistoryResults && (
             <ul className="mt-1 divide-y divide-wj-border">
               {matchingHistory.map((delivery) => {

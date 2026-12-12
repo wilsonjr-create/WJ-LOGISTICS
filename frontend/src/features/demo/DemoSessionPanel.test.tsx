@@ -532,6 +532,26 @@ describe('Live Demo session', () => {
     expect(summaryValue('Busca')?.textContent).toBe('Córdoba');
     expect(summaryValue('Ordenação')).toHaveTextContent('Mais recentes primeiro');
 
+    const collapse = history.getByRole('button', { name: 'Recolher filtros' });
+    expect(collapse).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(collapse);
+    const expand = history.getByRole('button', { name: 'Expandir filtros' });
+    expect(expand).toHaveAttribute('aria-expanded', 'false');
+    expect(history.queryByRole('searchbox')).not.toBeInTheDocument();
+    expect(history.queryByRole('combobox')).not.toBeInTheDocument();
+    expect(clearFilters).not.toBeVisible();
+    expect(summaryValue('Busca')).toBeVisible();
+    expect(periodSummary()).toBeVisible();
+    expect(summaryValue('Ordenação')).toBeVisible();
+    expect(summaryValue('Resultados')).toHaveTextContent('1 entrega encontrada');
+    expect(codes()).toEqual([action('01')]);
+    expect(exportButton).toBeEnabled();
+    fireEvent.click(expand);
+    expect(history.getByRole('searchbox')).toHaveValue('  Córdoba  ');
+    expect(start).toHaveValue('2026-12-11');
+    expect(end).toHaveValue('2026-12-11');
+    expect(sort).toHaveValue('newest');
+
     fireEvent.change(start, { target: { value: '2026-12-12' } });
     expect(summaryValue('Resultados')).toHaveTextContent(
       'A data final deve ser igual ou posterior à data inicial.',
