@@ -33,6 +33,9 @@ const copy = {
     history: 'Completed delivery history',
     historyEmpty: 'No completed deliveries yet.',
     historySearch: 'Search by delivery code or destination city',
+    historySort: 'Sort by arrival',
+    newestFirst: 'Newest first',
+    oldestFirst: 'Oldest first',
     historyNoResults: 'No completed deliveries match the filters.',
     exportMenu: 'Export',
     exportingHistory: 'Exporting…',
@@ -69,6 +72,9 @@ const copy = {
     history: 'Histórico de entregas concluídas',
     historyEmpty: 'Nenhuma entrega concluída até agora.',
     historySearch: 'Buscar por código ou cidade de destino',
+    historySort: 'Ordenar por chegada',
+    newestFirst: 'Mais recentes primeiro',
+    oldestFirst: 'Mais antigas primeiro',
     historyNoResults: 'Nenhuma entrega concluída corresponde aos filtros.',
     exportMenu: 'Exportar',
     exportingHistory: 'Exportando…',
@@ -105,6 +111,9 @@ const copy = {
     history: 'Historial de entregas completadas',
     historyEmpty: 'Todavía no hay entregas completadas.',
     historySearch: 'Buscar por código o ciudad de destino',
+    historySort: 'Ordenar por llegada',
+    newestFirst: 'Más recientes primero',
+    oldestFirst: 'Más antiguas primero',
     historyNoResults: 'No hay entregas completadas que coincidan con los filtros.',
     exportMenu: 'Exportar',
     exportingHistory: 'Exportando…',
@@ -179,6 +188,7 @@ export function DemoWorkspacePanel({
   const [attempt, setAttempt] = useState(0);
   const [expanded, setExpanded] = useState<{ id: string; list: DeliveryList }>();
   const [historySearch, setHistorySearch] = useState('');
+  const [newestFirst, setNewestFirst] = useState(true);
   const [arrivalStart, setArrivalStart] = useState('');
   const [arrivalEnd, setArrivalEnd] = useState('');
   const [pendingExport, setPendingExport] = useState<HistoryDocument>();
@@ -191,9 +201,14 @@ export function DemoWorkspacePanel({
   );
   const history = deliveries
     ?.filter((delivery) => delivery.status === 'DELIVERED')
-    .sort((first, second) =>
-      (completed.get(second.id) ?? '').localeCompare(completed.get(first.id) ?? ''),
-    );
+    .sort((first, second) => {
+      const firstArrival = completed.get(first.id);
+      const secondArrival = completed.get(second.id);
+      if (!firstArrival) return secondArrival ? 1 : 0;
+      if (!secondArrival) return -1;
+      const difference = Date.parse(firstArrival) - Date.parse(secondArrival);
+      return newestFirst ? -difference : difference;
+    });
   const query = normalizeSearch(historySearch);
   const startDay = Number(arrivalStart.replaceAll('-', ''));
   const endDay = Number(arrivalEnd.replaceAll('-', ''));
@@ -417,20 +432,30 @@ export function DemoWorkspacePanel({
               {failedExport === 'pdf' ? text.pdfExportFailed : text.excelExportFailed}
             </p>
           )}
-          <div className="mt-4 max-w-md">
-            <label htmlFor="demo-delivery-history-search" className="block text-sm text-wj-silver">
+          <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
+            <label className="block w-full max-w-md text-sm text-wj-silver">
               {text.historySearch}
+              <input
+                type="search"
+                value={historySearch}
+                onChange={(event) => {
+                  setHistorySearch(event.currentTarget.value);
+                  closeHistoryRoute();
+                }}
+                className={historyInputClass}
+              />
             </label>
-            <input
-              id="demo-delivery-history-search"
-              type="search"
-              value={historySearch}
-              onChange={(event) => {
-                setHistorySearch(event.currentTarget.value);
-                closeHistoryRoute();
-              }}
-              className={historyInputClass}
-            />
+            <label className="block w-full text-sm text-wj-silver sm:w-56 sm:shrink-0">
+              {text.historySort}
+              <select
+                value={newestFirst ? 'newest' : 'oldest'}
+                onChange={(event) => setNewestFirst(event.currentTarget.value === 'newest')}
+                className={historyInputClass}
+              >
+                <option value="newest">{text.newestFirst}</option>
+                <option value="oldest">{text.oldestFirst}</option>
+              </select>
+            </label>
           </div>
           <fieldset className="mt-4">
             <legend className="text-sm font-medium">{text.arrivalPeriod}</legend>

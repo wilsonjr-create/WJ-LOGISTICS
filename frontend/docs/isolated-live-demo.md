@@ -173,7 +173,9 @@ list. The search filters that visitor's completed deliveries by partial code
 or destination city and ignores case and accents. The arrival period uses
 inclusive start and end dates in the browser's time zone. Either date can be
 left blank. The period combines with the search and includes deliveries with
-a recorded arrival time. The Export menu offers CSV, PDF and Excel for the
+a recorded arrival time. The history defaults to newest arrivals first and
+can be switched to oldest first. Deliveries without a recorded arrival stay
+at the end in either order. The Export menu offers CSV, PDF and Excel for the
 currently visible history and preserves its order. The files contain the
 delivery code, origin, destination and recorded arrival in UTC. The Excel
 workbook stores recorded arrivals as date-time cells. The arrival column is blank for
@@ -482,6 +484,30 @@ A atualização recriou somente o Edge da demo, com a versão `af85e24ff6de`
 do frontend montada em modo somente leitura. O Edge, o servidor da demo e o
 PostgreSQL ficaram saudáveis. Nenhuma porta foi publicada. Os outros nove
 contêineres conservaram IDs, imagens, estados, redes e vínculos de portas.
+
+### Validação da ordenação por chegada no navegador em 12/12/2026
+
+Duas sessões independentes do Chromium acessaram o Edge HTTPS da demo local
+via TLS 1.3, uma em modo desktop e outra em modo celular. Cada visitante
+concluiu duas entregas em horários distintos. O histórico abriu com as mais
+recentes primeiro e inverteu a ordem ao selecionar **Mais antigas primeiro**.
+As entregas sem horário ficaram no fim nas duas ordens. Alterar a seleção em
+uma sessão manteve a ordem escolhida na outra.
+
+Cada visitante combinou a busca por código com o período de chegada e baixou
+CSV, PDF e Excel (.xlsx) em cada ordem. Os doze arquivos foram conferidos.
+Todos preservaram a ordem exibida e incluíram somente as duas entregas
+filtradas da própria sessão.
+
+Ordenar e exportar não geraram chamadas à API. A busca pelo código de uma
+entrega da outra sessão ficou vazia, e o acesso direto ao detalhe retornou
+`404` nos dois sentidos. Uma consulta de leitura ao PostgreSQL confirmou
+dois espaços distintos e a revogação das duas sessões de teste.
+
+A atualização recriou somente o Edge da demo, com o build `f61e7661737d`
+montado em modo somente leitura. O Edge, o servidor da demo e o PostgreSQL
+ficaram saudáveis. Nenhuma porta foi publicada. Os outros nove contêineres
+conservaram IDs, imagens, estados, redes e vínculos de portas.
 
 ## Implementation boundaries
 

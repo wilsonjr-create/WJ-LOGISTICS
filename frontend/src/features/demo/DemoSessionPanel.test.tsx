@@ -399,7 +399,7 @@ describe('Live Demo session', () => {
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 
-  it('filters recorded arrivals by inclusive local dates and combines the period with text', async () => {
+  it('sorts recorded arrivals in either direction and combines the period with text', async () => {
     const fixtures = [
       { ...delivery, destination: 'Córdoba' },
       {
@@ -443,13 +443,17 @@ describe('Live Demo session', () => {
     const start = history.getByLabelText('Data inicial');
     const end = history.getByLabelText('Data final');
     const search = history.getByRole('searchbox');
+    const sort = history.getByRole('combobox', { name: 'Ordenar por chegada' });
     const exportButton = history.getByRole('button', { name: 'Exportar' });
     const codes = () =>
       history
         .queryAllByRole('button', { name: /Ver rota/ })
         .map((item) => item.getAttribute('aria-label'));
     const action = (code: string) => 'Ver rota · WJ-00000000-' + code;
-    expect(codes()).toHaveLength(4);
+    expect(sort).toHaveValue('newest');
+    expect(codes()).toEqual([action('03'), action('02'), action('01'), action('04')]);
+    fireEvent.change(sort, { target: { value: 'oldest' } });
+    expect(codes()).toEqual([action('01'), action('02'), action('03'), action('04')]);
     expect(exportButton).toBeEnabled();
     fireEvent.keyDown(exportButton, { key: 'ArrowDown' });
     const menu = within(history.getByRole('menu', { name: 'Exportar' }));
@@ -464,8 +468,10 @@ describe('Live Demo session', () => {
     expect(history.queryByRole('menu')).not.toBeInTheDocument();
 
     fireEvent.change(end, { target: { value: '2026-12-11' } });
-    expect(codes()).toEqual([action('02'), action('01')]);
+    expect(codes()).toEqual([action('01'), action('02')]);
     fireEvent.change(start, { target: { value: '2026-12-11' } });
+    expect(codes()).toEqual([action('01'), action('02')]);
+    fireEvent.change(sort, { target: { value: 'newest' } });
     expect(codes()).toEqual([action('02'), action('01')]);
     fireEvent.change(search, { target: { value: 'cordoba' } });
     expect(codes()).toEqual([action('01')]);
