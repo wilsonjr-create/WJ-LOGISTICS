@@ -192,8 +192,10 @@ The history defaults to newest arrivals first and can be switched to oldest
 first. The Restore default sort button beside the summary restores newest
 arrivals first even when the panel is collapsed. It preserves the search,
 dates and panel state. Restore default filters clears the search and both
-dates and restores newest arrivals first in one action. It keeps the panel
-expanded or collapsed. Deliveries without a recorded arrival stay
+dates and restores newest arrivals first in one action. Undo restores the
+previous search, dates and sort order until the visitor changes a filter or
+leaves the page. Both actions keep the panel expanded or collapsed.
+Deliveries without a recorded arrival stay
 at the end in either order. The Export menu offers CSV, PDF and Excel for the
 currently visible history and preserves its order. The files contain the
 delivery code, origin, destination and recorded arrival in UTC. The Excel
@@ -826,6 +828,26 @@ restauração não gerou chamadas à API.
 Uma consulta de leitura ao PostgreSQL confirmou dois espaços distintos e a
 revogação das duas sessões de teste. A atualização recriou somente o Edge
 da demo, com o build `30d80180c911` montado em modo somente leitura. O Edge,
+o servidor da demo e o PostgreSQL ficaram saudáveis. Nenhuma porta foi
+publicada. Os outros nove contêineres conservaram IDs, imagens, estados,
+redes e vínculos de portas.
+
+### Validação de Desfazer a restauração dos filtros no navegador em 12/12/2026
+
+Duas sessões independentes do Chromium acessaram o Edge HTTPS da demo local
+via TLS 1.3. Com buscas e períodos diferentes e os painéis recolhidos,
+ambos os visitantes acionaram **Restaurar filtros padrão**. O foco passou
+para **Desfazer**, acionado pelo teclado no desktop e por toque no celular.
+
+Cada visitante recuperou a própria busca, as datas, a ordenação e a lista
+filtrada. Desfazer em uma sessão preservou a restauração pendente na outra.
+Os painéis continuaram recolhidos, e os valores recuperados persistiram
+após recarregar. A opção saiu do resumo após ser usada ou quando o visitante
+editou um filtro. Restaurar e desfazer não geraram chamadas à API.
+
+Uma consulta de leitura ao PostgreSQL confirmou dois espaços distintos e a
+revogação das duas sessões de teste. A atualização recriou somente o Edge
+da demo, com o build `214a79982a02` montado em modo somente leitura. O Edge,
 o servidor da demo e o PostgreSQL ficaram saudáveis. Nenhuma porta foi
 publicada. Os outros nove contêineres conservaram IDs, imagens, estados,
 redes e vínculos de portas.

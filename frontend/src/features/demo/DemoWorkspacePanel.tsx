@@ -72,6 +72,7 @@ const copy = {
     clearFilters: 'Clear filters',
     restoreSort: 'Restore default sort',
     restoreDefaults: 'Restore default filters',
+    undoRestoreDefaults: 'Undo',
     invalidPeriod: 'The end date must be on or after the start date.',
     arrivedAt: 'Arrival',
     arrivalUnrecorded: 'Arrival time not recorded',
@@ -128,6 +129,7 @@ const copy = {
     clearFilters: 'Limpar filtros',
     restoreSort: 'Restaurar ordenação padrão',
     restoreDefaults: 'Restaurar filtros padrão',
+    undoRestoreDefaults: 'Desfazer',
     invalidPeriod: 'A data final deve ser igual ou posterior à data inicial.',
     arrivedAt: 'Chegada',
     arrivalUnrecorded: 'Horário de chegada não registrado',
@@ -184,6 +186,7 @@ const copy = {
     clearFilters: 'Borrar filtros',
     restoreSort: 'Restaurar orden predeterminado',
     restoreDefaults: 'Restaurar filtros predeterminados',
+    undoRestoreDefaults: 'Deshacer',
     invalidPeriod: 'La fecha final debe ser igual o posterior a la fecha inicial.',
     arrivedAt: 'Llegada',
     arrivalUnrecorded: 'Hora de llegada sin registrar',
@@ -198,6 +201,7 @@ const statusTheme: Record<DeliveryStatus, string> = {
 
 type DeliveryList = 'deliveries' | 'history';
 type HistoryDocument = Exclude<HistoryExportFormat, 'csv'>;
+type HistoryCriteria = Omit<DemoHistoryFilters, 'panelExpanded'>;
 
 const arrivalShortcuts = [1, 7, 30] as const;
 const emptyArrivalPeriod = { arrivalStart: '', arrivalEnd: '' };
@@ -272,6 +276,7 @@ export function DemoWorkspacePanel({
   const [attempt, setAttempt] = useState(0);
   const [expanded, setExpanded] = useState<{ id: string; list: DeliveryList }>();
   const [historyFilters, setHistoryFilters] = useState(() => readDemoHistoryFilters(workspaceId));
+  const [filtersBeforeReset, setFiltersBeforeReset] = useState<HistoryCriteria>();
   const {
     search: historySearch,
     newestFirst,
@@ -377,23 +382,40 @@ export function DemoWorkspacePanel({
 
   useEffect(() => () => historyExport.current?.abort(), []);
 
+  useEffect(() => {
+    if (filtersBeforeReset) {
+      document.getElementById('demo-delivery-history-undo-reset')?.focus();
+    }
+  }, [filtersBeforeReset]);
+
   function closeHistoryRoute() {
     setExpanded((previous) => (previous?.list === 'history' ? undefined : previous));
   }
 
-  function updateHistoryFilters(changes: Partial<DemoHistoryFilters>) {
+  function saveHistoryFilters(changes: Partial<DemoHistoryFilters>) {
     const nextFilters = { ...historyFilters, ...changes };
     setHistoryFilters(nextFilters);
     writeDemoHistoryFilters(workspaceId, nextFilters);
   }
 
+  function updateHistoryFilters(changes: Partial<HistoryCriteria>) {
+    saveHistoryFilters(changes);
+    setFiltersBeforeReset(undefined);
+  }
+
   function clearHistoryFilters(
-    changes: Partial<DemoHistoryFilters>,
+    changes: Partial<HistoryCriteria>,
     input = historySearchInput.current,
   ) {
     updateHistoryFilters(changes);
     closeHistoryRoute();
     focusHistoryFilter(input);
+  }
+
+  function restoreDefaultHistoryFilters() {
+    updateHistoryFilters({ search: '', ...emptyArrivalPeriod, newestFirst: true });
+    closeHistoryRoute();
+    setFiltersBeforeReset({ search: historySearch, arrivalStart, arrivalEnd, newestFirst });
   }
 
   function focusHistoryFilter(input: HTMLElement | null) {
@@ -541,7 +563,7 @@ export function DemoWorkspacePanel({
                 variant="ghost"
                 aria-expanded={panelExpanded}
                 aria-controls="demo-delivery-history-filters"
-                onClick={() => updateHistoryFilters({ panelExpanded: !panelExpanded })}
+                onClick={() => saveHistoryFilters({ panelExpanded: !panelExpanded })}
               >
                 {panelExpanded ? text.hideHistoryFilters : text.showHistoryFilters}
               </Button>
@@ -705,12 +727,19 @@ export function DemoWorkspacePanel({
             <Button
               variant="ghost"
               disabled={!historySearch && !hasPeriod && newestFirst}
-              onClick={() =>
-                clearHistoryFilters({ search: '', ...emptyArrivalPeriod, newestFirst: true })
-              }
+              onClick={restoreDefaultHistoryFilters}
             >
               {text.restoreDefaults}
             </Button>
+            {filtersBeforeReset && (
+              <Button
+                id="demo-delivery-history-undo-reset"
+                variant="ghost"
+                onClick={() => clearHistoryFilters(filtersBeforeReset)}
+              >
+                {text.undoRestoreDefaults}
+              </Button>
+            )}
           </div>
           {hasHistoryResults && (
             <ul className="mt-1 divide-y divide-wj-border">

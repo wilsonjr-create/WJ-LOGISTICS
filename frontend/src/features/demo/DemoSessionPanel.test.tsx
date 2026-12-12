@@ -534,6 +534,7 @@ describe('Live Demo session', () => {
     expect(clearFilters).toBeDisabled();
     expect(restoreSort).toBeDisabled();
     expect(restoreDefaults).toBeDisabled();
+    expect(history.queryByRole('button', { name: 'Desfazer' })).not.toBeInTheDocument();
     expect(periodSummary()).toHaveTextContent('Sem filtro de período');
     expect(summaryValue('Busca')).toHaveTextContent('Sem busca');
     expect(summaryValue('Ordenação')).toHaveTextContent('Mais recentes primeiro');
@@ -728,9 +729,10 @@ describe('Live Demo session', () => {
     fireEvent.click(collapse);
     expect(restoreDefaults).toBeVisible();
     fireEvent.click(restoreDefaults);
+    const undo = history.getByRole('button', { name: 'Desfazer' });
+    expect(undo).toHaveFocus();
     expect(restoreDefaults).toBeDisabled();
     expect(expand).toHaveAttribute('aria-expanded', 'false');
-    expect(expand).toHaveFocus();
     expect(summaryValue('Busca')).toHaveTextContent('Sem busca');
     expect(periodSummary()).toHaveTextContent('Sem filtro de período');
     expect(summaryValue('Ordenação')).toHaveTextContent('Mais recentes primeiro');
@@ -741,6 +743,26 @@ describe('Live Demo session', () => {
     expect(start).toHaveValue('');
     expect(end).toHaveValue('');
     expect(sort).toHaveValue('newest');
+
+    fireEvent.click(collapse);
+    fireEvent.click(undo);
+    expect(undo).not.toBeInTheDocument();
+    expect(expand).toHaveFocus();
+    expect(expand).toHaveAttribute('aria-expanded', 'false');
+    expect(summaryValue('Busca')).toHaveTextContent('cordoba');
+    expect(periodSummary()?.textContent).toBe(selectedPeriod);
+    expect(summaryValue('Ordenação')).toHaveTextContent('Mais antigas primeiro');
+    expect(codes()).toEqual([action('01'), action('03')]);
+
+    fireEvent.click(expand);
+    expect(search).toHaveValue('cordoba');
+    expect(start).toHaveValue('2026-12-11');
+    expect(end).toHaveValue('2026-12-12');
+    expect(sort).toHaveValue('oldest');
+    fireEvent.click(restoreDefaults);
+    expect(history.getByRole('button', { name: 'Desfazer' })).toBeVisible();
+    fireEvent.change(search, { target: { value: 'bilbao' } });
+    expect(history.queryByRole('button', { name: 'Desfazer' })).not.toBeInTheDocument();
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 
