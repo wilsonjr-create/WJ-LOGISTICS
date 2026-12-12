@@ -70,6 +70,7 @@ const copy = {
     clearSearch: 'Clear search',
     clearPeriod: 'Clear period',
     clearFilters: 'Clear filters',
+    restoreSort: 'Restore default sort',
     invalidPeriod: 'The end date must be on or after the start date.',
     arrivedAt: 'Arrival',
     arrivalUnrecorded: 'Arrival time not recorded',
@@ -124,6 +125,7 @@ const copy = {
     clearSearch: 'Limpar busca',
     clearPeriod: 'Limpar período',
     clearFilters: 'Limpar filtros',
+    restoreSort: 'Restaurar ordenação padrão',
     invalidPeriod: 'A data final deve ser igual ou posterior à data inicial.',
     arrivedAt: 'Chegada',
     arrivalUnrecorded: 'Horário de chegada não registrado',
@@ -178,6 +180,7 @@ const copy = {
     clearSearch: 'Borrar búsqueda',
     clearPeriod: 'Borrar período',
     clearFilters: 'Borrar filtros',
+    restoreSort: 'Restaurar orden predeterminado',
     invalidPeriod: 'La fecha final debe ser igual o posterior a la fecha inicial.',
     arrivedAt: 'Llegada',
     arrivalUnrecorded: 'Hora de llegada sin registrar',
@@ -278,6 +281,7 @@ export function DemoWorkspacePanel({
   const historyExport = useRef<AbortController | null>(null);
   const historySearchInput = useRef<HTMLInputElement>(null);
   const historyArrivalStartInput = useRef<HTMLInputElement>(null);
+  const historySortInput = useRef<HTMLSelectElement>(null);
   const deliveries = scenario?.map((delivery): DemoDelivery =>
     delivery.status === 'IN_TRANSIT' && completed.has(delivery.id)
       ? { ...delivery, status: 'DELIVERED' }
@@ -386,6 +390,10 @@ export function DemoWorkspacePanel({
   ) {
     updateHistoryFilters(changes);
     closeHistoryRoute();
+    focusHistoryFilter(input);
+  }
+
+  function focusHistoryFilter(input: HTMLElement | null) {
     const focusTarget = panelExpanded
       ? input
       : document.getElementById('demo-delivery-history-filters-toggle');
@@ -569,6 +577,7 @@ export function DemoWorkspacePanel({
               <label className="block w-full text-sm text-wj-silver sm:w-56 sm:shrink-0">
                 {text.historySort}
                 <select
+                  ref={historySortInput}
                   value={newestFirst ? 'newest' : 'oldest'}
                   onChange={(event) =>
                     updateHistoryFilters({ newestFirst: event.currentTarget.value === 'newest' })
@@ -679,6 +688,16 @@ export function DemoWorkspacePanel({
               onClick={() => clearHistoryFilters({ search: '', ...emptyArrivalPeriod })}
             >
               {text.clearFilters}
+            </Button>
+            <Button
+              variant="ghost"
+              disabled={newestFirst}
+              onClick={() => {
+                updateHistoryFilters({ newestFirst: true });
+                focusHistoryFilter(historySortInput.current);
+              }}
+            >
+              {text.restoreSort}
             </Button>
           </div>
           {hasHistoryResults && (

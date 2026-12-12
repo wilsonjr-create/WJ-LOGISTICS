@@ -518,6 +518,7 @@ describe('Live Demo session', () => {
     const clearSearch = history.getByRole('button', { name: 'Limpar busca' });
     const clearPeriod = history.getByRole('button', { name: 'Limpar período' });
     const clearFilters = history.getByRole('button', { name: 'Limpar filtros' });
+    const restoreSort = history.getByRole('button', { name: 'Restaurar ordenação padrão' });
     const summaryValue = (label: string) =>
       history.getByText(label, { selector: 'dt' }).nextElementSibling;
     const periodSummary = () => summaryValue('Período aplicado');
@@ -530,6 +531,7 @@ describe('Live Demo session', () => {
     expect(clearSearch).toBeDisabled();
     expect(clearPeriod).toBeDisabled();
     expect(clearFilters).toBeDisabled();
+    expect(restoreSort).toBeDisabled();
     expect(periodSummary()).toHaveTextContent('Sem filtro de período');
     expect(summaryValue('Busca')).toHaveTextContent('Sem busca');
     expect(summaryValue('Ordenação')).toHaveTextContent('Mais recentes primeiro');
@@ -694,6 +696,29 @@ describe('Live Demo session', () => {
     expect(start).toHaveValue('');
     expect(end).toHaveValue('');
     expect(sort).toHaveValue('oldest');
+
+    fireEvent.change(search, { target: { value: 'cordoba' } });
+    fireEvent.change(start, { target: { value: '2026-12-11' } });
+    fireEvent.change(end, { target: { value: '2026-12-12' } });
+    const selectedPeriod = periodSummary()?.textContent;
+    fireEvent.click(collapse);
+    expect(restoreSort).toBeVisible();
+    expect(restoreSort).toBeEnabled();
+    expect(codes()).toEqual([action('01'), action('03')]);
+    fireEvent.click(restoreSort);
+    expect(restoreSort).toBeDisabled();
+    expect(expand).toHaveAttribute('aria-expanded', 'false');
+    expect(expand).toHaveFocus();
+    expect(summaryValue('Busca')).toHaveTextContent('cordoba');
+    expect(periodSummary()?.textContent).toBe(selectedPeriod);
+    expect(summaryValue('Ordenação')).toHaveTextContent('Mais recentes primeiro');
+    expect(summaryValue('Resultados')).toHaveTextContent('2 entregas encontradas');
+    expect(codes()).toEqual([action('03'), action('01')]);
+    fireEvent.click(expand);
+    expect(search).toHaveValue('cordoba');
+    expect(start).toHaveValue('2026-12-11');
+    expect(end).toHaveValue('2026-12-12');
+    expect(sort).toHaveValue('newest');
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 

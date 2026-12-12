@@ -188,8 +188,10 @@ separately, or clear both, even while the panel is collapsed. They preserve
 the selected order and the panel state. The tab restores the search, dates and
 order after a reload in the same authorized demo session. Ending the session
 clears these preferences, and a new workspace starts with the default values.
-The history defaults to newest arrivals first and
-can be switched to oldest first. Deliveries without a recorded arrival stay
+The history defaults to newest arrivals first and can be switched to oldest
+first. The Restore default sort button beside the summary restores newest
+arrivals first even when the panel is collapsed. It preserves the search,
+dates and panel state. Deliveries without a recorded arrival stay
 at the end in either order. The Export menu offers CSV, PDF and Excel for the
 currently visible history and preserves its order. The files contain the
 delivery code, origin, destination and recorded arrival in UTC. The Excel
@@ -778,6 +780,27 @@ vazio, e limpar a busca ou o período não gerou chamadas à API.
 Uma consulta de leitura ao PostgreSQL confirmou dois espaços distintos e a
 revogação das duas sessões de teste. A atualização recriou somente o Edge
 da demo, com o build `40ab0194a842` montado em modo somente leitura. O Edge,
+o servidor da demo e o PostgreSQL ficaram saudáveis. Nenhuma porta foi
+publicada. Os outros nove contêineres conservaram IDs, imagens, estados,
+redes e vínculos de portas.
+
+### Validação de Restaurar ordenação padrão no navegador em 12/12/2026
+
+Duas sessões independentes do Chromium acessaram o Edge HTTPS da demo local
+via TLS 1.3. Os visitantes aplicaram buscas e períodos diferentes,
+escolheram **Mais antigas primeiro** e recolheram os painéis. Cada um
+acionou **Restaurar ordenação padrão** pelo resumo, usando teclado no
+desktop e toque no celular.
+
+Só a sessão que acionou o botão voltou para **Mais recentes primeiro**.
+A lista mudou de ordem e manteve a busca, o período e a contagem. Após
+recarregar, cada sessão manteve a ordem padrão e o painel recolhido.
+O botão ficou desativado enquanto a ordem padrão estava em uso. Restaurar
+a ordenação não gerou chamadas à API.
+
+Uma consulta de leitura ao PostgreSQL confirmou dois espaços distintos e a
+revogação das duas sessões de teste. A atualização recriou somente o Edge
+da demo, com o build `7713245b917d` montado em modo somente leitura. O Edge,
 o servidor da demo e o PostgreSQL ficaram saudáveis. Nenhuma porta foi
 publicada. Os outros nove contêineres conservaram IDs, imagens, estados,
 redes e vínculos de portas.
