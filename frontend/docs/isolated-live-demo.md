@@ -175,6 +175,8 @@ inclusive start and end dates in the browser's time zone. Either date can be
 left blank. The period combines with the search and includes deliveries with
 a recorded arrival time. The history shows the number of deliveries that
 match the active filters for the current visitor, including zero results.
+The Clear filters button resets the search and both arrival dates together
+while preserving the selected order.
 The history defaults to newest arrivals first and
 can be switched to oldest first. Deliveries without a recorded arrival stay
 at the end in either order. The Export menu offers CSV, PDF and Excel for the
@@ -529,6 +531,27 @@ consulta de leitura ao PostgreSQL confirmou dois espaços distintos e a
 revogação das duas sessões de teste.
 
 A atualização recriou somente o Edge da demo, com o build `89ea16ba5205`
+montado em modo somente leitura. O Edge, o servidor da demo e o PostgreSQL
+ficaram saudáveis. Nenhuma porta foi publicada. Os outros nove contêineres
+conservaram IDs, imagens, estados, redes e vínculos de portas.
+
+### Validação do botão Limpar filtros no navegador em 12/12/2026
+
+Duas sessões independentes do Chromium acessaram o Edge HTTPS da demo local
+via TLS 1.3. Cada visitante aplicou uma busca por código e um período em seu
+histórico. O primeiro acionou **Limpar filtros** pelo teclado no desktop.
+O botão limpou a busca e as duas datas, restaurou a lista e a contagem
+daquela sessão e devolveu o foco à busca. O segundo visitante manteve seus
+filtros e resultados até acionar o botão por toque no celular.
+
+O teste também cobriu a busca sem datas, o período sem busca e um período
+inválido. O botão ficou desativado com os três campos vazios. A ordenação
+escolhida foi preservada, e a limpeza não gerou chamadas à API. O acesso
+direto ao detalhe de uma entrega da outra sessão retornou `404` nos dois
+sentidos. Uma consulta de leitura ao PostgreSQL confirmou dois espaços
+distintos e a revogação das duas sessões de teste.
+
+A atualização recriou somente o Edge da demo, com o build `b63261fcb1be`
 montado em modo somente leitura. O Edge, o servidor da demo e o PostgreSQL
 ficaram saudáveis. Nenhuma porta foi publicada. Os outros nove contêineres
 conservaram IDs, imagens, estados, redes e vínculos de portas.

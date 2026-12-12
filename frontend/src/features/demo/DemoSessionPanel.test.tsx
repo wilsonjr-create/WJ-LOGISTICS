@@ -447,12 +447,14 @@ describe('Live Demo session', () => {
     const search = history.getByRole('searchbox');
     const sort = history.getByRole('combobox', { name: 'Ordenar por chegada' });
     const exportButton = history.getByRole('button', { name: 'Exportar' });
+    const clearFilters = history.getByRole('button', { name: 'Limpar filtros' });
     const codes = () =>
       history
         .queryAllByRole('button', { name: /Ver rota/ })
         .map((item) => item.getAttribute('aria-label'));
     const action = (code: string) => 'Ver rota · WJ-00000000-' + code;
     expect(sort).toHaveValue('newest');
+    expect(clearFilters).toBeDisabled();
     expect(codes()).toEqual([action('03'), action('02'), action('01'), action('04')]);
     fireEvent.change(sort, { target: { value: 'oldest' } });
     expect(codes()).toEqual([action('01'), action('02'), action('03'), action('04')]);
@@ -492,6 +494,21 @@ describe('Live Demo session', () => {
     expect(codes()).toEqual([action('03'), action('01')]);
     expect(search).toHaveValue('cordoba');
     expect(exportButton).toBeEnabled();
+    expect(clearFilters).toBeEnabled();
+
+    fireEvent.change(start, { target: { value: '2026-12-11' } });
+    fireEvent.change(end, { target: { value: '2026-12-11' } });
+    fireEvent.change(sort, { target: { value: 'oldest' } });
+    expect(codes()).toEqual([action('01')]);
+    fireEvent.click(clearFilters);
+    expect(search).toHaveValue('');
+    expect(start).toHaveValue('');
+    expect(end).toHaveValue('');
+    expect(search).toHaveFocus();
+    expect(clearFilters).toBeDisabled();
+    expect(sort).toHaveValue('oldest');
+    expect(codes()).toEqual([action('01'), action('02'), action('03'), action('04')]);
+    expect(history.getByRole('status')).toHaveTextContent('4 entregas encontradas');
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 

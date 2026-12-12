@@ -49,6 +49,7 @@ const copy = {
     arrivalStart: 'Start date',
     arrivalEnd: 'End date',
     clearPeriod: 'Clear period',
+    clearFilters: 'Clear filters',
     invalidPeriod: 'The end date must be on or after the start date.',
     arrivedAt: 'Arrival',
     arrivalUnrecorded: 'Arrival time not recorded',
@@ -88,6 +89,7 @@ const copy = {
     arrivalStart: 'Data inicial',
     arrivalEnd: 'Data final',
     clearPeriod: 'Limpar período',
+    clearFilters: 'Limpar filtros',
     invalidPeriod: 'A data final deve ser igual ou posterior à data inicial.',
     arrivedAt: 'Chegada',
     arrivalUnrecorded: 'Horário de chegada não registrado',
@@ -127,6 +129,7 @@ const copy = {
     arrivalStart: 'Fecha inicial',
     arrivalEnd: 'Fecha final',
     clearPeriod: 'Borrar período',
+    clearFilters: 'Borrar filtros',
     invalidPeriod: 'La fecha final debe ser igual o posterior a la fecha inicial.',
     arrivedAt: 'Llegada',
     arrivalUnrecorded: 'Hora de llegada sin registrar',
@@ -194,6 +197,7 @@ export function DemoWorkspacePanel({
   const [pendingExport, setPendingExport] = useState<HistoryDocument>();
   const [failedExport, setFailedExport] = useState<HistoryDocument>();
   const historyExport = useRef<AbortController | null>(null);
+  const historySearchInput = useRef<HTMLInputElement>(null);
   const deliveries = scenario?.map((delivery): DemoDelivery =>
     delivery.status === 'IN_TRANSIT' && completed.has(delivery.id)
       ? { ...delivery, status: 'DELIVERED' }
@@ -282,6 +286,12 @@ export function DemoWorkspacePanel({
 
   function closeHistoryRoute() {
     setExpanded((previous) => (previous?.list === 'history' ? undefined : previous));
+  }
+
+  function clearHistoryPeriod() {
+    setArrivalStart('');
+    setArrivalEnd('');
+    closeHistoryRoute();
   }
   function toggleRoute(id: string, list: DeliveryList) {
     setExpanded((previous) =>
@@ -436,6 +446,7 @@ export function DemoWorkspacePanel({
             <label className="block w-full max-w-md text-sm text-wj-silver">
               {text.historySearch}
               <input
+                ref={historySearchInput}
                 type="search"
                 value={historySearch}
                 onChange={(event) => {
@@ -489,26 +500,32 @@ export function DemoWorkspacePanel({
                 />
               </label>
               {hasPeriod && (
-                <Button
-                  variant="ghost"
-                  onClick={() => {
-                    setArrivalStart('');
-                    setArrivalEnd('');
-                    closeHistoryRoute();
-                  }}
-                >
+                <Button variant="ghost" onClick={clearHistoryPeriod}>
                   {text.clearPeriod}
                 </Button>
               )}
             </div>
           </fieldset>
-          <p
-            id={invalidPeriod ? 'demo-history-period-error' : undefined}
-            role="status"
-            className="py-4 text-sm text-wj-silver"
-          >
-            {invalidPeriod ? text.invalidPeriod : text.historyCount(matchingHistory.length)}
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2">
+            <p
+              id={invalidPeriod ? 'demo-history-period-error' : undefined}
+              role="status"
+              className="text-sm text-wj-silver"
+            >
+              {invalidPeriod ? text.invalidPeriod : text.historyCount(matchingHistory.length)}
+            </p>
+            <Button
+              variant="ghost"
+              disabled={!historySearch && !hasPeriod}
+              onClick={() => {
+                setHistorySearch('');
+                clearHistoryPeriod();
+                historySearchInput.current?.focus();
+              }}
+            >
+              {text.clearFilters}
+            </Button>
+          </div>
           {hasHistoryResults && (
             <ul className="mt-1 divide-y divide-wj-border">
               {matchingHistory.map((delivery) => {
