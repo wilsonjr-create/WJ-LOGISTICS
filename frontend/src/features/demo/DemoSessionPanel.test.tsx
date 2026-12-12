@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DemoSessionPanel } from './DemoSessionPanel';
+import { readDemoHistoryFilters, writeDemoHistoryFilters } from './demoHistoryFilters';
 import { requestDemoSession } from './demoSession';
 import { readDemoCompletions, rememberDemoCompletion } from './demoWorkspace';
 
@@ -170,7 +171,7 @@ describe('Live Demo session', () => {
     expect(screen.queryByText('Tarancón')).not.toBeInTheDocument();
   });
 
-  it('restores the arriving delivery after reload and clears its completion at logout', async () => {
+  it('restores the arrival and its history filters after reload, then clears them at logout', async () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
       {} as CanvasRenderingContext2D,
     );
@@ -227,6 +228,22 @@ describe('Live Demo session', () => {
     expect(screen.queryByRole('button', { name: 'Pausar simulação' })).not.toBeInTheDocument();
     expect(fetch.mock.calls.every(([, init]) => init.method === 'GET')).toBe(true);
 
+    const date = new Intl.DateTimeFormat('sv-SE').format(new Date(arrival));
+    const historyControls = () => {
+      const panel = within(history());
+      return {
+        search: panel.getByRole('searchbox'),
+        from: panel.getByLabelText('Data inicial'),
+        to: panel.getByLabelText('Data final'),
+        sort: panel.getByRole('combobox', { name: 'Ordenar por chegada' }),
+      };
+    };
+    const beforeReload = historyControls();
+    fireEvent.change(beforeReload.search, { target: { value: delivery.reference } });
+    fireEvent.change(beforeReload.from, { target: { value: date } });
+    fireEvent.change(beforeReload.to, { target: { value: date } });
+    fireEvent.change(beforeReload.sort, { target: { value: 'oldest' } });
+
     unmount();
     fetch
       .mockResolvedValueOnce(json(200))
@@ -241,6 +258,11 @@ describe('Live Demo session', () => {
     expect(screen.getByRole('button', { name: /WJ-00000000-02/ })).toHaveTextContent('Em trânsito');
     expect(screen.getByText('Entregues', { selector: 'dt' }).parentElement).toHaveTextContent('1');
     expect(history().querySelector('time')).toHaveAttribute('datetime', arrival);
+    const afterReload = historyControls();
+    expect(afterReload.search).toHaveValue(delivery.reference);
+    expect(afterReload.from).toHaveValue(date);
+    expect(afterReload.to).toHaveValue(date);
+    expect(afterReload.sort).toHaveValue('oldest');
     fireEvent.click(restored);
     expect(
       await screen.findByRole('img', { name: /Mapa da Espanha peninsular.*100%/ }),
@@ -249,17 +271,26 @@ describe('Live Demo session', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Encerrar sessão da demo' }));
     expect(await screen.findByText('Sessão da demo encerrada')).toBeVisible();
     expect(readDemoCompletions(session.workspaceId).size).toBe(0);
+    expect(readDemoHistoryFilters(session.workspaceId)).toEqual({
+      search: '',
+      arrivalStart: '',
+      arrivalEnd: '',
+      newestFirst: true,
+    });
     expect(
       screen.queryByRole('region', { name: 'Histórico de entregas concluídas' }),
     ).not.toBeInTheDocument();
   });
 
-  it('ignores a delivery completion from a different workspace', async () => {
-    rememberDemoCompletion(
-      '00000000-0000-4000-8000-000000000002',
-      delivery.id,
-      '2026-12-11T15:20:00.000Z',
-    );
+  it('ignores delivery completions and history filters from a different workspace', async () => {
+    const otherWorkspaceId = '00000000-0000-4000-8000-000000000002';
+    rememberDemoCompletion(otherWorkspaceId, delivery.id, '2026-12-11T15:20:00.000Z');
+    writeDemoHistoryFilters(otherWorkspaceId, {
+      search: 'Outra sessão',
+      arrivalStart: '2026-12-10',
+      arrivalEnd: '2026-12-11',
+      newestFirst: false,
+    });
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValueOnce(json(200)).mockResolvedValueOnce(json(200, workspace)),
@@ -269,6 +300,13 @@ describe('Live Demo session', () => {
     expect(await screen.findByRole('button', { name: /WJ-00000000-01/ })).toHaveTextContent(
       'Em trânsito',
     );
+    const history = within(
+      screen.getByRole('region', { name: 'Histórico de entregas concluídas' }),
+    );
+    expect(history.getByRole('searchbox')).toHaveValue('');
+    expect(history.getByLabelText('Data inicial')).toHaveValue('');
+    expect(history.getByLabelText('Data final')).toHaveValue('');
+    expect(history.getByRole('combobox', { name: 'Ordenar por chegada' })).toHaveValue('newest');
     expect(screen.getByText('Entregues', { selector: 'dt' }).parentElement).toHaveTextContent('0');
     expect(screen.getByText('0 entregas encontradas')).toBeVisible();
   });

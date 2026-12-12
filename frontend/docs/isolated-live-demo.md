@@ -176,7 +176,9 @@ left blank. The period combines with the search and includes deliveries with
 a recorded arrival time. The history shows the number of deliveries that
 match the active filters for the current visitor, including zero results.
 The Clear filters button resets the search and both arrival dates together
-while preserving the selected order.
+while preserving the selected order. The tab restores the search, dates and
+order after a reload in the same authorized demo session. Ending the session
+clears these preferences, and a new workspace starts with the default values.
 The history defaults to newest arrivals first and
 can be switched to oldest first. Deliveries without a recorded arrival stay
 at the end in either order. The Export menu offers CSV, PDF and Excel for the
@@ -552,6 +554,31 @@ sentidos. Uma consulta de leitura ao PostgreSQL confirmou dois espaços
 distintos e a revogação das duas sessões de teste.
 
 A atualização recriou somente o Edge da demo, com o build `b63261fcb1be`
+montado em modo somente leitura. O Edge, o servidor da demo e o PostgreSQL
+ficaram saudáveis. Nenhuma porta foi publicada. Os outros nove contêineres
+conservaram IDs, imagens, estados, redes e vínculos de portas.
+
+### Validação da persistência dos filtros no navegador em 12/12/2026
+
+Duas sessões independentes do Chromium acessaram o Edge HTTPS da demo local
+via TLS 1.3, uma em modo desktop e outra em modo celular. Cada visitante
+configurou sua busca, seu período de chegada e sua ordenação. Ao recarregar,
+cada sessão retomou o mesmo espaço de trabalho e mostrou seus próprios
+campos, resultados filtrados e ordem.
+
+A limpeza do período preservou a busca e a ordenação após recarregar. A
+limpeza conjunta manteve a busca e as duas datas vazias, com a ordenação
+escolhida. Buscar pelo código de uma entrega da outra sessão continuou
+retornando zero, e o acesso direto ao detalhe retornou `404` nos dois
+sentidos.
+
+Encerrar a primeira sessão apagou as preferências daquela aba. Uma nova
+sessão na mesma aba começou com busca e datas vazias e as entregas mais
+recentes primeiro. O outro visitante manteve suas preferências e resultados.
+Uma consulta de leitura ao PostgreSQL confirmou três espaços distintos e a
+revogação das três sessões de teste.
+
+A atualização recriou somente o Edge da demo, com o build `0bc7222a3c50`
 montado em modo somente leitura. O Edge, o servidor da demo e o PostgreSQL
 ficaram saudáveis. Nenhuma porta foi publicada. Os outros nove contêineres
 conservaram IDs, imagens, estados, redes e vínculos de portas.

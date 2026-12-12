@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '../../shared/components/Button';
 import type { Language } from '../institutional/content';
 import { DemoWorkspacePanel } from './DemoWorkspacePanel';
+import { clearDemoHistoryFilters } from './demoHistoryFilters';
 import { requestDemoSession } from './demoSession';
 import type { DemoSession } from './demoSession';
 import { clearDemoCompletions } from './demoWorkspace';
@@ -54,6 +55,7 @@ export function DemoSessionPanel({ language }: { language: Language }) {
   const operation = useRef(false);
   const clearSession = useCallback(() => {
     clearDemoCompletions();
+    clearDemoHistoryFilters();
     setSession(null);
   }, []);
 

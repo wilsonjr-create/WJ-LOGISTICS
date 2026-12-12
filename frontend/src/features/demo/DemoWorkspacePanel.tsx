@@ -5,6 +5,8 @@ import { DemoDeliveryMap } from './DemoDeliveryMap';
 import { DemoHistoryExportMenu } from './DemoHistoryExportMenu';
 import type { HistoryExportFormat } from './DemoHistoryExportMenu';
 import { serializeDemoHistoryCsv } from './demoHistoryCsv';
+import { readDemoHistoryFilters, writeDemoHistoryFilters } from './demoHistoryFilters';
+import type { DemoHistoryFilters } from './demoHistoryFilters';
 import {
   readDemoCompletions,
   rememberDemoCompletion,
@@ -190,10 +192,8 @@ export function DemoWorkspacePanel({
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [expanded, setExpanded] = useState<{ id: string; list: DeliveryList }>();
-  const [historySearch, setHistorySearch] = useState('');
-  const [newestFirst, setNewestFirst] = useState(true);
-  const [arrivalStart, setArrivalStart] = useState('');
-  const [arrivalEnd, setArrivalEnd] = useState('');
+  const [historyFilters, setHistoryFilters] = useState(() => readDemoHistoryFilters(workspaceId));
+  const { search: historySearch, newestFirst, arrivalStart, arrivalEnd } = historyFilters;
   const [pendingExport, setPendingExport] = useState<HistoryDocument>();
   const [failedExport, setFailedExport] = useState<HistoryDocument>();
   const historyExport = useRef<AbortController | null>(null);
@@ -288,9 +288,14 @@ export function DemoWorkspacePanel({
     setExpanded((previous) => (previous?.list === 'history' ? undefined : previous));
   }
 
+  function updateHistoryFilters(changes: Partial<DemoHistoryFilters>) {
+    const nextFilters = { ...historyFilters, ...changes };
+    setHistoryFilters(nextFilters);
+    writeDemoHistoryFilters(workspaceId, nextFilters);
+  }
+
   function clearHistoryPeriod() {
-    setArrivalStart('');
-    setArrivalEnd('');
+    updateHistoryFilters({ arrivalStart: '', arrivalEnd: '' });
     closeHistoryRoute();
   }
   function toggleRoute(id: string, list: DeliveryList) {
@@ -450,7 +455,7 @@ export function DemoWorkspacePanel({
                 type="search"
                 value={historySearch}
                 onChange={(event) => {
-                  setHistorySearch(event.currentTarget.value);
+                  updateHistoryFilters({ search: event.currentTarget.value });
                   closeHistoryRoute();
                 }}
                 className={historyInputClass}
@@ -460,7 +465,9 @@ export function DemoWorkspacePanel({
               {text.historySort}
               <select
                 value={newestFirst ? 'newest' : 'oldest'}
-                onChange={(event) => setNewestFirst(event.currentTarget.value === 'newest')}
+                onChange={(event) =>
+                  updateHistoryFilters({ newestFirst: event.currentTarget.value === 'newest' })
+                }
                 className={historyInputClass}
               >
                 <option value="newest">{text.newestFirst}</option>
@@ -477,7 +484,7 @@ export function DemoWorkspacePanel({
                   type="date"
                   value={arrivalStart}
                   onChange={(event) => {
-                    setArrivalStart(event.currentTarget.value);
+                    updateHistoryFilters({ arrivalStart: event.currentTarget.value });
                     closeHistoryRoute();
                   }}
                   aria-invalid={invalidPeriod}
@@ -491,7 +498,7 @@ export function DemoWorkspacePanel({
                   type="date"
                   value={arrivalEnd}
                   onChange={(event) => {
-                    setArrivalEnd(event.currentTarget.value);
+                    updateHistoryFilters({ arrivalEnd: event.currentTarget.value });
                     closeHistoryRoute();
                   }}
                   aria-invalid={invalidPeriod}
@@ -518,8 +525,8 @@ export function DemoWorkspacePanel({
               variant="ghost"
               disabled={!historySearch && !hasPeriod}
               onClick={() => {
-                setHistorySearch('');
-                clearHistoryPeriod();
+                updateHistoryFilters({ search: '', arrivalStart: '', arrivalEnd: '' });
+                closeHistoryRoute();
                 historySearchInput.current?.focus();
               }}
             >
