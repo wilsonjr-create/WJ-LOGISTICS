@@ -499,6 +499,8 @@ describe('Live Demo session', () => {
     expect(periodSummary()).toHaveTextContent('Sem filtro de período');
     expect(summaryValue('Busca')).toHaveTextContent('Sem busca');
     expect(summaryValue('Ordenação')).toHaveTextContent('Mais recentes primeiro');
+    expect(summaryValue('Resultados')).toContainElement(history.getByRole('status'));
+    expect(summaryValue('Resultados')).toHaveTextContent('4 entregas encontradas');
     expect(codes()).toEqual([action('03'), action('02'), action('01'), action('04')]);
     fireEvent.change(sort, { target: { value: 'oldest' } });
     expect(summaryValue('Ordenação')).toHaveTextContent('Mais antigas primeiro');
@@ -519,19 +521,19 @@ describe('Live Demo session', () => {
     fireEvent.change(end, { target: { value: '2026-12-11' } });
     expect(periodSummary()).toHaveTextContent('Personalizado · Até 11/12/2026');
     expect(codes()).toEqual([action('01'), action('02')]);
-    expect(history.getByRole('status')).toHaveTextContent('2 entregas encontradas');
+    expect(summaryValue('Resultados')).toHaveTextContent('2 entregas encontradas');
     fireEvent.change(start, { target: { value: '2026-12-11' } });
     expect(codes()).toEqual([action('01'), action('02')]);
     fireEvent.change(sort, { target: { value: 'newest' } });
     expect(codes()).toEqual([action('02'), action('01')]);
     fireEvent.change(search, { target: { value: '  Córdoba  ' } });
     expect(codes()).toEqual([action('01')]);
-    expect(history.getByRole('status')).toHaveTextContent('1 entrega encontrada');
+    expect(summaryValue('Resultados')).toHaveTextContent('1 entrega encontrada');
     expect(summaryValue('Busca')?.textContent).toBe('Córdoba');
     expect(summaryValue('Ordenação')).toHaveTextContent('Mais recentes primeiro');
 
     fireEvent.change(start, { target: { value: '2026-12-12' } });
-    expect(history.getByRole('status')).toHaveTextContent(
+    expect(summaryValue('Resultados')).toHaveTextContent(
       'A data final deve ser igual ou posterior à data inicial.',
     );
     expect(codes()).toEqual([]);
@@ -562,19 +564,19 @@ describe('Live Demo session', () => {
     expect(summaryValue('Busca')).toHaveTextContent('Sem busca');
     expect(summaryValue('Ordenação')).toHaveTextContent('Mais antigas primeiro');
     expect(codes()).toEqual([action('01'), action('02'), action('03'), action('04')]);
-    expect(history.getByRole('status')).toHaveTextContent('4 entregas encontradas');
+    expect(summaryValue('Resultados')).toHaveTextContent('4 entregas encontradas');
 
     fireEvent.change(search, { target: { value: 'cordoba' } });
     vi.useFakeTimers({ toFake: ['Date'] });
     try {
       vi.setSystemTime(new Date(2027, 0, 2, 0, 15));
       const shortcuts = [
-        ['Hoje', '2027-01-02', '02/01/2027'],
-        ['Últimos 7 dias', '2026-12-27', 'De 27/12/2026 a 02/01/2027'],
-        ['Últimos 30 dias', '2026-12-04', 'De 04/12/2026 a 02/01/2027'],
+        ['Hoje', '2027-01-02', '02/01/2027', '0 entregas encontradas'],
+        ['Últimos 7 dias', '2026-12-27', 'De 27/12/2026 a 02/01/2027', '0 entregas encontradas'],
+        ['Últimos 30 dias', '2026-12-04', 'De 04/12/2026 a 02/01/2027', '2 entregas encontradas'],
       ] as const;
       expect(history.queryByRole('button', { pressed: true })).not.toBeInTheDocument();
-      for (const [name, expectedStart, expectedDates] of shortcuts) {
+      for (const [name, expectedStart, expectedDates, expectedCount] of shortcuts) {
         const shortcut = history.getByRole('button', { name });
         fireEvent.click(shortcut);
         expect(history.getByRole('button', { pressed: true })).toBe(shortcut);
@@ -583,6 +585,7 @@ describe('Live Demo session', () => {
         expect(search).toHaveValue('cordoba');
         expect(sort).toHaveValue('oldest');
         expect(periodSummary()).toHaveTextContent(`${name} · ${expectedDates}`);
+        expect(summaryValue('Resultados')).toHaveTextContent(expectedCount);
       }
       fireEvent.change(start, { target: { value: '2026-12-05' } });
       expect(history.queryByRole('button', { pressed: true })).not.toBeInTheDocument();

@@ -175,12 +175,11 @@ inclusive start and end dates in the browser's time zone. Either date can be
 left blank. Today, Last 7 days and Last 30 days fill both dates, including
 today in each range. The shortcut is highlighted when its range matches
 both date fields. A custom or cleared period leaves all shortcuts unselected.
-The history summary shows the current search, arrival period and sort order.
+The history summary shows the current search, arrival period, sort order and
+number of deliveries matching the visitor's filters, including zero results.
 It shows the shortcut or custom dates, including ranges with only a start or
 end date, and indicates when the search or period is clear. The period
-combines with the search and includes deliveries with a
-recorded arrival time. The history shows how many deliveries
-match the active filters for the current visitor, including zero results.
+combines with the search and includes deliveries with a recorded arrival time.
 The Clear filters button resets the search and both arrival dates together
 while preserving the selected order. The tab restores the search, dates and
 order after a reload in the same authorized demo session. Ending the session
@@ -673,6 +672,27 @@ leitura ao PostgreSQL confirmou dois espaços distintos e a revogação das
 duas sessões de teste.
 
 A atualização recriou somente o Edge da demo, com o build `e7ad6a5da2e0`
+montado em modo somente leitura. O Edge, o servidor da demo e o PostgreSQL
+ficaram saudáveis. Nenhuma porta foi publicada. Os outros nove contêineres
+conservaram IDs, imagens, estados, redes e vínculos de portas.
+
+### Validação da contagem no resumo do histórico em 12/12/2026
+
+Duas sessões independentes do Chromium acessaram o Edge HTTPS da demo local
+via TLS 1.3, uma em modo desktop e outra em modo celular. Os visitantes
+usaram buscas, períodos e ordenações diferentes. A linha **Resultados** do
+resumo mostrou duas entregas para o primeiro visitante e uma para o segundo.
+Os totais corresponderam às entregas visíveis e foram restaurados quando
+cada visitante recarregou a página na mesma sessão.
+
+Uma busca sem correspondência mostrou zero entregas. Limpar os filtros
+restaurou três entregas para o primeiro visitante e manteve a contagem do
+segundo. Um período inválido exibiu a mensagem de erro no lugar do total.
+Alterar a busca, o período ou a ordem não gerou chamadas à API. Uma consulta
+de leitura ao PostgreSQL confirmou dois espaços distintos e a revogação
+das duas sessões de teste.
+
+A atualização recriou somente o Edge da demo, com o build `6e48f87aa10b`
 montado em modo somente leitura. O Edge, o servidor da demo e o PostgreSQL
 ficaram saudáveis. Nenhuma porta foi publicada. Os outros nove contêineres
 conservaram IDs, imagens, estados, redes e vínculos de portas.

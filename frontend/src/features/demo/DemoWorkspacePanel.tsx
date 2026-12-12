@@ -42,6 +42,7 @@ const copy = {
     appliedSearch: 'Search',
     noSearch: 'No search',
     appliedSort: 'Sort order',
+    historyResults: 'Results',
     newestFirst: 'Newest first',
     oldestFirst: 'Oldest first',
     historyCount: (count: number) =>
@@ -92,6 +93,7 @@ const copy = {
     appliedSearch: 'Busca',
     noSearch: 'Sem busca',
     appliedSort: 'Ordenação',
+    historyResults: 'Resultados',
     newestFirst: 'Mais recentes primeiro',
     oldestFirst: 'Mais antigas primeiro',
     historyCount: (count: number) =>
@@ -142,6 +144,7 @@ const copy = {
     appliedSearch: 'Búsqueda',
     noSearch: 'Sin búsqueda',
     appliedSort: 'Orden',
+    historyResults: 'Resultados',
     newestFirst: 'Más recientes primero',
     oldestFirst: 'Más antiguas primero',
     historyCount: (count: number) =>
@@ -613,15 +616,14 @@ export function DemoWorkspacePanel({
             )}
             <dt className="font-medium text-wj-text">{text.appliedSort}</dt>
             <dd className="text-wj-silver">{newestFirst ? text.newestFirst : text.oldestFirst}</dd>
+            <dt className="font-medium text-wj-text">{text.historyResults}</dt>
+            <dd className="text-wj-silver">
+              <span id={invalidPeriod ? 'demo-history-period-error' : undefined} role="status">
+                {invalidPeriod ? text.invalidPeriod : text.historyCount(matchingHistory.length)}
+              </span>
+            </dd>
           </dl>
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2">
-            <p
-              id={invalidPeriod ? 'demo-history-period-error' : undefined}
-              role="status"
-              className="text-sm text-wj-silver"
-            >
-              {invalidPeriod ? text.invalidPeriod : text.historyCount(matchingHistory.length)}
-            </p>
+          <div className="flex justify-end py-2">
             <Button
               variant="ghost"
               disabled={!historySearch && !hasPeriod}
