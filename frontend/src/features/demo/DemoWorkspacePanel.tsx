@@ -514,6 +514,7 @@ export function DemoWorkspacePanel({
             </h3>
             <div className="ml-auto flex flex-wrap items-center gap-2">
               <Button
+                id="demo-delivery-history-filters-toggle"
                 variant="ghost"
                 aria-expanded={panelExpanded}
                 aria-controls="demo-delivery-history-filters"
@@ -623,19 +624,6 @@ export function DemoWorkspacePanel({
                 )}
               </div>
             </fieldset>
-            <div className="mt-2 flex justify-end">
-              <Button
-                variant="ghost"
-                disabled={!historySearch && !hasPeriod}
-                onClick={() => {
-                  updateHistoryFilters({ search: '', arrivalStart: '', arrivalEnd: '' });
-                  closeHistoryRoute();
-                  historySearchInput.current?.focus();
-                }}
-              >
-                {text.clearFilters}
-              </Button>
-            </div>
           </div>
           <dl className="my-3 grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-3 gap-y-1 text-sm">
             <dt className="font-medium text-wj-text">{text.appliedSearch}</dt>
@@ -660,6 +648,22 @@ export function DemoWorkspacePanel({
               </span>
             </dd>
           </dl>
+          <div className="flex justify-end pb-2">
+            <Button
+              variant="ghost"
+              disabled={!historySearch && !hasPeriod}
+              onClick={() => {
+                updateHistoryFilters({ search: '', arrivalStart: '', arrivalEnd: '' });
+                closeHistoryRoute();
+                const focusTarget = panelExpanded
+                  ? historySearchInput.current
+                  : document.getElementById('demo-delivery-history-filters-toggle');
+                focusTarget?.focus();
+              }}
+            >
+              {text.clearFilters}
+            </Button>
+          </div>
           {hasHistoryResults && (
             <ul className="mt-1 divide-y divide-wj-border">
               {matchingHistory.map((delivery) => {

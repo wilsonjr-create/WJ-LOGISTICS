@@ -569,7 +569,7 @@ describe('Live Demo session', () => {
     expect(expand).toHaveAttribute('aria-expanded', 'false');
     expect(history.queryByRole('searchbox')).not.toBeInTheDocument();
     expect(history.queryByRole('combobox')).not.toBeInTheDocument();
-    expect(clearFilters).not.toBeVisible();
+    expect(clearFilters).toBeVisible();
     expect(summaryValue('Busca')).toBeVisible();
     expect(periodSummary()).toBeVisible();
     expect(summaryValue('Ordenação')).toBeVisible();
@@ -650,6 +650,25 @@ describe('Live Demo session', () => {
     } finally {
       vi.useRealTimers();
     }
+
+    fireEvent.change(start, { target: { value: '2026-12-11' } });
+    fireEvent.change(end, { target: { value: '2026-12-11' } });
+    fireEvent.click(collapse);
+    expect(clearFilters).toBeEnabled();
+    fireEvent.click(clearFilters);
+    expect(expand).toHaveFocus();
+    expect(expand).toHaveAttribute('aria-expanded', 'false');
+    expect(history.queryByRole('searchbox')).not.toBeInTheDocument();
+    expect(clearFilters).toBeDisabled();
+    expect(summaryValue('Busca')).toHaveTextContent('Sem busca');
+    expect(periodSummary()).toHaveTextContent('Sem filtro de período');
+    expect(summaryValue('Ordenação')).toHaveTextContent('Mais antigas primeiro');
+    expect(summaryValue('Resultados')).toHaveTextContent('4 entregas encontradas');
+    fireEvent.click(expand);
+    expect(search).toHaveValue('');
+    expect(start).toHaveValue('');
+    expect(end).toHaveValue('');
+    expect(sort).toHaveValue('oldest');
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 
