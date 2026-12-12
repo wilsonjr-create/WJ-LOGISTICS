@@ -71,6 +71,7 @@ const copy = {
     clearPeriod: 'Clear period',
     clearFilters: 'Clear filters',
     restoreSort: 'Restore default sort',
+    restoreDefaults: 'Restore default filters',
     invalidPeriod: 'The end date must be on or after the start date.',
     arrivedAt: 'Arrival',
     arrivalUnrecorded: 'Arrival time not recorded',
@@ -126,6 +127,7 @@ const copy = {
     clearPeriod: 'Limpar período',
     clearFilters: 'Limpar filtros',
     restoreSort: 'Restaurar ordenação padrão',
+    restoreDefaults: 'Restaurar filtros padrão',
     invalidPeriod: 'A data final deve ser igual ou posterior à data inicial.',
     arrivedAt: 'Chegada',
     arrivalUnrecorded: 'Horário de chegada não registrado',
@@ -181,6 +183,7 @@ const copy = {
     clearPeriod: 'Borrar período',
     clearFilters: 'Borrar filtros',
     restoreSort: 'Restaurar orden predeterminado',
+    restoreDefaults: 'Restaurar filtros predeterminados',
     invalidPeriod: 'La fecha final debe ser igual o posterior a la fecha inicial.',
     arrivedAt: 'Llegada',
     arrivalUnrecorded: 'Hora de llegada sin registrar',
@@ -698,6 +701,15 @@ export function DemoWorkspacePanel({
               }}
             >
               {text.restoreSort}
+            </Button>
+            <Button
+              variant="ghost"
+              disabled={!historySearch && !hasPeriod && newestFirst}
+              onClick={() =>
+                clearHistoryFilters({ search: '', ...emptyArrivalPeriod, newestFirst: true })
+              }
+            >
+              {text.restoreDefaults}
             </Button>
           </div>
           {hasHistoryResults && (

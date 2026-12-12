@@ -519,6 +519,7 @@ describe('Live Demo session', () => {
     const clearPeriod = history.getByRole('button', { name: 'Limpar período' });
     const clearFilters = history.getByRole('button', { name: 'Limpar filtros' });
     const restoreSort = history.getByRole('button', { name: 'Restaurar ordenação padrão' });
+    const restoreDefaults = history.getByRole('button', { name: 'Restaurar filtros padrão' });
     const summaryValue = (label: string) =>
       history.getByText(label, { selector: 'dt' }).nextElementSibling;
     const periodSummary = () => summaryValue('Período aplicado');
@@ -532,6 +533,7 @@ describe('Live Demo session', () => {
     expect(clearPeriod).toBeDisabled();
     expect(clearFilters).toBeDisabled();
     expect(restoreSort).toBeDisabled();
+    expect(restoreDefaults).toBeDisabled();
     expect(periodSummary()).toHaveTextContent('Sem filtro de período');
     expect(summaryValue('Busca')).toHaveTextContent('Sem busca');
     expect(summaryValue('Ordenação')).toHaveTextContent('Mais recentes primeiro');
@@ -539,6 +541,8 @@ describe('Live Demo session', () => {
     expect(summaryValue('Resultados')).toHaveTextContent('4 entregas encontradas');
     expect(codes()).toEqual([action('03'), action('02'), action('01'), action('04')]);
     fireEvent.change(sort, { target: { value: 'oldest' } });
+    expect(clearFilters).toBeDisabled();
+    expect(restoreDefaults).toBeEnabled();
     expect(summaryValue('Ordenação')).toHaveTextContent('Mais antigas primeiro');
     expect(codes()).toEqual([action('01'), action('02'), action('03'), action('04')]);
     expect(exportButton).toBeEnabled();
@@ -718,6 +722,24 @@ describe('Live Demo session', () => {
     expect(search).toHaveValue('cordoba');
     expect(start).toHaveValue('2026-12-11');
     expect(end).toHaveValue('2026-12-12');
+    expect(sort).toHaveValue('newest');
+
+    fireEvent.change(sort, { target: { value: 'oldest' } });
+    fireEvent.click(collapse);
+    expect(restoreDefaults).toBeVisible();
+    fireEvent.click(restoreDefaults);
+    expect(restoreDefaults).toBeDisabled();
+    expect(expand).toHaveAttribute('aria-expanded', 'false');
+    expect(expand).toHaveFocus();
+    expect(summaryValue('Busca')).toHaveTextContent('Sem busca');
+    expect(periodSummary()).toHaveTextContent('Sem filtro de período');
+    expect(summaryValue('Ordenação')).toHaveTextContent('Mais recentes primeiro');
+    expect(summaryValue('Resultados')).toHaveTextContent('4 entregas encontradas');
+    expect(codes()).toEqual([action('03'), action('02'), action('01'), action('04')]);
+    fireEvent.click(expand);
+    expect(search).toHaveValue('');
+    expect(start).toHaveValue('');
+    expect(end).toHaveValue('');
     expect(sort).toHaveValue('newest');
     expect(fetch).toHaveBeenCalledTimes(2);
   });
