@@ -53,6 +53,12 @@ const copy = {
     historyExportHeaders: ['Code', 'Origin', 'Destination', 'Arrival (UTC)'] as const,
     arrivalPeriod: 'Arrival period',
     arrivalShortcuts: { 1: 'Today', 7: 'Last 7 days', 30: 'Last 30 days' },
+    appliedPeriod: 'Applied period',
+    customPeriod: 'Custom',
+    noPeriod: 'No period filter',
+    periodFrom: (date: string) => `From ${date}`,
+    periodThrough: (date: string) => `Through ${date}`,
+    periodBetween: (start: string, end: string) => `From ${start} to ${end}`,
     arrivalStart: 'Start date',
     arrivalEnd: 'End date',
     clearPeriod: 'Clear period',
@@ -94,6 +100,12 @@ const copy = {
     historyExportHeaders: ['Código', 'Origem', 'Destino', 'Chegada (UTC)'] as const,
     arrivalPeriod: 'Período de chegada',
     arrivalShortcuts: { 1: 'Hoje', 7: 'Últimos 7 dias', 30: 'Últimos 30 dias' },
+    appliedPeriod: 'Período aplicado',
+    customPeriod: 'Personalizado',
+    noPeriod: 'Sem filtro de período',
+    periodFrom: (date: string) => `A partir de ${date}`,
+    periodThrough: (date: string) => `Até ${date}`,
+    periodBetween: (start: string, end: string) => `De ${start} a ${end}`,
     arrivalStart: 'Data inicial',
     arrivalEnd: 'Data final',
     clearPeriod: 'Limpar período',
@@ -135,6 +147,12 @@ const copy = {
     historyExportHeaders: ['Código', 'Origen', 'Destino', 'Llegada (UTC)'] as const,
     arrivalPeriod: 'Período de llegada',
     arrivalShortcuts: { 1: 'Hoy', 7: 'Últimos 7 días', 30: 'Últimos 30 días' },
+    appliedPeriod: 'Período aplicado',
+    customPeriod: 'Personalizado',
+    noPeriod: 'Sin filtro de período',
+    periodFrom: (date: string) => `A partir del ${date}`,
+    periodThrough: (date: string) => `Hasta el ${date}`,
+    periodBetween: (start: string, end: string) => `Del ${start} al ${end}`,
     arrivalStart: 'Fecha inicial',
     arrivalEnd: 'Fecha final',
     clearPeriod: 'Borrar período',
@@ -166,6 +184,30 @@ function normalizeSearch(value: string) {
 function localArrivalDay(timestamp: string) {
   const date = new Date(timestamp);
   return date.getFullYear() * 10_000 + (date.getMonth() + 1) * 100 + date.getDate();
+}
+
+function describeArrivalPeriod(start: string, end: string, language: Language) {
+  const text = copy[language];
+  if (!start && !end) return text.noPeriod;
+
+  const formatter = new Intl.DateTimeFormat(language === 'pt' ? 'pt-BR' : language, {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+  function formatDate(value: string) {
+    const year = Number(value.slice(0, -6));
+    const month = Number(value.slice(-5, -3));
+    const day = Number(value.slice(-2));
+    const date = new Date(0);
+    date.setUTCFullYear(year, month - 1, day);
+    return Number.isFinite(date.getTime()) ? formatter.format(date) : value;
+  }
+
+  if (!start) return text.periodThrough(formatDate(end));
+  if (!end) return text.periodFrom(formatDate(start));
+  return start === end ? formatDate(start) : text.periodBetween(formatDate(start), formatDate(end));
 }
 
 function downloadHistory(blob: Blob, fileName: string) {
@@ -226,8 +268,13 @@ export function DemoWorkspacePanel({
   const startDay = Number(arrivalStart.replaceAll('-', ''));
   const endDay = Number(arrivalEnd.replaceAll('-', ''));
   const shortcutDate = new Date();
+  const activeShortcut = arrivalShortcuts.find((days) => {
+    const period = getDemoArrivalPeriod(days, shortcutDate);
+    return arrivalStart === period.arrivalStart && arrivalEnd === period.arrivalEnd;
+  });
   const hasPeriod = Boolean(arrivalStart || arrivalEnd);
   const invalidPeriod = Boolean(arrivalStart && arrivalEnd && startDay > endDay);
+  const periodLabel = activeShortcut ? text.arrivalShortcuts[activeShortcut] : text.customPeriod;
   const matchingHistory =
     history?.filter(({ id, reference, destination }) => {
       if (
@@ -489,9 +536,7 @@ export function DemoWorkspacePanel({
             <legend className="text-sm font-medium">{text.arrivalPeriod}</legend>
             <div className="mt-2 flex flex-wrap gap-2">
               {arrivalShortcuts.map((days) => {
-                const period = getDemoArrivalPeriod(days, shortcutDate);
-                const active =
-                  arrivalStart === period.arrivalStart && arrivalEnd === period.arrivalEnd;
+                const active = days === activeShortcut;
                 return (
                   <Button
                     key={days}
@@ -543,6 +588,15 @@ export function DemoWorkspacePanel({
               )}
             </div>
           </fieldset>
+          {!invalidPeriod && (
+            <dl className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm">
+              <dt className="font-medium text-wj-text">{text.appliedPeriod}</dt>
+              <dd className="text-wj-silver">
+                {hasPeriod && `${periodLabel} · `}
+                {describeArrivalPeriod(arrivalStart, arrivalEnd, language)}
+              </dd>
+            </dl>
+          )}
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2">
             <p
               id={invalidPeriod ? 'demo-history-period-error' : undefined}

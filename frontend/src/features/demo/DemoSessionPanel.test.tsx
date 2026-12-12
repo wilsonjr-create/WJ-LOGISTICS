@@ -486,6 +486,7 @@ describe('Live Demo session', () => {
     const sort = history.getByRole('combobox', { name: 'Ordenar por chegada' });
     const exportButton = history.getByRole('button', { name: 'Exportar' });
     const clearFilters = history.getByRole('button', { name: 'Limpar filtros' });
+    const periodSummary = () => history.getByRole('definition');
     const codes = () =>
       history
         .queryAllByRole('button', { name: /Ver rota/ })
@@ -493,6 +494,7 @@ describe('Live Demo session', () => {
     const action = (code: string) => 'Ver rota · WJ-00000000-' + code;
     expect(sort).toHaveValue('newest');
     expect(clearFilters).toBeDisabled();
+    expect(periodSummary()).toHaveTextContent('Sem filtro de período');
     expect(codes()).toEqual([action('03'), action('02'), action('01'), action('04')]);
     fireEvent.change(sort, { target: { value: 'oldest' } });
     expect(codes()).toEqual([action('01'), action('02'), action('03'), action('04')]);
@@ -510,6 +512,7 @@ describe('Live Demo session', () => {
     expect(history.queryByRole('menu')).not.toBeInTheDocument();
 
     fireEvent.change(end, { target: { value: '2026-12-11' } });
+    expect(periodSummary()).toHaveTextContent('Personalizado · Até 11/12/2026');
     expect(codes()).toEqual([action('01'), action('02')]);
     expect(history.getByRole('status')).toHaveTextContent('2 entregas encontradas');
     fireEvent.change(start, { target: { value: '2026-12-11' } });
@@ -526,7 +529,9 @@ describe('Live Demo session', () => {
     );
     expect(codes()).toEqual([]);
     expect(exportButton).toBeDisabled();
+    expect(history.queryByRole('definition')).not.toBeInTheDocument();
     fireEvent.change(end, { target: { value: '' } });
+    expect(periodSummary()).toHaveTextContent('Personalizado · A partir de 12/12/2026');
     expect(codes()).toEqual([action('03')]);
     fireEvent.click(history.getByRole('button', { name: 'Limpar período' }));
     expect(codes()).toEqual([action('03'), action('01')]);
@@ -553,12 +558,12 @@ describe('Live Demo session', () => {
     try {
       vi.setSystemTime(new Date(2027, 0, 2, 0, 15));
       const shortcuts = [
-        ['Hoje', '2027-01-02'],
-        ['Últimos 7 dias', '2026-12-27'],
-        ['Últimos 30 dias', '2026-12-04'],
+        ['Hoje', '2027-01-02', '02/01/2027'],
+        ['Últimos 7 dias', '2026-12-27', 'De 27/12/2026 a 02/01/2027'],
+        ['Últimos 30 dias', '2026-12-04', 'De 04/12/2026 a 02/01/2027'],
       ] as const;
       expect(history.queryByRole('button', { pressed: true })).not.toBeInTheDocument();
-      for (const [name, expectedStart] of shortcuts) {
+      for (const [name, expectedStart, expectedDates] of shortcuts) {
         const shortcut = history.getByRole('button', { name });
         fireEvent.click(shortcut);
         expect(history.getByRole('button', { pressed: true })).toBe(shortcut);
@@ -566,15 +571,18 @@ describe('Live Demo session', () => {
         expect(end).toHaveValue('2027-01-02');
         expect(search).toHaveValue('cordoba');
         expect(sort).toHaveValue('oldest');
+        expect(periodSummary()).toHaveTextContent(`${name} · ${expectedDates}`);
       }
       fireEvent.change(start, { target: { value: '2026-12-05' } });
       expect(history.queryByRole('button', { pressed: true })).not.toBeInTheDocument();
+      expect(periodSummary()).toHaveTextContent('Personalizado · De 05/12/2026 a 02/01/2027');
       fireEvent.change(start, { target: { value: '2026-12-04' } });
       expect(history.getByRole('button', { pressed: true })).toHaveAccessibleName(
         'Últimos 30 dias',
       );
       fireEvent.click(history.getByRole('button', { name: 'Limpar período' }));
       expect(history.queryByRole('button', { pressed: true })).not.toBeInTheDocument();
+      expect(periodSummary()).toHaveTextContent('Sem filtro de período');
     } finally {
       vi.useRealTimers();
     }
