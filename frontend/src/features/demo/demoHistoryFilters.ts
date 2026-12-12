@@ -22,8 +22,7 @@ function formatDateInput(date: Date) {
   return `${year}-${month}-${day}`;
 }
 
-export function getDemoArrivalPeriod(days: number) {
-  const today = new Date();
+export function getDemoArrivalPeriod(days: number, today = new Date()) {
   const start = new Date(today);
   start.setDate(today.getDate() - (days - 1));
   return { arrivalStart: formatDateInput(start), arrivalEnd: formatDateInput(today) };

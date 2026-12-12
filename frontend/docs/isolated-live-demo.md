@@ -173,7 +173,9 @@ list. The search filters that visitor's completed deliveries by partial code
 or destination city and ignores case and accents. The arrival period uses
 inclusive start and end dates in the browser's time zone. Either date can be
 left blank. Today, Last 7 days and Last 30 days fill both dates, including
-today in each range. The period combines with the search and includes
+today in each range. The shortcut is highlighted when its range matches
+both date fields. A custom or cleared period leaves all shortcuts unselected.
+The period combines with the search and includes
 deliveries with a recorded arrival time. The history shows how many deliveries
 match the active filters for the current visitor, including zero results.
 The Clear filters button resets the search and both arrival dates together
@@ -603,6 +605,28 @@ PostgreSQL confirmou dois espaços distintos e a revogação das duas sessões
 de teste.
 
 A atualização recriou somente o Edge da demo, com o build `01fcb72a0632`
+montado em modo somente leitura. O Edge, o servidor da demo e o PostgreSQL
+ficaram saudáveis. Nenhuma porta foi publicada. Os outros nove contêineres
+conservaram IDs, imagens, estados, redes e vínculos de portas.
+
+### Validação do destaque do atalho ativo no navegador em 12/12/2026
+
+Duas sessões independentes do Chromium acessaram o Edge HTTPS da demo local
+via TLS 1.3. Os visitantes alternaram entre **Hoje**, **Últimos 7 dias** e
+**Últimos 30 dias**, usando teclado no desktop e toque no celular. Em cada
+sessão, o atalho correspondente às duas datas ganhou um fundo distinto e
+ficou marcado como pressionado por meio de `aria-pressed`. A seleção e os
+resultados de um visitante foram preservados enquanto o outro alterava o
+próprio período.
+
+Editar as datas para um intervalo personalizado ou limpar o período removeu
+o destaque. Preencher manualmente as datas de um atalho voltou a destacá-lo.
+Ao recarregar na mesma sessão, o período foi restaurado e o botão
+correspondente voltou a aparecer em destaque. Uma consulta de leitura ao
+PostgreSQL confirmou dois espaços distintos e a revogação das duas sessões
+de teste.
+
+A atualização recriou somente o Edge da demo, com o build `b9dc81cda0db`
 montado em modo somente leitura. O Edge, o servidor da demo e o PostgreSQL
 ficaram saudáveis. Nenhuma porta foi publicada. Os outros nove contêineres
 conservaram IDs, imagens, estados, redes e vínculos de portas.

@@ -557,13 +557,24 @@ describe('Live Demo session', () => {
         ['Últimos 7 dias', '2026-12-27'],
         ['Últimos 30 dias', '2026-12-04'],
       ] as const;
+      expect(history.queryByRole('button', { pressed: true })).not.toBeInTheDocument();
       for (const [name, expectedStart] of shortcuts) {
-        fireEvent.click(history.getByRole('button', { name }));
+        const shortcut = history.getByRole('button', { name });
+        fireEvent.click(shortcut);
+        expect(history.getByRole('button', { pressed: true })).toBe(shortcut);
         expect(start).toHaveValue(expectedStart);
         expect(end).toHaveValue('2027-01-02');
         expect(search).toHaveValue('cordoba');
         expect(sort).toHaveValue('oldest');
       }
+      fireEvent.change(start, { target: { value: '2026-12-05' } });
+      expect(history.queryByRole('button', { pressed: true })).not.toBeInTheDocument();
+      fireEvent.change(start, { target: { value: '2026-12-04' } });
+      expect(history.getByRole('button', { pressed: true })).toHaveAccessibleName(
+        'Últimos 30 dias',
+      );
+      fireEvent.click(history.getByRole('button', { name: 'Limpar período' }));
+      expect(history.queryByRole('button', { pressed: true })).not.toBeInTheDocument();
     } finally {
       vi.useRealTimers();
     }

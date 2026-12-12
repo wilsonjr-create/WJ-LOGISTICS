@@ -225,6 +225,7 @@ export function DemoWorkspacePanel({
   const query = normalizeSearch(historySearch);
   const startDay = Number(arrivalStart.replaceAll('-', ''));
   const endDay = Number(arrivalEnd.replaceAll('-', ''));
+  const shortcutDate = new Date();
   const hasPeriod = Boolean(arrivalStart || arrivalEnd);
   const invalidPeriod = Boolean(arrivalStart && arrivalEnd && startDay > endDay);
   const matchingHistory =
@@ -487,18 +488,24 @@ export function DemoWorkspacePanel({
           <fieldset className="mt-4">
             <legend className="text-sm font-medium">{text.arrivalPeriod}</legend>
             <div className="mt-2 flex flex-wrap gap-2">
-              {arrivalShortcuts.map((days) => (
-                <Button
-                  key={days}
-                  variant="secondary"
-                  onClick={() => {
-                    updateHistoryFilters(getDemoArrivalPeriod(days));
-                    closeHistoryRoute();
-                  }}
-                >
-                  {text.arrivalShortcuts[days]}
-                </Button>
-              ))}
+              {arrivalShortcuts.map((days) => {
+                const period = getDemoArrivalPeriod(days, shortcutDate);
+                const active =
+                  arrivalStart === period.arrivalStart && arrivalEnd === period.arrivalEnd;
+                return (
+                  <Button
+                    key={days}
+                    variant={active ? 'primary' : 'secondary'}
+                    aria-pressed={active}
+                    onClick={() => {
+                      updateHistoryFilters(getDemoArrivalPeriod(days));
+                      closeHistoryRoute();
+                    }}
+                  >
+                    {text.arrivalShortcuts[days]}
+                  </Button>
+                );
+              })}
             </div>
             <div className="mt-2 flex flex-wrap items-end gap-3">
               <label className="block w-full max-w-44 text-sm text-wj-silver">
