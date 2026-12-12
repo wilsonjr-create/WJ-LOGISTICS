@@ -6,6 +6,7 @@ export interface DemoHistoryFilters {
   arrivalStart: string;
   arrivalEnd: string;
   newestFirst: boolean;
+  panelExpanded: boolean;
 }
 
 const defaultFilters: DemoHistoryFilters = {
@@ -13,6 +14,7 @@ const defaultFilters: DemoHistoryFilters = {
   arrivalStart: '',
   arrivalEnd: '',
   newestFirst: true,
+  panelExpanded: true,
 };
 
 function formatDateInput(date: Date) {
@@ -36,9 +38,10 @@ export function readDemoHistoryFilters(workspaceId: string): DemoHistoryFilters 
       arrivalStart?: unknown;
       arrivalEnd?: unknown;
       newestFirst?: unknown;
+      panelExpanded?: unknown;
     } | null;
     if (stored?.workspaceId === workspaceId) {
-      const { search, arrivalStart, arrivalEnd, newestFirst } = stored;
+      const { search, arrivalStart, arrivalEnd, newestFirst, panelExpanded } = stored;
       if (
         typeof search === 'string' &&
         typeof arrivalStart === 'string' &&
@@ -47,7 +50,14 @@ export function readDemoHistoryFilters(workspaceId: string): DemoHistoryFilters 
         dateInputValue.test(arrivalEnd) &&
         typeof newestFirst === 'boolean'
       ) {
-        return { search, arrivalStart, arrivalEnd, newestFirst };
+        return {
+          search,
+          arrivalStart,
+          arrivalEnd,
+          newestFirst,
+          panelExpanded:
+            typeof panelExpanded === 'boolean' ? panelExpanded : defaultFilters.panelExpanded,
+        };
       }
     }
   } catch {

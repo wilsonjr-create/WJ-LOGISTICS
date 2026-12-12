@@ -171,7 +171,7 @@ describe('Live Demo session', () => {
     expect(screen.queryByText('Tarancón')).not.toBeInTheDocument();
   });
 
-  it('restores the arrival and its history filters after reload, then clears them at logout', async () => {
+  it('restores the arrival, history filters and collapsed panel after reload, then clears them at logout', async () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
       {} as CanvasRenderingContext2D,
     );
@@ -243,6 +243,7 @@ describe('Live Demo session', () => {
     fireEvent.change(beforeReload.from, { target: { value: date } });
     fireEvent.change(beforeReload.to, { target: { value: date } });
     fireEvent.change(beforeReload.sort, { target: { value: 'oldest' } });
+    fireEvent.click(within(history()).getByRole('button', { name: 'Recolher filtros' }));
 
     unmount();
     fetch
@@ -258,6 +259,12 @@ describe('Live Demo session', () => {
     expect(screen.getByRole('button', { name: /WJ-00000000-02/ })).toHaveTextContent('Em trânsito');
     expect(screen.getByText('Entregues', { selector: 'dt' }).parentElement).toHaveTextContent('1');
     expect(history().querySelector('time')).toHaveAttribute('datetime', arrival);
+    const collapsedHistory = within(history());
+    const expand = collapsedHistory.getByRole('button', { name: 'Expandir filtros' });
+    expect(expand).toHaveAttribute('aria-expanded', 'false');
+    expect(collapsedHistory.queryByRole('searchbox')).not.toBeInTheDocument();
+    expect(collapsedHistory.getByText(delivery.reference, { selector: 'dd' })).toBeVisible();
+    fireEvent.click(expand);
     const afterReload = historyControls();
     expect(afterReload.search).toHaveValue(delivery.reference);
     expect(afterReload.from).toHaveValue(date);
@@ -276,6 +283,7 @@ describe('Live Demo session', () => {
       arrivalStart: '',
       arrivalEnd: '',
       newestFirst: true,
+      panelExpanded: true,
     });
     expect(
       screen.queryByRole('region', { name: 'Histórico de entregas concluídas' }),
@@ -290,6 +298,7 @@ describe('Live Demo session', () => {
       arrivalStart: '2026-12-10',
       arrivalEnd: '2026-12-11',
       newestFirst: false,
+      panelExpanded: false,
     });
     vi.stubGlobal(
       'fetch',
@@ -307,8 +316,29 @@ describe('Live Demo session', () => {
     expect(history.getByLabelText('Data inicial')).toHaveValue('');
     expect(history.getByLabelText('Data final')).toHaveValue('');
     expect(history.getByRole('combobox', { name: 'Ordenar por chegada' })).toHaveValue('newest');
+    expect(history.getByRole('button', { name: 'Recolher filtros' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
     expect(screen.getByText('Entregues', { selector: 'dt' }).parentElement).toHaveTextContent('0');
     expect(screen.getByText('0 entregas encontradas')).toBeVisible();
+  });
+
+  it('keeps older saved filters and defaults their panel to expanded', () => {
+    const filters = {
+      search: 'Valencia',
+      arrivalStart: '2026-12-10',
+      arrivalEnd: '2026-12-11',
+      newestFirst: false,
+    };
+    sessionStorage.setItem(
+      'wj-logistics-demo-history-filters-v1',
+      JSON.stringify({ workspaceId: session.workspaceId, ...filters }),
+    );
+    expect(readDemoHistoryFilters(session.workspaceId)).toEqual({
+      ...filters,
+      panelExpanded: true,
+    });
   });
 
   it('keeps older completions without inventing arrival times', async () => {

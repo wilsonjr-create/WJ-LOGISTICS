@@ -177,8 +177,9 @@ today in each range. The shortcut is highlighted when its range matches
 both date fields. A custom or cleared period leaves all shortcuts unselected.
 The history summary shows the current search, arrival period, sort order and
 number of deliveries matching the visitor's filters, including zero results.
-The filter controls start expanded. Visitors can collapse them while keeping
-the summary and the filtered results visible.
+The filter controls start expanded in a new session. Visitors can collapse
+them while keeping the summary and filtered results visible. The panel
+restores its expanded or collapsed state after a reload in the same session.
 It shows the shortcut or custom dates, including ranges with only a start or
 end date, and indicates when the search or period is clear. The period
 combines with the search and includes deliveries with a recorded arrival time.
@@ -719,6 +720,26 @@ sessões de teste. A atualização recriou somente o Edge da demo, com o build
 e o PostgreSQL ficaram saudáveis. Nenhuma porta foi publicada. Os outros
 nove contêineres conservaram IDs, imagens, estados, redes e vínculos de
 portas.
+
+### Validação da persistência do painel de filtros no navegador em 12/12/2026
+
+Duas sessões independentes do Chromium acessaram o Edge HTTPS da demo local
+via TLS 1.3, uma em modo desktop e outra em modo celular. Com filtros
+diferentes, os visitantes deixaram um painel recolhido e o outro expandido.
+Após recarregar, cada sessão manteve seu estado. Eles inverteram os estados
+e repetiram o teste com o mesmo resultado.
+
+Com o painel recolhido, o resumo e a lista filtrada permaneceram visíveis.
+Ao expandir os controles, cada visitante encontrou a busca, as datas e a
+ordenação da própria sessão. Encerrar uma sessão com o painel recolhido e
+iniciar outra na mesma aba abriu o painel expandido, com os filtros padrão.
+
+Uma consulta de leitura ao PostgreSQL confirmou três espaços distintos e
+a revogação das três sessões de teste. A atualização recriou somente o
+Edge da demo, com o build `86e5be9dfb8f` montado em modo somente leitura.
+O Edge, o servidor da demo e o PostgreSQL ficaram saudáveis. Nenhuma porta
+foi publicada. Os outros nove contêineres conservaram IDs, imagens,
+estados, redes e vínculos de portas.
 
 ## Implementation boundaries
 

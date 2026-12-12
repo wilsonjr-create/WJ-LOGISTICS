@@ -261,9 +261,14 @@ export function DemoWorkspacePanel({
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [expanded, setExpanded] = useState<{ id: string; list: DeliveryList }>();
-  const [historyFiltersExpanded, setHistoryFiltersExpanded] = useState(true);
   const [historyFilters, setHistoryFilters] = useState(() => readDemoHistoryFilters(workspaceId));
-  const { search: historySearch, newestFirst, arrivalStart, arrivalEnd } = historyFilters;
+  const {
+    search: historySearch,
+    newestFirst,
+    arrivalStart,
+    arrivalEnd,
+    panelExpanded,
+  } = historyFilters;
   const [pendingExport, setPendingExport] = useState<HistoryDocument>();
   const [failedExport, setFailedExport] = useState<HistoryDocument>();
   const historyExport = useRef<AbortController | null>(null);
@@ -510,11 +515,11 @@ export function DemoWorkspacePanel({
             <div className="ml-auto flex flex-wrap items-center gap-2">
               <Button
                 variant="ghost"
-                aria-expanded={historyFiltersExpanded}
+                aria-expanded={panelExpanded}
                 aria-controls="demo-delivery-history-filters"
-                onClick={() => setHistoryFiltersExpanded((previous) => !previous)}
+                onClick={() => updateHistoryFilters({ panelExpanded: !panelExpanded })}
               >
-                {historyFiltersExpanded ? text.hideHistoryFilters : text.showHistoryFilters}
+                {panelExpanded ? text.hideHistoryFilters : text.showHistoryFilters}
               </Button>
               <DemoHistoryExportMenu
                 label={text.exportMenu}
@@ -533,7 +538,7 @@ export function DemoWorkspacePanel({
               {failedExport === 'pdf' ? text.pdfExportFailed : text.excelExportFailed}
             </p>
           )}
-          <div id="demo-delivery-history-filters" hidden={!historyFiltersExpanded}>
+          <div id="demo-delivery-history-filters" hidden={!panelExpanded}>
             <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
               <label className="block w-full max-w-md text-sm text-wj-silver">
                 {text.historySearch}
