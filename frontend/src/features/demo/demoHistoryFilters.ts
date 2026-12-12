@@ -15,6 +15,20 @@ const defaultFilters: DemoHistoryFilters = {
   newestFirst: true,
 };
 
+function formatDateInput(date: Date) {
+  const year = String(date.getFullYear()).padStart(4, '0');
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+export function getDemoArrivalPeriod(days: number) {
+  const today = new Date();
+  const start = new Date(today);
+  start.setDate(today.getDate() - (days - 1));
+  return { arrivalStart: formatDateInput(start), arrivalEnd: formatDateInput(today) };
+}
+
 export function readDemoHistoryFilters(workspaceId: string): DemoHistoryFilters {
   try {
     const stored = JSON.parse(sessionStorage.getItem(storageKey) ?? 'null') as {

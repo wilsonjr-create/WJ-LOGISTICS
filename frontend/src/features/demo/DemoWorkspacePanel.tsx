@@ -5,7 +5,11 @@ import { DemoDeliveryMap } from './DemoDeliveryMap';
 import { DemoHistoryExportMenu } from './DemoHistoryExportMenu';
 import type { HistoryExportFormat } from './DemoHistoryExportMenu';
 import { serializeDemoHistoryCsv } from './demoHistoryCsv';
-import { readDemoHistoryFilters, writeDemoHistoryFilters } from './demoHistoryFilters';
+import {
+  getDemoArrivalPeriod,
+  readDemoHistoryFilters,
+  writeDemoHistoryFilters,
+} from './demoHistoryFilters';
 import type { DemoHistoryFilters } from './demoHistoryFilters';
 import {
   readDemoCompletions,
@@ -48,6 +52,7 @@ const copy = {
     historyCsvName: 'delivery-history.csv',
     historyExportHeaders: ['Code', 'Origin', 'Destination', 'Arrival (UTC)'] as const,
     arrivalPeriod: 'Arrival period',
+    arrivalShortcuts: { 1: 'Today', 7: 'Last 7 days', 30: 'Last 30 days' },
     arrivalStart: 'Start date',
     arrivalEnd: 'End date',
     clearPeriod: 'Clear period',
@@ -88,6 +93,7 @@ const copy = {
     historyCsvName: 'historico-de-entregas.csv',
     historyExportHeaders: ['Código', 'Origem', 'Destino', 'Chegada (UTC)'] as const,
     arrivalPeriod: 'Período de chegada',
+    arrivalShortcuts: { 1: 'Hoje', 7: 'Últimos 7 dias', 30: 'Últimos 30 dias' },
     arrivalStart: 'Data inicial',
     arrivalEnd: 'Data final',
     clearPeriod: 'Limpar período',
@@ -128,6 +134,7 @@ const copy = {
     historyCsvName: 'historial-de-entregas.csv',
     historyExportHeaders: ['Código', 'Origen', 'Destino', 'Llegada (UTC)'] as const,
     arrivalPeriod: 'Período de llegada',
+    arrivalShortcuts: { 1: 'Hoy', 7: 'Últimos 7 días', 30: 'Últimos 30 días' },
     arrivalStart: 'Fecha inicial',
     arrivalEnd: 'Fecha final',
     clearPeriod: 'Borrar período',
@@ -146,6 +153,8 @@ const statusTheme: Record<DeliveryStatus, string> = {
 
 type DeliveryList = 'deliveries' | 'history';
 type HistoryDocument = Exclude<HistoryExportFormat, 'csv'>;
+
+const arrivalShortcuts = [1, 7, 30] as const;
 
 const historyInputClass =
   'mt-2 min-h-11 w-full rounded-md border border-wj-border bg-wj-background px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wj-steel';
@@ -477,6 +486,20 @@ export function DemoWorkspacePanel({
           </div>
           <fieldset className="mt-4">
             <legend className="text-sm font-medium">{text.arrivalPeriod}</legend>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {arrivalShortcuts.map((days) => (
+                <Button
+                  key={days}
+                  variant="secondary"
+                  onClick={() => {
+                    updateHistoryFilters(getDemoArrivalPeriod(days));
+                    closeHistoryRoute();
+                  }}
+                >
+                  {text.arrivalShortcuts[days]}
+                </Button>
+              ))}
+            </div>
             <div className="mt-2 flex flex-wrap items-end gap-3">
               <label className="block w-full max-w-44 text-sm text-wj-silver">
                 {text.arrivalStart}

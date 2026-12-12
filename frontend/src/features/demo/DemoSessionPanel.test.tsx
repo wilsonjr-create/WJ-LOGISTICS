@@ -547,6 +547,26 @@ describe('Live Demo session', () => {
     expect(sort).toHaveValue('oldest');
     expect(codes()).toEqual([action('01'), action('02'), action('03'), action('04')]);
     expect(history.getByRole('status')).toHaveTextContent('4 entregas encontradas');
+
+    fireEvent.change(search, { target: { value: 'cordoba' } });
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date(2027, 0, 2, 0, 15));
+      const shortcuts = [
+        ['Hoje', '2027-01-02'],
+        ['Últimos 7 dias', '2026-12-27'],
+        ['Últimos 30 dias', '2026-12-04'],
+      ] as const;
+      for (const [name, expectedStart] of shortcuts) {
+        fireEvent.click(history.getByRole('button', { name }));
+        expect(start).toHaveValue(expectedStart);
+        expect(end).toHaveValue('2027-01-02');
+        expect(search).toHaveValue('cordoba');
+        expect(sort).toHaveValue('oldest');
+      }
+    } finally {
+      vi.useRealTimers();
+    }
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 
