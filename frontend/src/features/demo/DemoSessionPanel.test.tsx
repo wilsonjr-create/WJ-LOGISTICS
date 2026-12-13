@@ -290,7 +290,7 @@ describe('Live Demo session', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('keeps an unused history reset available after reloading the same session', async () => {
+  it('keeps Undo and Redo available after reloading the same session', async () => {
     const fetch = vi
       .fn()
       .mockImplementation((path: string) =>
@@ -317,7 +317,7 @@ describe('Live Demo session', () => {
     expect(beforeReload.getByRole('button', { name: 'Desfazer' })).toHaveFocus();
 
     unmount();
-    render(<DemoSessionPanel language="pt" />);
+    const { unmount: unmountReloaded } = render(<DemoSessionPanel language="pt" />);
     const afterReload = await history();
     const undo = afterReload.getByRole('button', { name: 'Desfazer' });
     const expand = afterReload.getByRole('button', { name: 'Expandir filtros' });
@@ -325,8 +325,8 @@ describe('Live Demo session', () => {
     expect(afterReload.getByText('Sem busca', { selector: 'dd' })).toBeVisible();
 
     fireEvent.click(undo);
-    expect(undo).not.toBeInTheDocument();
-    expect(expand).toHaveFocus();
+    expect(afterReload.queryByRole('button', { name: 'Desfazer' })).not.toBeInTheDocument();
+    expect(afterReload.getByRole('button', { name: 'Refazer' })).toHaveFocus();
     expect(expand).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(expand);
     expect(afterReload.getByRole('searchbox')).toHaveValue('Valencia');
@@ -336,7 +336,28 @@ describe('Live Demo session', () => {
       'oldest',
     );
     expect(readDemoHistoryFilters(session.workspaceId).filtersBeforeReset).toBeUndefined();
-    expect(fetch).toHaveBeenCalledTimes(4);
+    fireEvent.click(afterReload.getByRole('button', { name: 'Recolher filtros' }));
+
+    unmountReloaded();
+    render(<DemoSessionPanel language="pt" />);
+    const restoredRedo = await history();
+    const redo = restoredRedo.getByRole('button', { name: 'Refazer' });
+    expect(redo).not.toHaveFocus();
+    fireEvent.click(redo);
+    expect(restoredRedo.queryByRole('button', { name: 'Refazer' })).not.toBeInTheDocument();
+    expect(restoredRedo.getByRole('button', { name: 'Desfazer' })).toHaveFocus();
+    expect(restoredRedo.getByRole('button', { name: 'Expandir filtros' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+    fireEvent.click(restoredRedo.getByRole('button', { name: 'Expandir filtros' }));
+    expect(restoredRedo.getByRole('searchbox')).toHaveValue('');
+    expect(restoredRedo.getByLabelText('Data inicial')).toHaveValue('');
+    expect(restoredRedo.getByLabelText('Data final')).toHaveValue('');
+    expect(restoredRedo.getByRole('combobox', { name: 'Ordenar por chegada' })).toHaveValue(
+      'newest',
+    );
+    expect(fetch).toHaveBeenCalledTimes(6);
   });
 
   it('ignores delivery completions, history filters and undo from a different workspace', async () => {
@@ -802,8 +823,8 @@ describe('Live Demo session', () => {
 
     fireEvent.click(collapse);
     fireEvent.click(undo);
-    expect(undo).not.toBeInTheDocument();
-    expect(expand).toHaveFocus();
+    expect(history.queryByRole('button', { name: 'Desfazer' })).not.toBeInTheDocument();
+    expect(history.getByRole('button', { name: 'Refazer' })).toHaveFocus();
     expect(expand).toHaveAttribute('aria-expanded', 'false');
     expect(summaryValue('Busca')).toHaveTextContent('cordoba');
     expect(periodSummary()?.textContent).toBe(selectedPeriod);
@@ -815,9 +836,11 @@ describe('Live Demo session', () => {
     expect(start).toHaveValue('2026-12-11');
     expect(end).toHaveValue('2026-12-12');
     expect(sort).toHaveValue('oldest');
+    fireEvent.change(search, { target: { value: 'bilbao' } });
+    expect(history.queryByRole('button', { name: 'Refazer' })).not.toBeInTheDocument();
     fireEvent.click(restoreDefaults);
     expect(history.getByRole('button', { name: 'Desfazer' })).toBeVisible();
-    fireEvent.change(search, { target: { value: 'bilbao' } });
+    fireEvent.change(search, { target: { value: 'cordoba' } });
     expect(history.queryByRole('button', { name: 'Desfazer' })).not.toBeInTheDocument();
     expect(fetch).toHaveBeenCalledTimes(2);
   });

@@ -11,6 +11,7 @@ export interface DemoHistoryCriteria {
 export interface DemoHistoryFilters extends DemoHistoryCriteria {
   panelExpanded: boolean;
   filtersBeforeReset?: DemoHistoryCriteria | undefined;
+  canRedoReset?: true | undefined;
 }
 
 const defaultFilters: DemoHistoryFilters = {
@@ -58,16 +59,19 @@ export function readDemoHistoryFilters(workspaceId: string): DemoHistoryFilters 
       workspaceId?: unknown;
       panelExpanded?: unknown;
       filtersBeforeReset?: unknown;
+      canRedoReset?: unknown;
     } | null;
     if (stored?.workspaceId === workspaceId) {
       const criteria = readCriteria(stored);
       if (criteria) {
-        const { panelExpanded, filtersBeforeReset } = stored;
+        const { panelExpanded } = stored;
+        const filtersBeforeReset = readCriteria(stored.filtersBeforeReset);
         return {
           ...criteria,
           panelExpanded:
             typeof panelExpanded === 'boolean' ? panelExpanded : defaultFilters.panelExpanded,
-          filtersBeforeReset: readCriteria(filtersBeforeReset),
+          filtersBeforeReset,
+          canRedoReset: !filtersBeforeReset && stored.canRedoReset === true ? true : undefined,
         };
       }
     }

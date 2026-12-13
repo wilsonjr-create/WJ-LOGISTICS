@@ -194,8 +194,10 @@ arrivals first even when the panel is collapsed. It preserves the search,
 dates and panel state. Restore default filters clears the search and both
 dates and restores newest arrivals first in one action. Undo restores the
 previous search, dates and sort order even after a page reload in the same
-visitor session. Undo is available until used, a filter changes or the
-session ends. Both actions keep the panel expanded or collapsed.
+visitor session. After Undo, Redo reapplies the defaults and makes Undo
+available again. The available action survives a reload in the same
+session. Editing a filter or ending the session clears the action. These
+actions keep the panel expanded or collapsed.
 Deliveries without a recorded arrival stay
 at the end in either order. The Export menu offers CSV, PDF and Excel for the
 currently visible history and preserves its order. The files contain the
@@ -868,6 +870,27 @@ mesmo após nova recarga. Encerrar a sessão removeu a ação ainda pendente.
 Restaurar e desfazer não fizeram chamadas à API.
 
 A demo local serviu o build `6581a440c67b` em modo somente leitura. O Edge,
+o servidor da demo e o PostgreSQL ficaram saudáveis. Uma consulta de
+leitura ao PostgreSQL confirmou dois espaços distintos e a revogação das
+duas sessões de teste. Nenhuma porta foi publicada, e os outros nove
+contêineres conservaram IDs, imagens, estados, redes e vínculos de portas.
+
+### Validação do botão Refazer no navegador em 13/12/2026
+
+Dois visitantes usaram contextos independentes do Chromium pelo Edge HTTPS
+da demo local com TLS 1.3. Com filtros diferentes e os painéis recolhidos,
+ambos restauraram os padrões e acionaram **Desfazer**. O botão **Refazer**
+apareceu no resumo e continuou disponível ao recarregar na mesma sessão.
+
+Pelo teclado no desktop e por toque no celular, cada visitante usou
+**Refazer** para limpar a própria busca e o próprio período e voltar à ordem
+das chegadas mais recentes primeiro. O painel continuou recolhido. A outra
+sessão manteve seus filtros e a opção **Refazer** até o próprio visitante
+acioná-la. **Desfazer** voltou a ficar disponível depois de **Refazer**.
+Editar um filtro ou encerrar a sessão removeu a ação pendente. As ações de
+restaurar, desfazer e refazer não fizeram chamadas à API.
+
+A demo local serviu o build `048770fcaa6b` em modo somente leitura. O Edge,
 o servidor da demo e o PostgreSQL ficaram saudáveis. Uma consulta de
 leitura ao PostgreSQL confirmou dois espaços distintos e a revogação das
 duas sessões de teste. Nenhuma porta foi publicada, e os outros nove

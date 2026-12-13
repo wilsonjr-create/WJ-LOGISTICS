@@ -73,6 +73,7 @@ const copy = {
     restoreSort: 'Restore default sort',
     restoreDefaults: 'Restore default filters',
     undoRestoreDefaults: 'Undo',
+    redoRestoreDefaults: 'Redo',
     invalidPeriod: 'The end date must be on or after the start date.',
     arrivedAt: 'Arrival',
     arrivalUnrecorded: 'Arrival time not recorded',
@@ -130,6 +131,7 @@ const copy = {
     restoreSort: 'Restaurar ordenação padrão',
     restoreDefaults: 'Restaurar filtros padrão',
     undoRestoreDefaults: 'Desfazer',
+    redoRestoreDefaults: 'Refazer',
     invalidPeriod: 'A data final deve ser igual ou posterior à data inicial.',
     arrivedAt: 'Chegada',
     arrivalUnrecorded: 'Horário de chegada não registrado',
@@ -187,6 +189,7 @@ const copy = {
     restoreSort: 'Restaurar orden predeterminado',
     restoreDefaults: 'Restaurar filtros predeterminados',
     undoRestoreDefaults: 'Deshacer',
+    redoRestoreDefaults: 'Rehacer',
     invalidPeriod: 'La fecha final debe ser igual o posterior a la fecha inicial.',
     arrivedAt: 'Llegada',
     arrivalUnrecorded: 'Hora de llegada sin registrar',
@@ -282,6 +285,7 @@ export function DemoWorkspacePanel({
     arrivalEnd,
     panelExpanded,
     filtersBeforeReset,
+    canRedoReset,
   } = historyFilters;
   const [pendingExport, setPendingExport] = useState<HistoryDocument>();
   const [failedExport, setFailedExport] = useState<HistoryDocument>();
@@ -289,7 +293,7 @@ export function DemoWorkspacePanel({
   const historySearchInput = useRef<HTMLInputElement>(null);
   const historyArrivalStartInput = useRef<HTMLInputElement>(null);
   const historySortInput = useRef<HTMLSelectElement>(null);
-  const focusUndoAfterReset = useRef(false);
+  const focusHistoryResetAction = useRef(false);
   const deliveries = scenario?.map((delivery): DemoDelivery =>
     delivery.status === 'IN_TRANSIT' && completed.has(delivery.id)
       ? { ...delivery, status: 'DELIVERED' }
@@ -383,11 +387,11 @@ export function DemoWorkspacePanel({
   useEffect(() => () => historyExport.current?.abort(), []);
 
   useEffect(() => {
-    if (filtersBeforeReset && focusUndoAfterReset.current) {
-      focusUndoAfterReset.current = false;
-      document.getElementById('demo-delivery-history-undo-reset')?.focus();
+    if (focusHistoryResetAction.current) {
+      focusHistoryResetAction.current = false;
+      document.getElementById('demo-delivery-history-reset-action')?.focus();
     }
-  }, [filtersBeforeReset]);
+  }, [filtersBeforeReset, canRedoReset]);
 
   function closeHistoryRoute() {
     setExpanded((previous) => (previous?.list === 'history' ? undefined : previous));
@@ -400,7 +404,7 @@ export function DemoWorkspacePanel({
   }
 
   function updateHistoryFilters(changes: Partial<DemoHistoryCriteria>) {
-    saveHistoryFilters({ ...changes, filtersBeforeReset: undefined });
+    saveHistoryFilters({ ...changes, filtersBeforeReset: undefined, canRedoReset: undefined });
   }
 
   function clearHistoryFilters(
@@ -413,13 +417,20 @@ export function DemoWorkspacePanel({
   }
 
   function restoreDefaultHistoryFilters() {
-    focusUndoAfterReset.current = true;
+    focusHistoryResetAction.current = true;
     saveHistoryFilters({
       search: '',
       ...emptyArrivalPeriod,
       newestFirst: true,
       filtersBeforeReset: { search: historySearch, arrivalStart, arrivalEnd, newestFirst },
+      canRedoReset: undefined,
     });
+    closeHistoryRoute();
+  }
+
+  function undoHistoryReset(previousFilters: DemoHistoryCriteria) {
+    focusHistoryResetAction.current = true;
+    saveHistoryFilters({ ...previousFilters, filtersBeforeReset: undefined, canRedoReset: true });
     closeHistoryRoute();
   }
 
@@ -736,13 +747,17 @@ export function DemoWorkspacePanel({
             >
               {text.restoreDefaults}
             </Button>
-            {filtersBeforeReset && (
+            {(filtersBeforeReset || canRedoReset) && (
               <Button
-                id="demo-delivery-history-undo-reset"
+                id="demo-delivery-history-reset-action"
                 variant="ghost"
-                onClick={() => clearHistoryFilters(filtersBeforeReset)}
+                onClick={
+                  filtersBeforeReset
+                    ? () => undoHistoryReset(filtersBeforeReset)
+                    : restoreDefaultHistoryFilters
+                }
               >
-                {text.undoRestoreDefaults}
+                {filtersBeforeReset ? text.undoRestoreDefaults : text.redoRestoreDefaults}
               </Button>
             )}
           </div>
