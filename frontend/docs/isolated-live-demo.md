@@ -193,8 +193,9 @@ first. The Restore default sort button beside the summary restores newest
 arrivals first even when the panel is collapsed. It preserves the search,
 dates and panel state. Restore default filters clears the search and both
 dates and restores newest arrivals first in one action. Undo restores the
-previous search, dates and sort order until the visitor changes a filter or
-leaves the page. Both actions keep the panel expanded or collapsed.
+previous search, dates and sort order even after a page reload in the same
+visitor session. Undo is available until used, a filter changes or the
+session ends. Both actions keep the panel expanded or collapsed.
 Deliveries without a recorded arrival stay
 at the end in either order. The Export menu offers CSV, PDF and Excel for the
 currently visible history and preserves its order. The files contain the
@@ -851,6 +852,26 @@ da demo, com o build `214a79982a02` montado em modo somente leitura. O Edge,
 o servidor da demo e o PostgreSQL ficaram saudáveis. Nenhuma porta foi
 publicada. Os outros nove contêineres conservaram IDs, imagens, estados,
 redes e vínculos de portas.
+
+### Validação da persistência do botão Desfazer no navegador em 13/12/2026
+
+Dois visitantes usaram contextos independentes do Chromium pelo Edge HTTPS
+da demo local, com TLS 1.3. Com os painéis recolhidos, ambos acionaram
+**Restaurar filtros padrão** e recarregaram a página na mesma sessão.
+O botão **Desfazer** continuou disponível sem receber foco na recarga.
+
+Pelo teclado no desktop e por toque no celular, cada visitante recuperou
+a própria busca, o período, a ordenação e os resultados. Desfazer em uma
+sessão preservou a ação pendente na outra, e os painéis continuaram
+recolhidos. Usar **Desfazer** ou editar um filtro fez a opção desaparecer
+mesmo após nova recarga. Encerrar a sessão removeu a ação ainda pendente.
+Restaurar e desfazer não fizeram chamadas à API.
+
+A demo local serviu o build `6581a440c67b` em modo somente leitura. O Edge,
+o servidor da demo e o PostgreSQL ficaram saudáveis. Uma consulta de
+leitura ao PostgreSQL confirmou dois espaços distintos e a revogação das
+duas sessões de teste. Nenhuma porta foi publicada, e os outros nove
+contêineres conservaram IDs, imagens, estados, redes e vínculos de portas.
 
 ## Implementation boundaries
 

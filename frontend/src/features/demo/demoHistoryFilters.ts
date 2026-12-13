@@ -1,12 +1,16 @@
 const storageKey = 'wj-logistics-demo-history-filters-v1';
 const dateInputValue = /^(?:\d{4,}-\d{2}-\d{2})?$/;
 
-export interface DemoHistoryFilters {
+export interface DemoHistoryCriteria {
   search: string;
   arrivalStart: string;
   arrivalEnd: string;
   newestFirst: boolean;
+}
+
+export interface DemoHistoryFilters extends DemoHistoryCriteria {
   panelExpanded: boolean;
+  filtersBeforeReset?: DemoHistoryCriteria | undefined;
 }
 
 const defaultFilters: DemoHistoryFilters = {
@@ -30,33 +34,40 @@ export function getDemoArrivalPeriod(days: number, today = new Date()) {
   return { arrivalStart: formatDateInput(start), arrivalEnd: formatDateInput(today) };
 }
 
+function readCriteria(value: unknown): DemoHistoryCriteria | undefined {
+  if (!value || typeof value !== 'object') return undefined;
+  const { search, arrivalStart, arrivalEnd, newestFirst } = value as Partial<
+    Record<keyof DemoHistoryCriteria, unknown>
+  >;
+  if (
+    typeof search !== 'string' ||
+    typeof arrivalStart !== 'string' ||
+    !dateInputValue.test(arrivalStart) ||
+    typeof arrivalEnd !== 'string' ||
+    !dateInputValue.test(arrivalEnd) ||
+    typeof newestFirst !== 'boolean'
+  ) {
+    return undefined;
+  }
+  return { search, arrivalStart, arrivalEnd, newestFirst };
+}
+
 export function readDemoHistoryFilters(workspaceId: string): DemoHistoryFilters {
   try {
     const stored = JSON.parse(sessionStorage.getItem(storageKey) ?? 'null') as {
       workspaceId?: unknown;
-      search?: unknown;
-      arrivalStart?: unknown;
-      arrivalEnd?: unknown;
-      newestFirst?: unknown;
       panelExpanded?: unknown;
+      filtersBeforeReset?: unknown;
     } | null;
     if (stored?.workspaceId === workspaceId) {
-      const { search, arrivalStart, arrivalEnd, newestFirst, panelExpanded } = stored;
-      if (
-        typeof search === 'string' &&
-        typeof arrivalStart === 'string' &&
-        dateInputValue.test(arrivalStart) &&
-        typeof arrivalEnd === 'string' &&
-        dateInputValue.test(arrivalEnd) &&
-        typeof newestFirst === 'boolean'
-      ) {
+      const criteria = readCriteria(stored);
+      if (criteria) {
+        const { panelExpanded, filtersBeforeReset } = stored;
         return {
-          search,
-          arrivalStart,
-          arrivalEnd,
-          newestFirst,
+          ...criteria,
           panelExpanded:
             typeof panelExpanded === 'boolean' ? panelExpanded : defaultFilters.panelExpanded,
+          filtersBeforeReset: readCriteria(filtersBeforeReset),
         };
       }
     }

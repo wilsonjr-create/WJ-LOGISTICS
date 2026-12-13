@@ -290,7 +290,56 @@ describe('Live Demo session', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('ignores delivery completions and history filters from a different workspace', async () => {
+  it('keeps an unused history reset available after reloading the same session', async () => {
+    const fetch = vi
+      .fn()
+      .mockImplementation((path: string) =>
+        Promise.resolve(path.endsWith('/workspace') ? json(200, workspace) : json(200)),
+      );
+    vi.stubGlobal('fetch', fetch);
+    const { unmount } = render(<DemoSessionPanel language="pt" />);
+    const history = async () =>
+      within(await screen.findByRole('region', { name: 'Histórico de entregas concluídas' }));
+
+    const beforeReload = await history();
+    fireEvent.change(beforeReload.getByRole('searchbox'), { target: { value: 'Valencia' } });
+    fireEvent.change(beforeReload.getByLabelText('Data inicial'), {
+      target: { value: '2026-12-10' },
+    });
+    fireEvent.change(beforeReload.getByLabelText('Data final'), {
+      target: { value: '2026-12-11' },
+    });
+    fireEvent.change(beforeReload.getByRole('combobox', { name: 'Ordenar por chegada' }), {
+      target: { value: 'oldest' },
+    });
+    fireEvent.click(beforeReload.getByRole('button', { name: 'Recolher filtros' }));
+    fireEvent.click(beforeReload.getByRole('button', { name: 'Restaurar filtros padrão' }));
+    expect(beforeReload.getByRole('button', { name: 'Desfazer' })).toHaveFocus();
+
+    unmount();
+    render(<DemoSessionPanel language="pt" />);
+    const afterReload = await history();
+    const undo = afterReload.getByRole('button', { name: 'Desfazer' });
+    const expand = afterReload.getByRole('button', { name: 'Expandir filtros' });
+    expect(undo).not.toHaveFocus();
+    expect(afterReload.getByText('Sem busca', { selector: 'dd' })).toBeVisible();
+
+    fireEvent.click(undo);
+    expect(undo).not.toBeInTheDocument();
+    expect(expand).toHaveFocus();
+    expect(expand).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(expand);
+    expect(afterReload.getByRole('searchbox')).toHaveValue('Valencia');
+    expect(afterReload.getByLabelText('Data inicial')).toHaveValue('2026-12-10');
+    expect(afterReload.getByLabelText('Data final')).toHaveValue('2026-12-11');
+    expect(afterReload.getByRole('combobox', { name: 'Ordenar por chegada' })).toHaveValue(
+      'oldest',
+    );
+    expect(readDemoHistoryFilters(session.workspaceId).filtersBeforeReset).toBeUndefined();
+    expect(fetch).toHaveBeenCalledTimes(4);
+  });
+
+  it('ignores delivery completions, history filters and undo from a different workspace', async () => {
     const otherWorkspaceId = '00000000-0000-4000-8000-000000000002';
     rememberDemoCompletion(otherWorkspaceId, delivery.id, '2026-12-11T15:20:00.000Z');
     writeDemoHistoryFilters(otherWorkspaceId, {
@@ -299,6 +348,12 @@ describe('Live Demo session', () => {
       arrivalEnd: '2026-12-11',
       newestFirst: false,
       panelExpanded: false,
+      filtersBeforeReset: {
+        search: 'Busca anterior',
+        arrivalStart: '2026-12-09',
+        arrivalEnd: '2026-12-10',
+        newestFirst: false,
+      },
     });
     vi.stubGlobal(
       'fetch',
@@ -316,6 +371,7 @@ describe('Live Demo session', () => {
     expect(history.getByLabelText('Data inicial')).toHaveValue('');
     expect(history.getByLabelText('Data final')).toHaveValue('');
     expect(history.getByRole('combobox', { name: 'Ordenar por chegada' })).toHaveValue('newest');
+    expect(history.queryByRole('button', { name: 'Desfazer' })).not.toBeInTheDocument();
     expect(history.getByRole('button', { name: 'Recolher filtros' })).toHaveAttribute(
       'aria-expanded',
       'true',

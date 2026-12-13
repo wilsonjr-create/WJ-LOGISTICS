@@ -10,7 +10,7 @@ import {
   readDemoHistoryFilters,
   writeDemoHistoryFilters,
 } from './demoHistoryFilters';
-import type { DemoHistoryFilters } from './demoHistoryFilters';
+import type { DemoHistoryCriteria, DemoHistoryFilters } from './demoHistoryFilters';
 import {
   readDemoCompletions,
   rememberDemoCompletion,
@@ -201,7 +201,6 @@ const statusTheme: Record<DeliveryStatus, string> = {
 
 type DeliveryList = 'deliveries' | 'history';
 type HistoryDocument = Exclude<HistoryExportFormat, 'csv'>;
-type HistoryCriteria = Omit<DemoHistoryFilters, 'panelExpanded'>;
 
 const arrivalShortcuts = [1, 7, 30] as const;
 const emptyArrivalPeriod = { arrivalStart: '', arrivalEnd: '' };
@@ -276,13 +275,13 @@ export function DemoWorkspacePanel({
   const [attempt, setAttempt] = useState(0);
   const [expanded, setExpanded] = useState<{ id: string; list: DeliveryList }>();
   const [historyFilters, setHistoryFilters] = useState(() => readDemoHistoryFilters(workspaceId));
-  const [filtersBeforeReset, setFiltersBeforeReset] = useState<HistoryCriteria>();
   const {
     search: historySearch,
     newestFirst,
     arrivalStart,
     arrivalEnd,
     panelExpanded,
+    filtersBeforeReset,
   } = historyFilters;
   const [pendingExport, setPendingExport] = useState<HistoryDocument>();
   const [failedExport, setFailedExport] = useState<HistoryDocument>();
@@ -290,6 +289,7 @@ export function DemoWorkspacePanel({
   const historySearchInput = useRef<HTMLInputElement>(null);
   const historyArrivalStartInput = useRef<HTMLInputElement>(null);
   const historySortInput = useRef<HTMLSelectElement>(null);
+  const focusUndoAfterReset = useRef(false);
   const deliveries = scenario?.map((delivery): DemoDelivery =>
     delivery.status === 'IN_TRANSIT' && completed.has(delivery.id)
       ? { ...delivery, status: 'DELIVERED' }
@@ -383,7 +383,8 @@ export function DemoWorkspacePanel({
   useEffect(() => () => historyExport.current?.abort(), []);
 
   useEffect(() => {
-    if (filtersBeforeReset) {
+    if (filtersBeforeReset && focusUndoAfterReset.current) {
+      focusUndoAfterReset.current = false;
       document.getElementById('demo-delivery-history-undo-reset')?.focus();
     }
   }, [filtersBeforeReset]);
@@ -398,13 +399,12 @@ export function DemoWorkspacePanel({
     writeDemoHistoryFilters(workspaceId, nextFilters);
   }
 
-  function updateHistoryFilters(changes: Partial<HistoryCriteria>) {
-    saveHistoryFilters(changes);
-    setFiltersBeforeReset(undefined);
+  function updateHistoryFilters(changes: Partial<DemoHistoryCriteria>) {
+    saveHistoryFilters({ ...changes, filtersBeforeReset: undefined });
   }
 
   function clearHistoryFilters(
-    changes: Partial<HistoryCriteria>,
+    changes: Partial<DemoHistoryCriteria>,
     input = historySearchInput.current,
   ) {
     updateHistoryFilters(changes);
@@ -413,9 +413,14 @@ export function DemoWorkspacePanel({
   }
 
   function restoreDefaultHistoryFilters() {
-    updateHistoryFilters({ search: '', ...emptyArrivalPeriod, newestFirst: true });
+    focusUndoAfterReset.current = true;
+    saveHistoryFilters({
+      search: '',
+      ...emptyArrivalPeriod,
+      newestFirst: true,
+      filtersBeforeReset: { search: historySearch, arrivalStart, arrivalEnd, newestFirst },
+    });
     closeHistoryRoute();
-    setFiltersBeforeReset({ search: historySearch, arrivalStart, arrivalEnd, newestFirst });
   }
 
   function focusHistoryFilter(input: HTMLElement | null) {
