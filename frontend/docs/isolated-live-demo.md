@@ -197,7 +197,9 @@ previous search, dates and sort order even after a page reload in the same
 visitor session. After Undo, Redo reapplies the defaults and makes Undo
 available again. The available action survives a reload in the same
 session. Editing a filter or ending the session clears the action. These
-actions keep the panel expanded or collapsed.
+actions keep the panel expanded or collapsed. With focus in the history,
+Ctrl+Z triggers Undo and Ctrl+Y triggers Redo when the action is available.
+Filter inputs and selects keep their usual keyboard behavior.
 Deliveries without a recorded arrival stay
 at the end in either order. The Export menu offers CSV, PDF and Excel for the
 currently visible history and preserves its order. The files contain the
@@ -891,6 +893,26 @@ Editar um filtro ou encerrar a sessão removeu a ação pendente. As ações de
 restaurar, desfazer e refazer não fizeram chamadas à API.
 
 A demo local serviu o build `048770fcaa6b` em modo somente leitura. O Edge,
+o servidor da demo e o PostgreSQL ficaram saudáveis. Uma consulta de
+leitura ao PostgreSQL confirmou dois espaços distintos e a revogação das
+duas sessões de teste. Nenhuma porta foi publicada, e os outros nove
+contêineres conservaram IDs, imagens, estados, redes e vínculos de portas.
+
+### Validação dos atalhos Ctrl+Z e Ctrl+Y no navegador em 13/12/2026
+
+Dois visitantes usaram contextos independentes do Chromium pelo Edge HTTPS
+da demo local com TLS 1.3. Com o painel recolhido e o foco no histórico,
+**Ctrl+Z** recuperou a busca, o período e a ordenação anteriores de cada
+visitante. **Ctrl+Y** reaplicou os filtros padrão da própria sessão. A
+outra sessão conservou seus filtros e a ação disponível.
+
+Os atalhos funcionaram após recarregar a página na mesma sessão quando havia
+uma ação pendente. O botão exibiu o atalho disponível e recebeu o foco após
+cada ação. No campo de busca, as teclas preservaram a edição de texto.
+Pressionar **Ctrl+Z** fora do histórico manteve os filtros, e as ações
+do histórico não fizeram chamadas à API.
+
+A demo local serviu o build `447dc865e080` em modo somente leitura. O Edge,
 o servidor da demo e o PostgreSQL ficaram saudáveis. Uma consulta de
 leitura ao PostgreSQL confirmou dois espaços distintos e a revogação das
 duas sessões de teste. Nenhuma porta foi publicada, e os outros nove

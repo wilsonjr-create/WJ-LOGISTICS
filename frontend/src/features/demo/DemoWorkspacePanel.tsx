@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { KeyboardEvent } from 'react';
 import { Button } from '../../shared/components/Button';
 import type { Language } from '../institutional/content';
 import { DemoDeliveryMap } from './DemoDeliveryMap';
@@ -434,6 +435,36 @@ export function DemoWorkspacePanel({
     closeHistoryRoute();
   }
 
+  function handleHistoryKeyDown(event: KeyboardEvent<HTMLElement>) {
+    if (
+      !event.ctrlKey ||
+      event.altKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      event.defaultPrevented ||
+      event.nativeEvent.isComposing ||
+      event.repeat
+    ) {
+      return;
+    }
+    const target = event.target;
+    if (
+      target instanceof HTMLElement &&
+      (target.isContentEditable || target.closest('input, textarea, select'))
+    ) {
+      return;
+    }
+
+    const key = event.key.toLowerCase();
+    if (key === 'z' && filtersBeforeReset) {
+      event.preventDefault();
+      undoHistoryReset(filtersBeforeReset);
+    } else if (key === 'y' && canRedoReset) {
+      event.preventDefault();
+      restoreDefaultHistoryFilters();
+    }
+  }
+
   function focusHistoryFilter(input: HTMLElement | null) {
     const focusTarget = panelExpanded
       ? input
@@ -568,6 +599,7 @@ export function DemoWorkspacePanel({
         <section
           aria-labelledby="demo-delivery-history-heading"
           className="mt-6 rounded-lg border border-wj-border bg-wj-panel px-4 sm:px-5"
+          onKeyDown={handleHistoryKeyDown}
         >
           <div className="flex flex-wrap items-center justify-between gap-3 pt-4">
             <h3 id="demo-delivery-history-heading" className="text-lg font-semibold">
@@ -751,6 +783,7 @@ export function DemoWorkspacePanel({
               <Button
                 id="demo-delivery-history-reset-action"
                 variant="ghost"
+                aria-keyshortcuts={filtersBeforeReset ? 'Control+Z' : 'Control+Y'}
                 onClick={
                   filtersBeforeReset
                     ? () => undoHistoryReset(filtersBeforeReset)
@@ -758,6 +791,9 @@ export function DemoWorkspacePanel({
                 }
               >
                 {filtersBeforeReset ? text.undoRestoreDefaults : text.redoRestoreDefaults}
+                <kbd aria-hidden="true" className="text-xs text-wj-muted">
+                  {filtersBeforeReset ? 'Ctrl+Z' : 'Ctrl+Y'}
+                </kbd>
               </Button>
             )}
           </div>

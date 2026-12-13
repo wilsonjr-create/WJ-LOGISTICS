@@ -290,7 +290,7 @@ describe('Live Demo session', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('keeps Undo and Redo available after reloading the same session', async () => {
+  it('supports scoped shortcuts for Undo and Redo after reloading the same session', async () => {
     const fetch = vi
       .fn()
       .mockImplementation((path: string) =>
@@ -322,14 +322,23 @@ describe('Live Demo session', () => {
     const undo = afterReload.getByRole('button', { name: 'Desfazer' });
     const expand = afterReload.getByRole('button', { name: 'Expandir filtros' });
     expect(undo).not.toHaveFocus();
+    expect(undo).toHaveAttribute('aria-keyshortcuts', 'Control+Z');
     expect(afterReload.getByText('Sem busca', { selector: 'dd' })).toBeVisible();
 
-    fireEvent.click(undo);
+    const endSession = screen.getByRole('button', { name: 'Encerrar sessão da demo' });
+    expect(fireEvent.keyDown(endSession, { key: 'z', ctrlKey: true })).toBe(true);
+    expect(fireEvent.keyDown(expand, { key: 'y', ctrlKey: true })).toBe(true);
+    expect(fireEvent.keyDown(expand, { key: 'z', ctrlKey: true, altKey: true })).toBe(true);
+    expect(undo).toBeVisible();
+    expect(fireEvent.keyDown(expand, { key: 'z', ctrlKey: true })).toBe(false);
     expect(afterReload.queryByRole('button', { name: 'Desfazer' })).not.toBeInTheDocument();
     expect(afterReload.getByRole('button', { name: 'Refazer' })).toHaveFocus();
     expect(expand).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(expand);
-    expect(afterReload.getByRole('searchbox')).toHaveValue('Valencia');
+    const search = afterReload.getByRole('searchbox');
+    expect(fireEvent.keyDown(search, { key: 'y', ctrlKey: true })).toBe(true);
+    expect(afterReload.getByRole('button', { name: 'Refazer' })).toBeVisible();
+    expect(search).toHaveValue('Valencia');
     expect(afterReload.getByLabelText('Data inicial')).toHaveValue('2026-12-10');
     expect(afterReload.getByLabelText('Data final')).toHaveValue('2026-12-11');
     expect(afterReload.getByRole('combobox', { name: 'Ordenar por chegada' })).toHaveValue(
@@ -343,7 +352,8 @@ describe('Live Demo session', () => {
     const restoredRedo = await history();
     const redo = restoredRedo.getByRole('button', { name: 'Refazer' });
     expect(redo).not.toHaveFocus();
-    fireEvent.click(redo);
+    expect(redo).toHaveAttribute('aria-keyshortcuts', 'Control+Y');
+    expect(fireEvent.keyDown(redo, { key: 'y', ctrlKey: true })).toBe(false);
     expect(restoredRedo.queryByRole('button', { name: 'Refazer' })).not.toBeInTheDocument();
     expect(restoredRedo.getByRole('button', { name: 'Desfazer' })).toHaveFocus();
     expect(restoredRedo.getByRole('button', { name: 'Expandir filtros' })).toHaveAttribute(
