@@ -1,3 +1,4 @@
+import type { HttpClient } from '../../shared/api/httpClient';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { AuthApi } from './authApi';
@@ -50,7 +51,9 @@ function fixture() {
     signals: { subscribe: () => () => {} },
   });
 
-  render(<LoginPage store={store} artwork="/brand/wj-lockup.svg" />);
+  const client = { request: vi.fn<HttpClient['request']>().mockResolvedValue([]) };
+
+  render(<LoginPage store={store} artwork="/brand/wj-lockup.svg" client={client} />);
 
   function submit() {
     fireEvent.change(screen.getByLabelText('Email address'), {
@@ -64,7 +67,7 @@ function fixture() {
     fireEvent.click(screen.getByRole('button', { name: 'Sign in to workspace' }));
   }
 
-  return { api, store, submit, response };
+  return { api, store, submit, response, client };
 }
 
 describe('premium login interface', () => {
@@ -269,5 +272,46 @@ describe('workspace localization', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /^EN$/ }));
     expect(screen.getByRole('alert')).toHaveTextContent('Invalid email or password.');
+  });
+});
+
+describe('authenticated operations workspace', () => {
+  it('opens the control center and reads fleet data after signing in', async () => {
+    const { submit, client } = fixture();
+    client.request.mockResolvedValueOnce([
+      {
+        id: 'vehicle-1',
+        licensePlate: '1234 ABC',
+        manufacturer: 'Volvo',
+        model: 'FH16',
+        mileage: 120000,
+        status: 'AVAILABLE',
+      },
+    ]);
+    submit();
+    expect(await screen.findByRole('rowheader', { name: '1234 ABC' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Operations Control Center' })).toBeInTheDocument();
+    expect(client.request).toHaveBeenCalledWith('/api/v1/vehicles', {
+      accessToken: 'synthetic-access-token',
+    });
+    expect(screen.queryByLabelText('Password', { exact: true })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'PT' }));
+    expect(screen.getByRole('heading', { name: 'Central de Operações' })).toBeInTheDocument();
+    expect(document.documentElement.lang).toBe('pt');
+    expect(localStorage.getItem('wj-logistics-language-v1')).toBe('pt');
+    fireEvent.click(screen.getByRole('button', { name: 'Sair' }));
+    expect(await screen.findByLabelText('Senha', { exact: true })).toBeInTheDocument();
+    expect(screen.queryByText('1234 ABC')).not.toBeInTheDocument();
+  });
+
+  it('keeps drivers signed in without requesting fleet records', async () => {
+    const { submit, client, api, response } = fixture();
+    api.login.mockResolvedValueOnce({ ...response, role: 'DRIVER' });
+    submit();
+    expect(
+      await screen.findByText('Your role does not have access to fleet records.'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Test Operator')).toBeInTheDocument();
+    expect(client.request).not.toHaveBeenCalled();
   });
 });

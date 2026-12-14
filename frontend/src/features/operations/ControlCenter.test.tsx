@@ -1,0 +1,408 @@
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import type { HttpClient } from '../../shared/api/httpClient';
+import type { ReactiveSession } from '../auth/reactiveSession';
+import type { SessionUser } from '../auth/sessionManager';
+import type { Language } from '../institutional/content';
+import { ControlCenter } from './ControlCenter';
+
+const vehicles = [
+  {
+    id: 'vehicle-1',
+    licensePlate: '1234 ABC',
+    manufacturer: 'Volvo',
+    model: 'FH16',
+    mileage: 120000,
+    status: 'AVAILABLE',
+  },
+  {
+    id: 'vehicle-2',
+    licensePlate: '5678 DEF',
+    manufacturer: 'Scania',
+    model: 'R450',
+    mileage: 90000,
+    status: 'IN_TRANSIT',
+  },
+  {
+    id: 'vehicle-3',
+    licensePlate: '9012 GHI',
+    manufacturer: 'DAF',
+    model: 'XF',
+    mileage: 75000,
+    status: 'IN_MAINTENANCE',
+  },
+];
+
+function deferred() {
+  let resolve!: (value: unknown) => void;
+  let reject!: (reason: unknown) => void;
+  const promise = new Promise<unknown>((complete, fail) => {
+    resolve = complete;
+    reject = fail;
+  });
+  return { promise, resolve, reject };
+}
+
+function fixture({
+  result = vehicles,
+  role = 'ADMIN',
+  token = 'synthetic-access-token',
+  implementation,
+}: {
+  result?: unknown;
+  role?: SessionUser['role'];
+  token?: string | null;
+  implementation?: HttpClient['request'];
+} = {}) {
+  const user: SessionUser = {
+    userId: 'operator-1',
+    fullName: 'Test Operator',
+    email: 'operator@example.test',
+    role,
+  };
+  const request = vi.fn<HttpClient['request']>();
+  if (implementation) request.mockImplementation(implementation);
+  else request.mockResolvedValue(result);
+  const client = { request };
+  const store = {
+    getSnapshot: vi
+      .fn<ReactiveSession['getSnapshot']>()
+      .mockReturnValue({ status: 'authenticated', user, expiresAt: Date.now() + 900000 }),
+    subscribe: vi.fn<ReactiveSession['subscribe']>().mockReturnValue(() => {}),
+    getAccessToken: vi.fn<ReactiveSession['getAccessToken']>().mockReturnValue(token),
+    login: vi.fn<ReactiveSession['login']>().mockResolvedValue(undefined),
+    refresh: vi.fn<ReactiveSession['refresh']>().mockResolvedValue(undefined),
+    logout: vi.fn<ReactiveSession['logout']>().mockResolvedValue(undefined),
+  } satisfies ReactiveSession;
+  const props = {
+    store,
+    client,
+    user,
+    language: 'en' as Language,
+    busy: false,
+    onLanguage: vi.fn<(language: Language) => void>(),
+    onLogout: vi.fn<() => void>(),
+  };
+  const view = render(<ControlCenter {...props} />);
+  return { ...view, props, request, store };
+}
+
+describe('operational control center', () => {
+  it.each(['ADMIN', 'MANAGER', 'DISPATCHER', 'VIEWER'] as const)(
+    'loads authenticated fleet data for %s',
+    async (role) => {
+      const { request } = fixture({ role });
+      expect(await screen.findByRole('rowheader', { name: '1234 ABC' })).toBeInTheDocument();
+      expect(screen.getByRole('cell', { name: 'Volvo FH16' })).toBeInTheDocument();
+      expect(screen.getByRole('cell', { name: '120,000 km' })).toBeInTheDocument();
+      expect(request).toHaveBeenCalledWith('/api/v1/vehicles', {
+        accessToken: 'synthetic-access-token',
+      });
+      expect(screen.queryByText('synthetic-access-token')).not.toBeInTheDocument();
+      expect(
+        within(screen.getByRole('article', { name: 'Total vehicles' })).getByText('3'),
+      ).toBeInTheDocument();
+      for (const label of ['Available', 'In transit', 'Unavailable']) {
+        expect(
+          within(screen.getByRole('article', { name: label })).getByText('1'),
+        ).toBeInTheDocument();
+      }
+    },
+  );
+
+  it('keeps totals unknown while loading and shows an actual empty fleet', async () => {
+    const pending = deferred();
+    fixture({ implementation: () => pending.promise });
+    expect(screen.getByRole('status')).toHaveTextContent('Loading fleet...');
+    expect(screen.getByRole('button', { name: 'Refresh fleet' })).toBeDisabled();
+    expect(
+      within(screen.getByRole('article', { name: 'Total vehicles' })).getByText('—'),
+    ).toBeInTheDocument();
+    await act(async () => {
+      pending.resolve([]);
+    });
+    expect(screen.getByRole('status')).toHaveTextContent('No vehicles registered.');
+    expect(
+      within(screen.getByRole('article', { name: 'Total vehicles' })).getByText('0'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+
+  it('refreshes using the current in-memory token and replaces the previous rows', async () => {
+    const { request, store } = fixture();
+    await screen.findByRole('rowheader', { name: '1234 ABC' });
+    const next = deferred();
+    request.mockReturnValueOnce(next.promise);
+    store.getAccessToken.mockReturnValue('renewed-token');
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh fleet' }));
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Loading fleet...');
+    expect(request).toHaveBeenLastCalledWith('/api/v1/vehicles', { accessToken: 'renewed-token' });
+    await act(async () => {
+      next.resolve([]);
+    });
+    expect(screen.getByRole('status')).toHaveTextContent('No vehicles registered.');
+    expect(request).toHaveBeenCalledTimes(2);
+  });
+
+  it('reports a failed request without fabricated totals and allows retry', async () => {
+    const { request } = fixture({ implementation: () => Promise.reject(new Error('Offline')) });
+    expect(await screen.findByRole('alert')).toHaveTextContent('Unable to load fleet');
+    expect(
+      within(screen.getByRole('article', { name: 'Total vehicles' })).getByText('—'),
+    ).toBeInTheDocument();
+    request.mockResolvedValueOnce(vehicles);
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh fleet' }));
+    expect(await screen.findByRole('rowheader', { name: '1234 ABC' })).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    { label: 'an object instead of a list', result: {} },
+    { label: 'a missing record', result: [null] },
+    { label: 'negative mileage', result: [{ ...vehicles[0], mileage: -1 }] },
+    { label: 'an unknown status', result: [{ ...vehicles[0], status: 'UNKNOWN' }] },
+  ])('rejects $label from the API', async ({ result }) => {
+    fixture({ result });
+    expect(await screen.findByRole('alert')).toHaveTextContent('Unable to load fleet');
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+
+  it('does not read fleet records for a driver', () => {
+    const { request, store } = fixture({ role: 'DRIVER' });
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Your role does not have access to fleet records.',
+    );
+    expect(request).not.toHaveBeenCalled();
+    expect(store.getAccessToken).not.toHaveBeenCalled();
+    expect(screen.queryByRole('article')).not.toBeInTheDocument();
+  });
+
+  it('does not send an unauthenticated request when the session has expired', async () => {
+    const { request } = fixture({ token: null });
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Session unavailable. Sign out and sign in again.',
+    );
+    expect(request).not.toHaveBeenCalled();
+  });
+
+  it('keeps language and logout actions connected to the existing workspace', async () => {
+    const { props, rerender } = fixture();
+    await screen.findByRole('rowheader', { name: '1234 ABC' });
+    fireEvent.click(screen.getByRole('button', { name: 'PT' }));
+    expect(props.onLanguage).toHaveBeenCalledWith('pt');
+    rerender(<ControlCenter {...props} language="pt" />);
+    expect(screen.getByRole('heading', { name: 'Central de Operações' })).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: 'Em manutenção' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'PT' })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'ES' }));
+    expect(props.onLanguage).toHaveBeenLastCalledWith('es');
+    rerender(<ControlCenter {...props} language="es" />);
+    expect(screen.getByRole('heading', { name: 'Centro de Operaciones' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }));
+    expect(props.onLogout).toHaveBeenCalledTimes(1);
+    rerender(<ControlCenter {...props} busy />);
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Refresh fleet' })).toBeDisabled();
+  });
+
+  it('ignores an old user request after the active user changes', async () => {
+    const previous = deferred();
+    const { props, rerender, request } = fixture({ implementation: () => previous.promise });
+    request.mockResolvedValueOnce([]);
+    rerender(<ControlCenter {...props} user={{ ...props.user, userId: 'operator-2' }} />);
+    expect(await screen.findByText('No vehicles registered.')).toBeInTheDocument();
+    await act(async () => {
+      previous.resolve(vehicles);
+    });
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('No vehicles registered.');
+  });
+
+  it.each(['resolve', 'reject'] as const)(
+    'ignores a request that finishes with %s after unmount',
+    async (outcome) => {
+      const pending = deferred();
+      const { unmount } = fixture({ implementation: () => pending.promise });
+      unmount();
+      await act(async () => {
+        if (outcome === 'resolve') pending.resolve(vehicles);
+        else pending.reject(new Error('Offline'));
+      });
+      expect(screen.queryByRole('table')).not.toBeInTheDocument();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    },
+  );
+});
+
+describe('vehicle registration', () => {
+  function fillRegistration() {
+    const entries = [
+      ['License plate', '4321 XYZ'],
+      ['Manufacturer', 'Volvo'],
+      ['Model', 'FH16'],
+      ['Manufacturing year', '2025'],
+      ['Load capacity (kg)', '24000'],
+      ['Mileage (km)', '15000'],
+    ];
+
+    for (const [name, value] of entries) {
+      fireEvent.change(screen.getByLabelText(name!), { target: { value } });
+    }
+  }
+
+  it('registers a vehicle and reloads the fleet', async () => {
+    const { request } = fixture({ role: 'MANAGER', result: [] });
+    await screen.findByText('No vehicles registered.');
+    const created = { ...vehicles[0], licensePlate: '4321 XYZ' };
+    request.mockResolvedValueOnce(created).mockResolvedValueOnce([created]);
+
+    fillRegistration();
+    fireEvent.submit(screen.getByRole('form', { name: 'Register vehicle' }));
+
+    expect(await screen.findByRole('rowheader', { name: '4321 XYZ' })).toBeInTheDocument();
+    expect(request).toHaveBeenCalledWith('/api/v1/vehicles', {
+      method: 'POST',
+      accessToken: 'synthetic-access-token',
+      body: {
+        licensePlate: '4321 XYZ',
+        manufacturer: 'Volvo',
+        model: 'FH16',
+        manufacturingYear: 2025,
+        type: 'TRUCK',
+        loadCapacityKg: 24000,
+        mileage: 15000,
+      },
+    });
+  });
+
+  it.each(['VIEWER', 'DISPATCHER'] as const)('restricts registration for %s', async (role) => {
+    fixture({ role });
+    await screen.findByRole('rowheader', { name: '1234 ABC' });
+    expect(screen.queryByRole('form', { name: 'Register vehicle' })).not.toBeInTheDocument();
+  });
+
+  it('rejects invalid registration data', async () => {
+    const { request } = fixture({ result: [] });
+    await screen.findByText('No vehicles registered.');
+    fireEvent.submit(screen.getByRole('form', { name: 'Register vehicle' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Please check');
+    expect(request).toHaveBeenCalledTimes(1);
+  });
+
+  it('preserves the form after a failed registration', async () => {
+    const { request } = fixture({ result: [] });
+    await screen.findByText('No vehicles registered.');
+    request.mockRejectedValueOnce(new Error('Offline'));
+    fillRegistration();
+    fireEvent.submit(screen.getByRole('form', { name: 'Register vehicle' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Registration could not be confirmed',
+    );
+    expect(screen.getByLabelText('License plate')).toHaveValue('4321 XYZ');
+  });
+});
+
+describe('vehicle operational management', () => {
+  it.each([
+    ['AVAILABLE', 'start-trip', 'IN_TRANSIT', 'Finish trip'],
+    ['IN_TRANSIT', 'finish-trip', 'AVAILABLE', 'Start trip'],
+    ['AVAILABLE', 'start-maintenance', 'IN_MAINTENANCE', 'Finish maintenance'],
+    ['IN_MAINTENANCE', 'finish-maintenance', 'AVAILABLE', 'Start maintenance'],
+    ['AVAILABLE', 'mark-out-of-service', 'OUT_OF_SERVICE', 'Restore service'],
+    ['OUT_OF_SERVICE', 'restore-service', 'AVAILABLE', 'Start trip'],
+    ['AVAILABLE', 'deactivate', 'INACTIVE', 'Reactivate'],
+    ['INACTIVE', 'reactivate', 'AVAILABLE', 'Deactivate'],
+  ])('supports %s / %s', async (status, action, nextStatus, nextAction) => {
+    const vehicle = { ...vehicles[0], status };
+    const updated = { ...vehicle, status: nextStatus };
+    const { request } = fixture({ role: 'MANAGER', result: [vehicle] });
+
+    const row = (await screen.findByRole('rowheader', { name: '1234 ABC' })).closest('tr')!;
+    const controls = within(row);
+
+    request.mockResolvedValueOnce(updated).mockResolvedValueOnce([updated]);
+
+    fireEvent.change(controls.getByRole('combobox', { name: 'Operation' }), {
+      target: { value: action },
+    });
+
+    await act(async () => {
+      fireEvent.submit(controls.getByRole('form', { name: 'Operation' }));
+    });
+
+    expect(request).toHaveBeenCalledWith(`/api/v1/vehicles/vehicle-1/${action}`, {
+      method: 'PATCH',
+      accessToken: 'synthetic-access-token',
+    });
+
+    expect(request).toHaveBeenCalledTimes(3);
+    expect(await screen.findByRole('option', { name: nextAction })).toBeInTheDocument();
+  });
+
+  it('updates vehicle mileage and reloads the fleet', async () => {
+    const { request } = fixture();
+    const row = (await screen.findByRole('rowheader', { name: '1234 ABC' })).closest('tr')!;
+    const controls = within(row);
+
+    const updated = { ...vehicles[0], mileage: 125000 };
+    request.mockResolvedValueOnce(updated).mockResolvedValueOnce([updated]);
+
+    fireEvent.change(controls.getByLabelText('New mileage (km)'), {
+      target: { value: '125000' },
+    });
+
+    fireEvent.submit(controls.getByRole('form', { name: 'Operation' }));
+
+    expect(await screen.findByText('125,000 km')).toBeInTheDocument();
+    expect(request).toHaveBeenCalledWith('/api/v1/vehicles/vehicle-1/mileage', {
+      method: 'PATCH',
+      accessToken: 'synthetic-access-token',
+      body: { mileage: 125000 },
+    });
+  });
+
+  it('rejects decreasing mileage', async () => {
+    const { request } = fixture();
+    const row = (await screen.findByRole('rowheader', { name: '1234 ABC' })).closest('tr')!;
+    const controls = within(row);
+
+    fireEvent.change(controls.getByLabelText('New mileage (km)'), {
+      target: { value: '1' },
+    });
+
+    fireEvent.submit(controls.getByRole('form', { name: 'Operation' }));
+
+    expect(controls.getByRole('alert')).toHaveTextContent('Mileage cannot decrease');
+    expect(request).toHaveBeenCalledTimes(1);
+  });
+
+  it('blocks mutations without a valid session', async () => {
+    const { request, store } = fixture();
+    const row = (await screen.findByRole('rowheader', { name: '1234 ABC' })).closest('tr')!;
+
+    store.getAccessToken.mockReturnValue(null);
+    fireEvent.submit(within(row).getByRole('form', { name: 'Operation' }));
+
+    expect(within(row).getByRole('alert')).toHaveTextContent('Session unavailable');
+    expect(request).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports failed updates without changing the vehicle', async () => {
+    const { request } = fixture();
+    const row = (await screen.findByRole('rowheader', { name: '1234 ABC' })).closest('tr')!;
+
+    request.mockRejectedValueOnce(new Error('Offline'));
+    fireEvent.submit(within(row).getByRole('form', { name: 'Operation' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Operation not confirmed');
+    expect(within(row).getByText('120,000 km')).toBeInTheDocument();
+    expect(within(row).getByRole('button', { name: 'Apply' })).toBeDisabled();
+  });
+
+  it.each(['VIEWER', 'DISPATCHER'] as const)('protects mutation controls from %s', async (role) => {
+    fixture({ role });
+    await screen.findByRole('rowheader', { name: '1234 ABC' });
+    expect(screen.queryByRole('columnheader', { name: 'Actions' })).not.toBeInTheDocument();
+  });
+});

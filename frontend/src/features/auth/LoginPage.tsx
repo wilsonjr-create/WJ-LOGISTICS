@@ -1,3 +1,5 @@
+import { ControlCenter } from '../operations/ControlCenter';
+import type { HttpClient } from '../../shared/api/httpClient';
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { ReactiveSession } from './reactiveSession';
@@ -9,17 +11,21 @@ import { workspaceText } from './workspaceCopy';
 interface LoginPageProps {
   store: ReactiveSession;
   artwork: string;
+  client: HttpClient;
 }
 
-export function LoginPage({ store, artwork }: LoginPageProps) {
+export function LoginPage({ store, artwork, client }: LoginPageProps) {
   const session = useSession(store);
   const [language, setLanguage] = useState(readLanguage);
   const t = (text: string) => workspaceText(language, text);
 
   useEffect(() => {
     document.documentElement.lang = language;
-    document.title = `WJ Logistics | ${workspaceText(language, 'Secure Workspace')}`;
-  }, [language]);
+    document.title =
+      session.status === 'authenticated'
+        ? 'WJ Logistics | Control Center'
+        : `WJ Logistics | ${workspaceText(language, 'Secure Workspace')}`;
+  }, [language, session.status]);
   const passwordField = useRef<HTMLInputElement>(null);
   const inFlight = useRef(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -80,7 +86,22 @@ export function LoginPage({ store, artwork }: LoginPageProps) {
     });
   }
 
-  const authenticated = session.status === 'authenticated';
+  if (session.status === 'authenticated') {
+    return (
+      <ControlCenter
+        store={store}
+        client={client}
+        user={session.user}
+        language={language}
+        busy={busy}
+        onLanguage={(value) => {
+          saveLanguage(value);
+          setLanguage(value);
+        }}
+        onLogout={handleLogout}
+      />
+    );
+  }
 
   return (
     <div className="wj-entry">
@@ -156,93 +177,71 @@ export function LoginPage({ store, artwork }: LoginPageProps) {
             <span className="wj-eyebrow">{t('AUTHORIZED PERSONNEL')}</span>
             <h1 id="workspace-title">{t('Secure Workspace')}</h1>
 
-            {authenticated ? (
-              <div className="wj-session">
-                <p role="status">{t('Authenticated session')}</p>
-                <strong>{session.user.fullName}</strong>
-                <p>{session.user.role}</p>
-                <p>{t('The operational dashboard is under development.')}</p>
+            <p className="wj-description">{t('Sign in to your operational environment.')}</p>
+
+            {session.status === 'uncertain' && (
+              <p className="wj-session-notice">
+                {t('Session unavailable. Sign in again or explicitly end the previous session.')}
+              </p>
+            )}
+
+            <form onSubmit={handleSubmit} aria-busy={busy}>
+              <label htmlFor="workspace-email">{t('Email address')}</label>
+              <input
+                id="workspace-email"
+                name="email"
+                type="email"
+                autoComplete="username"
+                placeholder="name@company.com"
+                maxLength={254}
+                required
+                disabled={busy}
+              />
+
+              <label htmlFor="workspace-password">{t('Password')}</label>
+              <div className="wj-password">
+                <input
+                  ref={passwordField}
+                  id="workspace-password"
+                  name="password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  placeholder={t('Enter your password')}
+                  maxLength={72}
+                  required
+                  disabled={busy}
+                />
 
                 <button
                   type="button"
-                  className="wj-secondary"
+                  aria-label={t(showPassword ? 'Hide password' : 'Show password')}
+                  aria-pressed={showPassword}
+                  onClick={() => setShowPassword((value) => !value)}
                   disabled={busy}
-                  onClick={handleLogout}
                 >
-                  {t('Sign out')}
+                  {t(showPassword ? 'Hide' : 'Show')}
                 </button>
               </div>
-            ) : (
-              <>
-                <p className="wj-description">{t('Sign in to your operational environment.')}</p>
 
-                {session.status === 'uncertain' && (
-                  <p className="wj-session-notice">
-                    {t(
-                      'Session unavailable. Sign in again or explicitly end the previous session.',
-                    )}
-                  </p>
-                )}
+              <button
+                type="submit"
+                className="wj-secondary select-none motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0"
+                disabled={busy}
+              >
+                {busy && <span className="wj-workspace-spinner" aria-hidden="true" />}
+                {t(busy ? 'Please wait...' : 'Sign in to workspace')}
+              </button>
+            </form>
 
-                <form onSubmit={handleSubmit} aria-busy={busy}>
-                  <label htmlFor="workspace-email">{t('Email address')}</label>
-                  <input
-                    id="workspace-email"
-                    name="email"
-                    type="email"
-                    autoComplete="username"
-                    placeholder="name@company.com"
-                    maxLength={254}
-                    required
-                    disabled={busy}
-                  />
-
-                  <label htmlFor="workspace-password">{t('Password')}</label>
-                  <div className="wj-password">
-                    <input
-                      ref={passwordField}
-                      id="workspace-password"
-                      name="password"
-                      type={showPassword ? 'text' : 'password'}
-                      autoComplete="current-password"
-                      placeholder={t('Enter your password')}
-                      maxLength={72}
-                      required
-                      disabled={busy}
-                    />
-
-                    <button
-                      type="button"
-                      aria-label={t(showPassword ? 'Hide password' : 'Show password')}
-                      aria-pressed={showPassword}
-                      onClick={() => setShowPassword((value) => !value)}
-                      disabled={busy}
-                    >
-                      {t(showPassword ? 'Hide' : 'Show')}
-                    </button>
-                  </div>
-
-                  <button
-                    type="submit"
-                    className="wj-secondary select-none motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0"
-                    disabled={busy}
-                  >
-                    {busy && <span className="wj-workspace-spinner" aria-hidden="true" />}
-                    {t(busy ? 'Please wait...' : 'Sign in to workspace')}
-                  </button>
-                </form>
-
-                {session.status === 'uncertain' && (
-                  <button
-                    type="button"
-                    className="wj-text-button"
-                    disabled={busy}
-                    onClick={handleLogout}
-                  >
-                    {t('End previous session')}
-                  </button>
-                )}
-              </>
+            {session.status === 'uncertain' && (
+              <button
+                type="button"
+                className="wj-text-button"
+                disabled={busy}
+                onClick={handleLogout}
+              >
+                {t('End previous session')}
+              </button>
             )}
 
             {error && (
@@ -256,14 +255,12 @@ export function LoginPage({ store, artwork }: LoginPageProps) {
               <span>{t('Secure authentication')}</span>
             </div>
 
-            {!authenticated && (
-              <div className="wj-workspace-demo">
-                <a href="/demo">
-                  {t('Explore Live Demo')} <span aria-hidden="true">↗</span>
-                </a>
-                <p>{t('The isolated demonstration environment is not available yet.')}</p>
-              </div>
-            )}
+            <div className="wj-workspace-demo">
+              <a href="/demo">
+                {t('Explore Live Demo')} <span aria-hidden="true">↗</span>
+              </a>
+              <p>{t('The isolated demonstration environment is not available yet.')}</p>
+            </div>
           </div>
         </section>
       </main>
