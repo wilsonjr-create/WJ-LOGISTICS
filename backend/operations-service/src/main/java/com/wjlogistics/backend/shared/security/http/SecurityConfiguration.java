@@ -38,17 +38,21 @@ public class SecurityConfiguration {
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/api/v1/vehicles",
-                                "/api/v1/vehicles/**")
+                                "/api/v1/vehicles/**",
+                                "/api/v1/drivers",
+                                "/api/v1/drivers/**")
                         .hasAnyRole(
                                 "ADMIN", "MANAGER",
                                 "DISPATCHER", "VIEWER")
                         .requestMatchers(
                                 HttpMethod.POST,
-                                "/api/v1/vehicles")
+                                "/api/v1/vehicles",
+                                "/api/v1/drivers")
                         .hasAnyRole("ADMIN", "MANAGER")
                         .requestMatchers(
                                 HttpMethod.PATCH,
-                                "/api/v1/vehicles/**")
+                                "/api/v1/vehicles/**",
+                                "/api/v1/drivers/**")
                         .hasAnyRole("ADMIN", "MANAGER")
                         .requestMatchers(
                                 HttpMethod.GET,

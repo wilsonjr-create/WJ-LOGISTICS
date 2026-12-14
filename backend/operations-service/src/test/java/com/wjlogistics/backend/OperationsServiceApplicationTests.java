@@ -43,6 +43,7 @@ class OperationsServiceApplicationTests extends OperationsJwtTestSupport {
     void shouldCreateOperationsOwnedTable() {
 
         assertTrue(tableExists("vehicles"));
+        assertTrue(tableExists("drivers"));
     }
 
     @ParameterizedTest
@@ -57,7 +58,7 @@ class OperationsServiceApplicationTests extends OperationsJwtTestSupport {
     }
 
     @Test
-    void shouldApplyOnlyOperationsMigration() {
+    void shouldApplyOnlyOperationsMigrations() {
 
         var versions = jdbcTemplate.queryForList(
                 """
@@ -71,7 +72,7 @@ class OperationsServiceApplicationTests extends OperationsJwtTestSupport {
         );
 
         assertEquals(
-                java.util.List.of("1"),
+                java.util.List.of("1", "2"),
                 versions
         );
     }

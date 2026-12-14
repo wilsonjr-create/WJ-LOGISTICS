@@ -96,7 +96,9 @@ public class GatewayRateLimitFilter
 
         } else if (
                 PATTERNS.vehicles.matches(path)
-                || PATTERNS.vehicleChildren.matches(path)) {
+                || PATTERNS.vehicleChildren.matches(path)
+                || PATTERNS.drivers.matches(path)
+                || PATTERNS.driverChildren.matches(path)) {
 
             selected = operations;
 
@@ -144,5 +146,11 @@ public class GatewayRateLimitFilter
 
         private final org.springframework.web.util.pattern.PathPattern vehicleChildren =
                 PATHS.parse("/api/v1/vehicles/**");
+
+        private final org.springframework.web.util.pattern.PathPattern drivers =
+                PATHS.parse("/api/v1/drivers");
+
+        private final org.springframework.web.util.pattern.PathPattern driverChildren =
+                PATHS.parse("/api/v1/drivers/**");
     }
 }

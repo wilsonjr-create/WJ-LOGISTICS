@@ -66,6 +66,12 @@ public class GatewayCorsConfiguration {
         source.registerCorsConfiguration(
                 "/api/v1/vehicles/**", configuration);
 
+        source.registerCorsConfiguration(
+                "/api/v1/drivers", configuration);
+
+        source.registerCorsConfiguration(
+                "/api/v1/drivers/**", configuration);
+
         // An unmatched browser preflight must be rejected
         // explicitly rather than returning an empty success.
         CorsConfiguration denyPreflight =

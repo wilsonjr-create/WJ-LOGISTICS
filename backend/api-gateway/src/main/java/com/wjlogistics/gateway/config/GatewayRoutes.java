@@ -51,7 +51,9 @@ public class GatewayRoutes {
                 .route("operations-vehicles", route -> route
                         .path(
                                 "/api/v1/vehicles",
-                                "/api/v1/vehicles/**")
+                                "/api/v1/vehicles/**",
+                                "/api/v1/drivers",
+                                "/api/v1/drivers/**")
                         .filters(filters -> filters.circuitBreaker(
                                 breaker -> {
                                     breaker.setName("operations");

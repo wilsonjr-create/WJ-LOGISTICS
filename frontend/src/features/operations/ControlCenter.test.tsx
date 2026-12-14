@@ -406,3 +406,149 @@ describe('vehicle operational management', () => {
     expect(screen.queryByRole('columnheader', { name: 'Actions' })).not.toBeInTheDocument();
   });
 });
+
+describe('driver management', () => {
+  const driver = {
+    id: 'driver-1',
+    employeeCode: 'DRV-001',
+    fullName: 'Test Driver',
+    licenseCategory: 'CE',
+    licenseExpiresOn: '2031-12-14',
+    status: 'AVAILABLE',
+  };
+
+  async function openDrivers(role: SessionUser['role'] = 'MANAGER', result: unknown = []) {
+    const view = fixture({ role });
+    await screen.findByRole('rowheader', { name: '1234 ABC' });
+
+    view.request.mockResolvedValueOnce(result);
+    fireEvent.click(screen.getByRole('button', { name: 'Driver management' }));
+    return view;
+  }
+
+  function fillDriver() {
+    for (const [label, value] of [
+      ['Employee code', 'drv-001'],
+      ['Full name', 'Test Driver'],
+      ['License category', 'CE'],
+      ['License expiration', '2031-12-14'],
+    ]) {
+      fireEvent.change(screen.getByLabelText(label!), { target: { value } });
+    }
+  }
+
+  it('loads drivers only when the module is opened', async () => {
+    const { request } = await openDrivers();
+    expect(await screen.findByText('No drivers registered.')).toBeInTheDocument();
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(request).toHaveBeenLastCalledWith('/api/v1/drivers', {
+      accessToken: 'synthetic-access-token',
+    });
+
+    fireEvent.click(screen.getByRole('link', { name: 'Fleet management' }));
+    expect(await screen.findByRole('rowheader', { name: '1234 ABC' })).toBeInTheDocument();
+  });
+
+  it('registers a driver through the authenticated API', async () => {
+    const { request } = await openDrivers();
+    await screen.findByText('No drivers registered.');
+
+    request.mockResolvedValueOnce(driver).mockResolvedValueOnce([driver]);
+
+    fillDriver();
+    fireEvent.submit(screen.getByRole('form', { name: 'Register driver' }));
+
+    expect(await screen.findByRole('rowheader', { name: 'DRV-001' })).toBeInTheDocument();
+    expect(request).toHaveBeenCalledWith('/api/v1/drivers', {
+      method: 'POST',
+      accessToken: 'synthetic-access-token',
+      body: {
+        employeeCode: 'DRV-001',
+        fullName: 'Test Driver',
+        licenseCategory: 'CE',
+        licenseExpiresOn: '2031-12-14',
+      },
+    });
+  });
+
+  it('updates driver status and reloads persisted records', async () => {
+    const { request } = await openDrivers('MANAGER', [driver]);
+    await screen.findByRole('rowheader', { name: 'DRV-001' });
+
+    const updated = { ...driver, status: 'INACTIVE' };
+    request.mockResolvedValueOnce(updated).mockResolvedValueOnce([updated]);
+
+    fireEvent.change(screen.getByLabelText('Driver status: DRV-001'), {
+      target: { value: 'INACTIVE' },
+    });
+
+    fireEvent.submit(screen.getByRole('form', { name: 'Update status: DRV-001' }));
+
+    expect(await screen.findByRole('cell', { name: 'Inactive' })).toBeInTheDocument();
+    expect(request).toHaveBeenCalledWith('/api/v1/drivers/driver-1/status', {
+      method: 'PATCH',
+      accessToken: 'synthetic-access-token',
+      body: { status: 'INACTIVE' },
+    });
+  });
+
+  it.each(['DISPATCHER', 'VIEWER'] as const)('keeps %s access read-only', async (role) => {
+    await openDrivers(role, [driver]);
+    await screen.findByRole('rowheader', { name: 'DRV-001' });
+
+    expect(screen.queryByRole('form', { name: 'Register driver' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Update status' })).not.toBeInTheDocument();
+  });
+
+  it('does not expose the driver directory to DRIVER accounts', () => {
+    const { request } = fixture({ role: 'DRIVER' });
+    expect(screen.queryByRole('button', { name: 'Driver management' })).not.toBeInTheDocument();
+    expect(request).not.toHaveBeenCalled();
+  });
+
+  it('rejects invalid registration without a mutation', async () => {
+    const { request } = await openDrivers();
+    await screen.findByText('No drivers registered.');
+    fireEvent.submit(screen.getByRole('form', { name: 'Register driver' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Check the driver information');
+    expect(request).toHaveBeenCalledTimes(2);
+  });
+
+  it('rejects malformed API records and permits refresh', async () => {
+    const { request } = await openDrivers('MANAGER', [{ ...driver, status: 'UNKNOWN' }]);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Unable to load drivers');
+
+    request.mockResolvedValueOnce([]);
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh drivers' }));
+    expect(await screen.findByText('No drivers registered.')).toBeInTheDocument();
+  });
+
+  it('prevents repeated mutations after an uncertain result', async () => {
+    const { request } = await openDrivers();
+    await screen.findByText('No drivers registered.');
+
+    request.mockRejectedValueOnce(new Error('Offline'));
+    fillDriver();
+
+    fireEvent.submit(screen.getByRole('form', { name: 'Register driver' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Operation not confirmed');
+    expect(screen.getByRole('button', { name: 'Add driver' })).toBeDisabled();
+
+    request.mockResolvedValueOnce([driver]);
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh drivers' }));
+    expect(await screen.findByRole('rowheader', { name: 'DRV-001' })).toBeInTheDocument();
+  });
+
+  it('blocks registration after the access token expires', async () => {
+    const { request, store } = await openDrivers();
+    await screen.findByText('No drivers registered.');
+    store.getAccessToken.mockReturnValue(null);
+
+    fillDriver();
+    fireEvent.submit(screen.getByRole('form', { name: 'Register driver' }));
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Session unavailable');
+    expect(request).toHaveBeenCalledTimes(2);
+  });
+});

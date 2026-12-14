@@ -158,6 +158,27 @@ class GatewayRateLimitFilterTest {
         assertEquals(12, calls.get());
     }
 
+    @Test
+    void shouldShareDriverAndVehicleOperationsQuota() {
+        var filter = new GatewayRateLimitFilter(1, 2);
+        var calls = new AtomicInteger();
+
+        execute(filter, exchange(
+                MockServerHttpRequest.get("/api/v1/drivers")), calls);
+
+        execute(filter, exchange(
+                MockServerHttpRequest.get("/api/v1/drivers/123")), calls);
+
+        var excess = exchange(
+                MockServerHttpRequest.get("/api/v1/vehicles"));
+
+        execute(filter, excess, calls);
+
+        assertEquals(2, calls.get());
+        assertEquals(HttpStatus.TOO_MANY_REQUESTS,
+                excess.getResponse().getStatusCode());
+    }
+
     private static MockServerWebExchange exchange(
             MockServerHttpRequest.BaseBuilder<?> builder
     ) {
