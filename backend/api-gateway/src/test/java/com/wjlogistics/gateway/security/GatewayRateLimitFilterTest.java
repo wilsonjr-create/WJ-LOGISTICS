@@ -179,6 +179,28 @@ class GatewayRateLimitFilterTest {
                 excess.getResponse().getStatusCode());
     }
 
+    @Test
+    void shouldShareCustomerAndCargoOperationsQuota() {
+        var filter = new GatewayRateLimitFilter(1, 4);
+        var calls = new AtomicInteger();
+
+        for (String path : new String[]{
+                "/api/v1/customers",
+                "/api/v1/customers/123",
+                "/api/v1/cargo",
+                "/api/v1/cargo/123"
+        }) {
+            execute(filter, exchange(MockServerHttpRequest.get(path)), calls);
+        }
+
+        var excess = exchange(MockServerHttpRequest.get("/api/v1/vehicles"));
+        execute(filter, excess, calls);
+
+        assertEquals(4, calls.get());
+        assertEquals(HttpStatus.TOO_MANY_REQUESTS,
+                excess.getResponse().getStatusCode());
+    }
+
     private static MockServerWebExchange exchange(
             MockServerHttpRequest.BaseBuilder<?> builder
     ) {

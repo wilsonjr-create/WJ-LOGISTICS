@@ -53,7 +53,11 @@ public class GatewayRoutes {
                                 "/api/v1/vehicles",
                                 "/api/v1/vehicles/**",
                                 "/api/v1/drivers",
-                                "/api/v1/drivers/**")
+                                "/api/v1/drivers/**",
+                                "/api/v1/customers",
+                                "/api/v1/customers/**",
+                                "/api/v1/cargo",
+                                "/api/v1/cargo/**")
                         .filters(filters -> filters.circuitBreaker(
                                 breaker -> {
                                     breaker.setName("operations");

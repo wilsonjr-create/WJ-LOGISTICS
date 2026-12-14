@@ -97,7 +97,11 @@ class GatewayRoutingIntegrationTest {
             "/api/v1/vehicles/123",
             "/api/v1/vehicles?page=1&size=10",
             "/api/v1/drivers",
-            "/api/v1/drivers/123"
+            "/api/v1/drivers/123",
+            "/api/v1/customers",
+            "/api/v1/customers/123",
+            "/api/v1/cargo",
+            "/api/v1/cargo/123"
     })
     void shouldRouteOperationsWithoutRewritingPath(
             String path
@@ -350,7 +354,9 @@ class GatewayRoutingIntegrationTest {
     @ValueSource(strings = {
             "/api/v1/auth/login",
             "/api/v1/vehicles",
-            "/api/v1/drivers"
+            "/api/v1/drivers",
+            "/api/v1/customers",
+            "/api/v1/cargo"
     })
     void shouldHandleTrustedCorsPreflightLocally(
             String path

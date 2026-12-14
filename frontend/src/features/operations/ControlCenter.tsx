@@ -2,6 +2,8 @@ import { VehicleRegistration } from './VehicleRegistration';
 import { VehicleActions } from './VehicleActions';
 import { DriverManagement } from './DriverManagement';
 import { driverNavigation } from './driverCopy';
+import { commerceNavigation } from './commerceCopy';
+import { CustomerCargoManagement } from './CustomerCargoManagement';
 import { useEffect, useState } from 'react';
 import type { HttpClient } from '../../shared/api/httpClient';
 import { BrandMark } from '../../shared/components/BrandMark';
@@ -199,7 +201,7 @@ export function ControlCenter({
   const actionsTitle = { en: 'Actions', pt: 'Ações', es: 'Acciones' }[language];
   const canRead = ['ADMIN', 'MANAGER', 'DISPATCHER', 'VIEWER'].includes(user.role);
   const [revision, setRevision] = useState(0);
-  const [activeModule, setActiveModule] = useState<'fleet' | 'drivers'>('fleet');
+  const [activeModule, setActiveModule] = useState<'fleet' | 'drivers' | 'commerce'>('fleet');
   const [response, setResponse] = useState<FleetResponse | null>(null);
   const requestKey = `${user.userId}:${user.role}:${revision}`;
   const current = response?.key === requestKey ? response : null;
@@ -245,9 +247,19 @@ export function ControlCenter({
     <div className="min-h-screen bg-wj-background text-wj-text lg:grid lg:grid-cols-[240px_minmax(0,1fr)]">
       <a
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:bg-wj-panel focus:p-4"
-        href={canRead && activeModule === 'drivers' ? '#drivers-content' : '#fleet-content'}
+        href={
+          canRead && activeModule === 'commerce'
+            ? '#commerce-content'
+            : canRead && activeModule === 'drivers'
+              ? '#drivers-content'
+              : '#fleet-content'
+        }
       >
-        {canRead && activeModule === 'drivers' ? driverNavigation[language] : text.skip}
+        {canRead && activeModule === 'commerce'
+          ? commerceNavigation[language]
+          : canRead && activeModule === 'drivers'
+            ? driverNavigation[language]
+            : text.skip}
       </a>
       <aside className="border-b border-wj-border bg-wj-panel p-6 lg:border-r lg:border-b-0">
         <a href="/#home" aria-label="WJ Logistics">
@@ -280,6 +292,17 @@ export function ControlCenter({
               className="rounded-md px-4 py-3 text-left text-sm text-wj-muted hover:bg-wj-elevated aria-pressed:bg-wj-elevated aria-pressed:text-wj-text"
             >
               {driverNavigation[language]}
+            </button>
+          )}
+          {canRead && (
+            <button
+              type="button"
+              disabled={busy}
+              aria-pressed={activeModule === 'commerce'}
+              onClick={() => setActiveModule('commerce')}
+              className="rounded-md px-4 py-3 text-left text-sm text-wj-muted hover:bg-wj-elevated aria-pressed:bg-wj-elevated aria-pressed:text-wj-text"
+            >
+              {commerceNavigation[language]}
             </button>
           )}
         </nav>
@@ -325,6 +348,15 @@ export function ControlCenter({
           >
             {text.restricted}
           </p>
+        ) : activeModule === 'commerce' ? (
+          <CustomerCargoManagement
+            key={`${user.userId}:${user.role}`}
+            client={client}
+            store={store}
+            language={language}
+            busy={busy}
+            canManage={canManage}
+          />
         ) : activeModule === 'drivers' ? (
           <DriverManagement
             key={`${user.userId}:${user.role}`}

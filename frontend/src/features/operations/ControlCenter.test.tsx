@@ -552,3 +552,291 @@ describe('driver management', () => {
     expect(request).toHaveBeenCalledTimes(2);
   });
 });
+
+describe('customer and cargo management', () => {
+  const customer = {
+    id: 'customer-1',
+    customerCode: 'CUS-001',
+    companyName: 'Iberia Test Industries',
+    city: 'Zaragoza',
+    countryCode: 'ES',
+    status: 'ACTIVE',
+  };
+
+  const cargo = {
+    id: 'cargo-1',
+    reference: 'CRG-001',
+    customerId: 'customer-1',
+    description: 'Industrial equipment',
+    weightKg: 12000,
+    originCity: 'Zaragoza',
+    originCountry: 'ES',
+    destinationCity: 'Lyon',
+    destinationCountry: 'FR',
+    status: 'PENDING',
+  };
+
+  async function openCommerce(
+    role: SessionUser['role'] = 'MANAGER',
+    customers: unknown = [],
+    orders: unknown = [],
+  ) {
+    const view = fixture({ role });
+
+    await screen.findByRole('rowheader', { name: '1234 ABC' });
+
+    view.request.mockResolvedValueOnce(customers).mockResolvedValueOnce(orders);
+    fireEvent.click(screen.getByRole('button', { name: 'Customers and cargo' }));
+
+    return view;
+  }
+
+  function fillCustomer() {
+    for (const [label, value] of [
+      ['Customer code', 'cus-001'],
+      ['Company name', 'Iberia Test Industries'],
+      ['City', 'Zaragoza'],
+      ['Country code', 'es'],
+    ]) {
+      fireEvent.change(screen.getByLabelText(label!), { target: { value } });
+    }
+  }
+
+  function fillCargo(weight = '12000') {
+    for (const [label, value] of [
+      ['Cargo reference', 'crg-001'],
+      ['Customer', 'customer-1'],
+      ['Weight (kg)', weight],
+      ['Description', 'Industrial equipment'],
+      ['Origin city', 'Zaragoza'],
+      ['Origin country', 'es'],
+      ['Destination city', 'Lyon'],
+      ['Destination country', 'fr'],
+    ]) {
+      fireEvent.change(screen.getByLabelText(label!, { exact: true }), {
+        target: { value },
+      });
+    }
+  }
+
+  it('loads both directories and requires an active customer for cargo', async () => {
+    const { request } = await openCommerce();
+
+    expect(await screen.findByText('No customers registered.')).toBeInTheDocument();
+    expect(screen.getByText('No cargo registered.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add cargo' })).toBeDisabled();
+
+    expect(request).toHaveBeenCalledWith('/api/v1/customers', {
+      accessToken: 'synthetic-access-token',
+    });
+    expect(request).toHaveBeenCalledWith('/api/v1/cargo', {
+      accessToken: 'synthetic-access-token',
+    });
+
+    fireEvent.click(screen.getByRole('link', { name: 'Fleet management' }));
+    expect(await screen.findByRole('rowheader', { name: '1234 ABC' })).toBeInTheDocument();
+  });
+
+  it('registers a customer and reloads both directories', async () => {
+    const { request } = await openCommerce();
+    await screen.findByText('No customers registered.');
+
+    request
+      .mockResolvedValueOnce(customer)
+      .mockResolvedValueOnce([customer])
+      .mockResolvedValueOnce([]);
+
+    fillCustomer();
+    fireEvent.submit(screen.getByRole('form', { name: 'Register customer' }));
+
+    expect(await screen.findByRole('rowheader', { name: 'CUS-001' })).toBeInTheDocument();
+    expect(request).toHaveBeenCalledWith('/api/v1/customers', {
+      method: 'POST',
+      accessToken: 'synthetic-access-token',
+      body: {
+        customerCode: 'CUS-001',
+        companyName: 'Iberia Test Industries',
+        city: 'Zaragoza',
+        countryCode: 'ES',
+      },
+    });
+  });
+
+  it('registers cargo only for an active customer', async () => {
+    const inactive = {
+      ...customer,
+      id: 'customer-2',
+      customerCode: 'CUS-002',
+      status: 'INACTIVE',
+    };
+
+    const { request } = await openCommerce('MANAGER', [customer, inactive]);
+
+    await screen.findByRole('rowheader', { name: 'CUS-001' });
+    expect(
+      screen.queryByRole('option', { name: 'CUS-002 - Iberia Test Industries' }),
+    ).not.toBeInTheDocument();
+
+    request
+      .mockResolvedValueOnce(cargo)
+      .mockResolvedValueOnce([customer, inactive])
+      .mockResolvedValueOnce([cargo]);
+
+    fillCargo();
+    fireEvent.submit(screen.getByRole('form', { name: 'Register cargo' }));
+
+    expect(await screen.findByRole('rowheader', { name: 'CRG-001' })).toBeInTheDocument();
+
+    expect(request).toHaveBeenCalledWith('/api/v1/cargo', {
+      method: 'POST',
+      accessToken: 'synthetic-access-token',
+      body: {
+        reference: 'CRG-001',
+        customerId: 'customer-1',
+        description: 'Industrial equipment',
+        weightKg: 12000,
+        originCity: 'Zaragoza',
+        originCountry: 'ES',
+        destinationCity: 'Lyon',
+        destinationCountry: 'FR',
+      },
+    });
+  });
+
+  it('changes customer availability', async () => {
+    const { request } = await openCommerce('MANAGER', [customer]);
+    await screen.findByRole('rowheader', { name: 'CUS-001' });
+
+    const updated = { ...customer, status: 'INACTIVE' };
+
+    request
+      .mockResolvedValueOnce(updated)
+      .mockResolvedValueOnce([updated])
+      .mockResolvedValueOnce([]);
+
+    fireEvent.change(screen.getByLabelText('Status: CUS-001'), {
+      target: { value: 'INACTIVE' },
+    });
+
+    fireEvent.submit(screen.getByRole('form', { name: 'Update status: CUS-001' }));
+
+    expect(await screen.findByRole('cell', { name: 'Inactive' })).toBeInTheDocument();
+    expect(request).toHaveBeenCalledWith('/api/v1/customers/customer-1/status', {
+      method: 'PATCH',
+      accessToken: 'synthetic-access-token',
+      body: { status: 'INACTIVE' },
+    });
+    expect(screen.getByRole('button', { name: 'Add cargo' })).toBeDisabled();
+  });
+
+  it('cancels cargo and prevents reopening it', async () => {
+    const { request } = await openCommerce('MANAGER', [customer], [cargo]);
+
+    await screen.findByRole('rowheader', { name: 'CRG-001' });
+
+    const updated = { ...cargo, status: 'CANCELLED' };
+
+    request
+      .mockResolvedValueOnce(updated)
+      .mockResolvedValueOnce([customer])
+      .mockResolvedValueOnce([updated]);
+
+    fireEvent.change(screen.getByLabelText('Status: CRG-001'), {
+      target: { value: 'CANCELLED' },
+    });
+
+    fireEvent.submit(screen.getByRole('form', { name: 'Update status: CRG-001' }));
+
+    expect(await screen.findByRole('cell', { name: 'Cancelled' })).toBeInTheDocument();
+
+    expect(screen.queryByRole('form', { name: 'Update status: CRG-001' })).not.toBeInTheDocument();
+
+    expect(request).toHaveBeenCalledWith('/api/v1/cargo/cargo-1/status', {
+      method: 'PATCH',
+      accessToken: 'synthetic-access-token',
+      body: { status: 'CANCELLED' },
+    });
+  });
+
+  it.each(['VIEWER', 'DISPATCHER'] as const)('keeps %s access read-only', async (role) => {
+    await openCommerce(role, [customer], [cargo]);
+
+    await screen.findByRole('rowheader', { name: 'CRG-001' });
+
+    expect(screen.queryByRole('form', { name: 'Register customer' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('form', { name: 'Register cargo' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Update status' })).not.toBeInTheDocument();
+  });
+
+  it('does not expose commerce access to driver accounts', () => {
+    const { request } = fixture({ role: 'DRIVER' });
+
+    expect(screen.queryByRole('button', { name: 'Customers and cargo' })).not.toBeInTheDocument();
+    expect(request).not.toHaveBeenCalled();
+  });
+
+  it('rejects invalid customer data', async () => {
+    const { request } = await openCommerce();
+
+    await screen.findByText('No customers registered.');
+    fireEvent.submit(screen.getByRole('form', { name: 'Register customer' }));
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Check the registration');
+    expect(request).toHaveBeenCalledTimes(3);
+  });
+
+  it('rejects invalid cargo weight', async () => {
+    const { request } = await openCommerce('MANAGER', [customer]);
+    await screen.findByRole('rowheader', { name: 'CUS-001' });
+
+    fillCargo('0');
+    fireEvent.submit(screen.getByRole('form', { name: 'Register cargo' }));
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Check the registration');
+    expect(request).toHaveBeenCalledTimes(3);
+  });
+
+  it('rejects malformed records and supports refresh', async () => {
+    const { request } = await openCommerce('MANAGER', [customer], [{ ...cargo, weightKg: -1 }]);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Unable to load');
+
+    request.mockResolvedValueOnce([customer]).mockResolvedValueOnce([cargo]);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh records' }));
+
+    expect(await screen.findByRole('rowheader', { name: 'CRG-001' })).toBeInTheDocument();
+  });
+
+  it('blocks repeated mutations after uncertain failures', async () => {
+    const { request } = await openCommerce();
+    await screen.findByText('No customers registered.');
+
+    request.mockRejectedValueOnce(new Error('Offline'));
+
+    fillCustomer();
+    fireEvent.submit(screen.getByRole('form', { name: 'Register customer' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Operation not confirmed');
+    expect(screen.getByRole('button', { name: 'Add customer' })).toBeDisabled();
+
+    request.mockResolvedValueOnce([customer]).mockResolvedValueOnce([]);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh records' }));
+
+    expect(await screen.findByRole('rowheader', { name: 'CUS-001' })).toBeInTheDocument();
+  });
+
+  it('blocks mutations when the session expires', async () => {
+    const { request, store } = await openCommerce();
+
+    await screen.findByText('No customers registered.');
+    store.getAccessToken.mockReturnValue(null);
+
+    fillCustomer();
+    fireEvent.submit(screen.getByRole('form', { name: 'Register customer' }));
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Session unavailable');
+    expect(request).toHaveBeenCalledTimes(3);
+  });
+});

@@ -98,7 +98,11 @@ public class GatewayRateLimitFilter
                 PATTERNS.vehicles.matches(path)
                 || PATTERNS.vehicleChildren.matches(path)
                 || PATTERNS.drivers.matches(path)
-                || PATTERNS.driverChildren.matches(path)) {
+                || PATTERNS.driverChildren.matches(path)
+                || PATTERNS.customers.matches(path)
+                || PATTERNS.customerChildren.matches(path)
+                || PATTERNS.cargo.matches(path)
+                || PATTERNS.cargoChildren.matches(path)) {
 
             selected = operations;
 
@@ -152,5 +156,17 @@ public class GatewayRateLimitFilter
 
         private final org.springframework.web.util.pattern.PathPattern driverChildren =
                 PATHS.parse("/api/v1/drivers/**");
+
+        private final org.springframework.web.util.pattern.PathPattern customers =
+                PATHS.parse("/api/v1/customers");
+
+        private final org.springframework.web.util.pattern.PathPattern customerChildren =
+                PATHS.parse("/api/v1/customers/**");
+
+        private final org.springframework.web.util.pattern.PathPattern cargo =
+                PATHS.parse("/api/v1/cargo");
+
+        private final org.springframework.web.util.pattern.PathPattern cargoChildren =
+                PATHS.parse("/api/v1/cargo/**");
     }
 }
