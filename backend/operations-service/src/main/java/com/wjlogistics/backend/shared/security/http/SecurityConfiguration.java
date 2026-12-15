@@ -46,7 +46,8 @@ public class SecurityConfiguration {
                                 "/api/v1/cargo",
                                 "/api/v1/cargo/**",
                                 "/api/v1/dispatches",
-                                "/api/v1/dispatches/**")
+                                "/api/v1/dispatches/**",
+                                "/api/v1/analytics/operations")
                         .hasAnyRole(
                                 "ADMIN", "MANAGER",
                                 "DISPATCHER", "VIEWER")

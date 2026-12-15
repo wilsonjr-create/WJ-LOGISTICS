@@ -222,6 +222,28 @@ class GatewayRateLimitFilterTest {
                 excess.getResponse().getStatusCode());
     }
 
+    @Test
+    void shouldShareAnalyticsOperationsQuota() {
+
+        var filter = new GatewayRateLimitFilter(1, 2);
+        var calls = new AtomicInteger();
+
+        execute(filter, exchange(
+                MockServerHttpRequest.get("/api/v1/analytics/operations")), calls);
+
+        execute(filter, exchange(
+                MockServerHttpRequest.get("/api/v1/dispatches")), calls);
+
+        var excess = exchange(
+                MockServerHttpRequest.get("/api/v1/analytics/operations"));
+
+        execute(filter, excess, calls);
+
+        assertEquals(2, calls.get());
+        assertEquals(HttpStatus.TOO_MANY_REQUESTS,
+                excess.getResponse().getStatusCode());
+    }
+
     private static MockServerWebExchange exchange(
             MockServerHttpRequest.BaseBuilder<?> builder
     ) {

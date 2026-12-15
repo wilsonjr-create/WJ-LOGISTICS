@@ -103,7 +103,8 @@ class GatewayRoutingIntegrationTest {
             "/api/v1/cargo",
             "/api/v1/cargo/123",
             "/api/v1/dispatches",
-            "/api/v1/dispatches/123"
+            "/api/v1/dispatches/123",
+            "/api/v1/analytics/operations"
     })
     void shouldRouteOperationsWithoutRewritingPath(
             String path
@@ -359,7 +360,8 @@ class GatewayRoutingIntegrationTest {
             "/api/v1/drivers",
             "/api/v1/customers",
             "/api/v1/cargo",
-            "/api/v1/dispatches"
+            "/api/v1/dispatches",
+            "/api/v1/analytics/operations"
     })
     void shouldHandleTrustedCorsPreflightLocally(
             String path

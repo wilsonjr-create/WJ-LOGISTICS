@@ -1099,3 +1099,264 @@ describe('dispatch center', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Unable to load');
   });
 });
+
+describe('operational intelligence', () => {
+  const daily = Array.from({ length: 30 }, (_, index) => ({
+    date: new Date(Date.UTC(2026, 10, 16 + index)).toISOString().slice(0, 10),
+    completed: index === 29 ? 1 : 0,
+    weightKg: index === 29 ? 1500 : 0,
+  }));
+
+  const snapshot = {
+    generatedAt: '2026-12-15T12:00:00Z',
+    timeZone: 'Europe/Madrid',
+    fromDate: '2026-11-16',
+    toDate: '2026-12-15',
+    fleet: {
+      total: 4,
+      nonInactive: 3,
+      available: 1,
+      allocated: 2,
+      utilizationPercent: 66.67,
+    },
+    drivers: {
+      total: 3,
+      available: 1,
+      reserved: 2,
+    },
+    dispatches: {
+      planned: 1,
+      inTransit: 1,
+      completed: 5,
+      cancelled: 2,
+    },
+    deliveries: {
+      completed: 1,
+      weightKg: 1500,
+      averageDurationSeconds: 120,
+    },
+    daily,
+  };
+
+  const empty = {
+    ...snapshot,
+    fleet: {
+      total: 0,
+      nonInactive: 0,
+      available: 0,
+      allocated: 0,
+      utilizationPercent: 0,
+    },
+    drivers: { total: 0, available: 0, reserved: 0 },
+    dispatches: { planned: 0, inTransit: 0, completed: 0, cancelled: 0 },
+    deliveries: { completed: 0, weightKg: 0, averageDurationSeconds: null },
+    daily: daily.map((day) => ({ ...day, completed: 0, weightKg: 0 })),
+  };
+
+  async function openAnalytics(role: SessionUser['role'] = 'MANAGER', result: unknown = snapshot) {
+    const view = fixture({ role });
+
+    await screen.findByRole('rowheader', { name: '1234 ABC' });
+
+    view.request.mockResolvedValueOnce(result);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Operational intelligence' }));
+
+    return view;
+  }
+
+  it.each(['ADMIN', 'MANAGER', 'DISPATCHER', 'VIEWER'] as const)(
+    'loads persisted operational indicators for %s',
+    async (role) => {
+      const { request } = await openAnalytics(role);
+
+      expect(
+        within(await screen.findByRole('article', { name: 'Delivered weight' })).getByText('1.5 t'),
+      ).toBeInTheDocument();
+
+      expect(
+        within(screen.getByRole('article', { name: 'Average delivery duration' })).getByText(
+          '2 min',
+        ),
+      ).toBeInTheDocument();
+
+      expect(
+        within(screen.getByRole('article', { name: 'Fleet utilization' })).getByText('66.67%'),
+      ).toBeInTheDocument();
+
+      expect(request).toHaveBeenLastCalledWith('/api/v1/analytics/operations', {
+        accessToken: 'synthetic-access-token',
+      });
+
+      expect(request).toHaveBeenCalledTimes(2);
+
+      expect(
+        screen.getByRole('link', { name: 'Skip to operational intelligence' }),
+      ).toHaveAttribute('href', '#analytics-content');
+    },
+  );
+
+  it('does not expose analytics to a DRIVER account', () => {
+    const { request } = fixture({ role: 'DRIVER' });
+
+    expect(
+      screen.queryByRole('button', { name: 'Operational intelligence' }),
+    ).not.toBeInTheDocument();
+
+    expect(request).not.toHaveBeenCalled();
+  });
+
+  it('shows an actual empty period without inventing a duration', async () => {
+    await openAnalytics('MANAGER', empty);
+
+    expect(await screen.findByText('No completed deliveries in this period.')).toBeInTheDocument();
+
+    expect(
+      within(screen.getByRole('article', { name: 'Completed deliveries' })).getByText('0'),
+    ).toBeInTheDocument();
+
+    expect(
+      within(screen.getByRole('article', { name: 'Average delivery duration' })).getByText('—'),
+    ).toBeInTheDocument();
+  });
+
+  it('keeps metrics unknown during loading and ignores a stale response', async () => {
+    const view = fixture();
+    await screen.findByRole('rowheader', { name: '1234 ABC' });
+
+    const pending = deferred();
+
+    view.request.mockReturnValueOnce(pending.promise);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Operational intelligence' }));
+
+    expect(screen.getByRole('status')).toHaveTextContent('Loading operational indicators');
+
+    expect(screen.queryByRole('article', { name: 'Delivered weight' })).not.toBeInTheDocument();
+
+    expect(screen.getByRole('button', { name: 'Refresh analytics' })).toBeDisabled();
+
+    fireEvent.click(screen.getByRole('link', { name: 'Fleet management' }));
+
+    await act(async () => {
+      pending.resolve(snapshot);
+    });
+
+    expect(screen.getByRole('rowheader', { name: '1234 ABC' })).toBeInTheDocument();
+
+    expect(
+      screen.queryByRole('heading', { name: 'Operational intelligence' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('blocks requests when the session is unavailable', async () => {
+    const view = fixture();
+    await screen.findByRole('rowheader', { name: '1234 ABC' });
+
+    view.store.getAccessToken.mockReturnValue(null);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Operational intelligence' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Session unavailable');
+
+    expect(view.request).toHaveBeenCalledTimes(1);
+  });
+
+  it('recovers from a failed request using the renewed token', async () => {
+    const view = fixture();
+    await screen.findByRole('rowheader', { name: '1234 ABC' });
+
+    view.request.mockRejectedValueOnce(new Error('Offline'));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Operational intelligence' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Unable to load operational indicators',
+    );
+
+    view.store.getAccessToken.mockReturnValue('renewed-token');
+    view.request.mockResolvedValueOnce(snapshot);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh analytics' }));
+
+    expect(await screen.findByRole('article', { name: 'Delivered weight' })).toBeInTheDocument();
+
+    expect(view.request).toHaveBeenLastCalledWith('/api/v1/analytics/operations', {
+      accessToken: 'renewed-token',
+    });
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    { name: 'a null response', value: null },
+    {
+      name: 'negative vehicle totals',
+      value: { ...snapshot, fleet: { ...snapshot.fleet, total: -1 } },
+    },
+    {
+      name: 'utilization above 100 percent',
+      value: { ...snapshot, fleet: { ...snapshot.fleet, utilizationPercent: 101 } },
+    },
+    {
+      name: 'invalid reporting date',
+      value: { ...snapshot, fromDate: '2026-02-30' },
+    },
+    {
+      name: 'incomplete history',
+      value: { ...snapshot, daily: daily.slice(1) },
+    },
+    {
+      name: 'inconsistent delivery totals',
+      value: { ...snapshot, deliveries: { ...snapshot.deliveries, completed: 2 } },
+    },
+    {
+      name: 'missing duration for completed deliveries',
+      value: {
+        ...snapshot,
+        deliveries: { ...snapshot.deliveries, averageDurationSeconds: null },
+      },
+    },
+  ])('rejects $name', async ({ value }) => {
+    await openAnalytics('MANAGER', value);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Unable to load operational indicators',
+    );
+
+    expect(screen.queryByRole('article', { name: 'Delivered weight' })).not.toBeInTheDocument();
+  });
+
+  it('updates language without repeating the analytics request', async () => {
+    const view = await openAnalytics();
+
+    await screen.findByRole('article', { name: 'Delivered weight' });
+
+    view.rerender(<ControlCenter {...view.props} language="pt" />);
+
+    expect(screen.getByRole('heading', { name: 'Inteligência operacional' })).toBeInTheDocument();
+
+    expect(
+      within(screen.getByRole('article', { name: 'Peso entregue' })).getByText('1,5 t'),
+    ).toBeInTheDocument();
+
+    view.rerender(<ControlCenter {...view.props} language="es" />);
+
+    expect(screen.getByRole('heading', { name: 'Inteligencia operativa' })).toBeInTheDocument();
+
+    expect(view.request).toHaveBeenCalledTimes(2);
+  });
+
+  it('provides accessible daily delivery records', async () => {
+    await openAnalytics();
+
+    await screen.findByRole('article', { name: 'Delivered weight' });
+
+    fireEvent.click(screen.getByText('View daily records'));
+
+    const table = screen.getByRole('table', { name: 'Daily delivery history' });
+
+    expect(within(table).getAllByRole('rowheader')).toHaveLength(30);
+    expect(within(table).getAllByRole('columnheader')).toHaveLength(3);
+  });
+});
