@@ -68,7 +68,7 @@ class DemoBrowserRoutesTest {
 
     private void exhaustQuota() {
         for (int i = 0; i < 3; i++)
-            post().exchange().expectStatus().isCreated();
+            post().exchange().expectStatus().isCreated().expectBody(Void.class);
     }
 
     @Test void enforcesAdmissionQuota() {
@@ -77,18 +77,18 @@ class DemoBrowserRoutesTest {
         post().exchange().expectStatus().isEqualTo(429)
                 .expectHeader().valueEquals("Retry-After", "60")
                 .expectHeader().valueEquals("Cache-Control", "no-store")
-                .expectHeader().doesNotExist("Set-Cookie");
+                .expectHeader().doesNotExist("Set-Cookie").expectBody(Void.class);
 
         assertEquals(3, admissions.get());
     }
 
     @Test void restoresQuotaAfterWindow() {
         exhaustQuota();
-        post().exchange().expectStatus().isEqualTo(429);
+        post().exchange().expectStatus().isEqualTo(429).expectBody(Void.class);
 
         ticker.addAndGet(Duration.ofMinutes(1).toNanos());
 
-        post().exchange().expectStatus().isCreated();
+        post().exchange().expectStatus().isCreated().expectBody(Void.class);
         assertEquals(4, admissions.get());
     }
 
@@ -98,7 +98,7 @@ class DemoBrowserRoutesTest {
         post().header("X-Forwarded-For", "203.0.113.20")
                 .header("X-Real-IP", "203.0.113.30")
                 .header("Forwarded", "for=203.0.113.40")
-                .exchange().expectStatus().isEqualTo(429);
+                .exchange().expectStatus().isEqualTo(429).expectBody(Void.class);
 
         assertEquals(3, admissions.get());
     }
@@ -108,7 +108,7 @@ class DemoBrowserRoutesTest {
             browser.post().uri(PATH)
                     .header("Origin", "https://other.example.com")
                     .header("X-WJ-Demo-Request", "1")
-                    .exchange().expectStatus().isForbidden();
+                    .exchange().expectStatus().isForbidden().expectBody(Void.class);
         }
 
         exhaustQuota();
@@ -119,7 +119,7 @@ class DemoBrowserRoutesTest {
         for (int i = 0; i < 4; i++) {
             post().header(HttpHeaders.COOKIE,
                     "__Host-wj_demo=" + TOKEN)
-                    .exchange().expectStatus().isEqualTo(409);
+                    .exchange().expectStatus().isEqualTo(409).expectBody(Void.class);
         }
 
         exhaustQuota();
@@ -130,13 +130,13 @@ class DemoBrowserRoutesTest {
         exhaustQuota();
 
         browser.get().uri(PATH)
-                .exchange().expectStatus().isUnauthorized();
+                .exchange().expectStatus().isUnauthorized().expectBody(Void.class);
 
         browser.delete().uri(PATH)
                 .header("Origin", ORIGIN)
                 .header("X-WJ-Demo-Request", "1")
                 .exchange().expectStatus().isNoContent()
-                .expectHeader().exists("Set-Cookie");
+                .expectHeader().exists("Set-Cookie").expectBody().isEmpty();
 
         assertEquals(3, admissions.get());
     }
@@ -152,7 +152,7 @@ class DemoBrowserRoutesTest {
             browser.get().uri(path).exchange()
                     .expectStatus().isNotFound()
                     .expectHeader().valueEquals(
-                            "Cache-Control", "no-store");
+                            "Cache-Control", "no-store").expectBody(Void.class);
         }
 
         assertEquals(0, admissions.get());
@@ -160,10 +160,10 @@ class DemoBrowserRoutesTest {
 
     @Test void rejectsUnsupportedMethods() {
         browser.put().uri(PATH).exchange()
-                .expectStatus().isEqualTo(405);
+                .expectStatus().isEqualTo(405).expectBody(Void.class);
 
         browser.options().uri(PATH).exchange()
-                .expectStatus().isEqualTo(405);
+                .expectStatus().isEqualTo(405).expectBody(Void.class);
 
         assertEquals(0, admissions.get());
         assertNotNull(new DemoBrowserRoutes(ORIGIN).router());

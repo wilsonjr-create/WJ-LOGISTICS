@@ -59,7 +59,7 @@ class DemoEdgeServerTest {
                     .exchange()
                     .expectStatus().isUnauthorized()
                     .expectHeader().valueEquals("Cache-Control","no-store")
-                    .expectHeader().doesNotExist("Set-Cookie");
+                    .expectHeader().doesNotExist("Set-Cookie").expectBody(Void.class);
         }
     }
 
@@ -79,7 +79,7 @@ class DemoEdgeServerTest {
                 client.get().uri(path).exchange()
                         .expectStatus().isNotFound()
                         .expectHeader().valueEquals(
-                                "Cache-Control","no-store");
+                                "Cache-Control","no-store").expectBody(Void.class);
             }
         }
     }
@@ -108,7 +108,7 @@ class DemoEdgeServerTest {
                         .header("Forwarded","for=203.0.113." + (i + 10))
                         .exchange();
 
-                result.expectStatus().isEqualTo(i < 3 ? 201 : 429);
+                result.expectStatus().isEqualTo(i < 3 ? 201 : 429).expectBody(Void.class);
             }
 
             assertEquals(3,calls.get());

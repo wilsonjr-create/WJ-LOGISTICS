@@ -139,7 +139,7 @@ class DemoEdgeRequestBodyGuardTest {
                     .header("Origin",ORIGIN)
                     .header("X-WJ-Demo-Request","1")
                     .header("Content-Length","0")
-                    .exchange().expectStatus().isCreated();
+                    .exchange().expectStatus().isCreated().expectBody(Void.class);
         }
 
         assertEquals(3,admissions.get());
@@ -149,13 +149,13 @@ class DemoEdgeRequestBodyGuardTest {
 
         browser.get().uri(PATH)
                 .header(HttpHeaders.COOKIE,"__Host-wj_demo=" + TOKEN)
-                .exchange().expectStatus().isUnauthorized();
+                .exchange().expectStatus().isUnauthorized().expectBody(Void.class);
 
         browser.delete().uri(PATH)
                 .header("Origin",ORIGIN)
                 .header("X-WJ-Demo-Request","1")
                 .header(HttpHeaders.COOKIE,"__Host-wj_demo=" + TOKEN)
-                .exchange().expectStatus().isNoContent();
+                .exchange().expectStatus().isNoContent().expectBody().isEmpty();
 
         assertEquals(2,lifecycle.get());
         assertEquals(0,admissions.get());
