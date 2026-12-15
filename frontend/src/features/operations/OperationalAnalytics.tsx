@@ -179,13 +179,13 @@ export function OperationalAnalytics({ client, store, language, busy }: Props) {
             <Metric
               label={text.availableFleet}
               value={number(data.fleet.available)}
-              description={`${number(data.fleet.total)} ${text.totalVehicles}`}
+              description={`${text.totalVehicles}: ${number(data.fleet.total)}`}
             />
 
             <Metric
               label={text.availableDrivers}
               value={number(data.drivers.available)}
-              description={`${number(data.drivers.total)} ${text.totalDrivers}`}
+              description={`${text.totalDrivers}: ${number(data.drivers.total)}`}
             />
 
             <Metric
@@ -215,7 +215,7 @@ export function OperationalAnalytics({ client, store, language, busy }: Props) {
             <Metric
               label={text.utilization}
               value={`${number(data.fleet.utilizationPercent)}%`}
-              description={`${number(data.fleet.allocated)} ${text.allocated} / ${number(data.fleet.nonInactive)} ${text.activeFleet}`}
+              description={`${text.allocated}: ${number(data.fleet.allocated)} / ${text.activeFleet}: ${number(data.fleet.nonInactive)}`}
             />
           </div>
 

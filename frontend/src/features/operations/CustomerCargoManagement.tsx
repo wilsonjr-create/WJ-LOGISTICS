@@ -5,6 +5,7 @@ import type { ReactiveSession } from '../auth/reactiveSession';
 import type { Language } from '../institutional/content';
 import { ApiError } from '../../shared/api/ApiError';
 import { Button } from '../../shared/components/Button';
+import { OperationalStatus } from './OperationalStatus';
 import { commerceCopy, commerceNavigation } from './commerceCopy';
 import { fetchReservations, reservationCopy, reservationLabel } from './reservations';
 import type { ReservationIndex } from './reservations';
@@ -391,7 +392,11 @@ export function CustomerCargoManagement({ client, store, language, busy, canMana
                         <td className="p-4">{customer.companyName}</td>
                         <td className="p-4">{customer.city}</td>
                         <td className="p-4">{customer.countryCode}</td>
-                        <td className="p-4">{text.states[customer.status]}</td>
+                        <td className="p-4">
+                          <OperationalStatus status={customer.status}>
+                            {text.states[customer.status]}
+                          </OperationalStatus>
+                        </td>
 
                         {canManage && (
                           <td className="p-4">
@@ -539,11 +544,15 @@ export function CustomerCargoManagement({ client, store, language, busy, canMana
                           {cargo.destinationCity}, {cargo.destinationCountry}
                         </td>
                         <td className="p-4">
-                          {reservationLabel(
-                            language,
-                            data.reservations.cargo.get(cargo.id),
-                            text.states[cargo.status],
-                          )}
+                          <OperationalStatus
+                            status={data.reservations.cargo.get(cargo.id)?.status ?? cargo.status}
+                          >
+                            {reservationLabel(
+                              language,
+                              data.reservations.cargo.get(cargo.id),
+                              text.states[cargo.status],
+                            )}
+                          </OperationalStatus>
                         </td>
 
                         {canManage && (

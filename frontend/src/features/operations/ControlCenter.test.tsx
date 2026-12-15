@@ -1362,6 +1362,33 @@ describe('operational intelligence', () => {
     expect(view.request).toHaveBeenCalledTimes(2);
   });
 
+  it('formats single-resource totals without pluralization errors', async () => {
+    const view = await openAnalytics('MANAGER', {
+      ...empty,
+      fleet: {
+        total: 1,
+        nonInactive: 1,
+        available: 1,
+        allocated: 0,
+        utilizationPercent: 0,
+      },
+      drivers: { total: 1, available: 1, reserved: 0 },
+    });
+
+    expect(await screen.findByText('Registered vehicles: 1')).toBeInTheDocument();
+    expect(screen.getByText('Registered drivers: 1')).toBeInTheDocument();
+
+    view.rerender(<ControlCenter {...view.props} language="pt" />);
+
+    expect(screen.getByText('Veículos cadastrados: 1')).toBeInTheDocument();
+    expect(screen.getByText('Motoristas cadastrados: 1')).toBeInTheDocument();
+
+    view.rerender(<ControlCenter {...view.props} language="es" />);
+
+    expect(screen.getByText('Vehículos registrados: 1')).toBeInTheDocument();
+    expect(screen.getByText('Conductores registrados: 1')).toBeInTheDocument();
+  });
+
   it('provides accessible daily delivery records', async () => {
     await openAnalytics();
 
@@ -1660,5 +1687,35 @@ describe('cross-module operational consistency', () => {
     expect(screen.getByText('Reservado / DSP-001')).toBeInTheDocument();
 
     expect(view.dispatchRequest).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('operational navigation presentation', () => {
+  it('marks the active module and removes the fleet highlight when leaving it', async () => {
+    const view = fixture();
+
+    await screen.findByRole('rowheader', { name: '1234 ABC' });
+
+    const fleet = screen.getByRole('link', { name: 'Fleet management' });
+    const drivers = screen.getByRole('button', { name: 'Driver management' });
+
+    expect(fleet).toHaveAttribute('aria-current', 'page');
+    expect(drivers).toHaveAttribute('aria-pressed', 'false');
+
+    view.request.mockResolvedValueOnce([]);
+
+    fireEvent.click(drivers);
+
+    await screen.findByText('No drivers registered.');
+
+    expect(fleet).not.toHaveAttribute('aria-current');
+    expect(drivers).toHaveAttribute('aria-pressed', 'true');
+
+    fireEvent.click(fleet);
+
+    await screen.findByRole('rowheader', { name: '1234 ABC' });
+
+    expect(fleet).toHaveAttribute('aria-current', 'page');
+    expect(drivers).toHaveAttribute('aria-pressed', 'false');
   });
 });

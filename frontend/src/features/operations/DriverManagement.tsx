@@ -8,6 +8,7 @@ import type { ReactiveSession } from '../auth/reactiveSession';
 import type { Language } from '../institutional/content';
 import { ApiError } from '../../shared/api/ApiError';
 import { Button } from '../../shared/components/Button';
+import { OperationalStatus } from './OperationalStatus';
 
 const categories = ['B', 'C1', 'C1E', 'C', 'CE'] as const;
 const statuses = ['AVAILABLE', 'UNAVAILABLE', 'INACTIVE'] as const;
@@ -351,13 +352,22 @@ export function DriverManagement({ client, store, language, busy, canManage }: P
                       <td className="p-5">{driver.licenseCategory}</td>
                       <td className="p-5 whitespace-nowrap">{driver.licenseExpiresOn}</td>
                       <td className="p-5">
-                        {reservationLabel(
-                          language,
-                          reservations?.get(driver.id),
-                          driver.status === 'AVAILABLE' && driver.licenseExpiresOn < today
-                            ? reservationCopy[language].expired
-                            : text.states[driver.status],
-                        )}
+                        <OperationalStatus
+                          status={
+                            reservations?.get(driver.id)?.status ??
+                            (driver.status === 'AVAILABLE' && driver.licenseExpiresOn < today
+                              ? 'EXPIRED'
+                              : driver.status)
+                          }
+                        >
+                          {reservationLabel(
+                            language,
+                            reservations?.get(driver.id),
+                            driver.status === 'AVAILABLE' && driver.licenseExpiresOn < today
+                              ? reservationCopy[language].expired
+                              : text.states[driver.status],
+                          )}
+                        </OperationalStatus>
                       </td>
 
                       {canManage && (

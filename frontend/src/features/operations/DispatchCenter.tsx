@@ -5,6 +5,7 @@ import type { ReactiveSession } from '../auth/reactiveSession';
 import type { Language } from '../institutional/content';
 import { ApiError } from '../../shared/api/ApiError';
 import { Button } from '../../shared/components/Button';
+import { OperationalStatus } from './OperationalStatus';
 import { dispatchCopy, dispatchNavigation } from './dispatchCopy';
 import { businessDay } from './reservations';
 
@@ -539,9 +540,9 @@ export function DispatchCenter({ client, store, language, busy, canManage }: Pro
                         </td>
 
                         <td className="p-4">
-                          <span className="rounded-md border border-wj-border px-2 py-1">
+                          <OperationalStatus status={dispatch.status}>
                             {text.states[dispatch.status]}
-                          </span>
+                          </OperationalStatus>
                         </td>
 
                         {canManage && (

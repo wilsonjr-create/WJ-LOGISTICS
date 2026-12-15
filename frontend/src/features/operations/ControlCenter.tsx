@@ -14,6 +14,7 @@ import { useEffect, useState } from 'react';
 import type { HttpClient } from '../../shared/api/httpClient';
 import { BrandMark } from '../../shared/components/BrandMark';
 import { Button } from '../../shared/components/Button';
+import { OperationalStatus } from './OperationalStatus';
 import type { ReactiveSession } from '../auth/reactiveSession';
 import type { SessionUser } from '../auth/sessionManager';
 import type { Language } from '../institutional/content';
@@ -43,7 +44,7 @@ type FleetResponse =
 const copy = {
   en: {
     title: 'Operations Control Center',
-    subtitle: 'Fleet availability and operational records.',
+    subtitle: 'Fleet, drivers, cargo and operational intelligence.',
     overview: 'Fleet overview',
     fleet: 'Fleet management',
     total: 'Total vehicles',
@@ -75,7 +76,7 @@ const copy = {
   },
   pt: {
     title: 'Central de Operações',
-    subtitle: 'Disponibilidade da frota e registros operacionais.',
+    subtitle: 'Frota, motoristas, cargas e inteligência operacional.',
     overview: 'Visão geral da frota',
     fleet: 'Gestão de frota',
     total: 'Total de veículos',
@@ -107,7 +108,7 @@ const copy = {
   },
   es: {
     title: 'Centro de Operaciones',
-    subtitle: 'Disponibilidad de la flota y registros operativos.',
+    subtitle: 'Flota, conductores, cargas e inteligencia operativa.',
     overview: 'Resumen de la flota',
     fleet: 'Gestión de flotas',
     total: 'Total de vehículos',
@@ -276,7 +277,7 @@ export function ControlCenter({
   ];
 
   return (
-    <div className="min-h-screen bg-wj-background text-wj-text lg:grid lg:grid-cols-[240px_minmax(0,1fr)]">
+    <div className="min-h-screen bg-wj-background text-wj-text lg:grid lg:grid-cols-[256px_minmax(0,1fr)]">
       <a
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:bg-wj-panel focus:p-4"
         href={
@@ -301,11 +302,13 @@ export function ControlCenter({
                 ? driverNavigation[language]
                 : text.skip}
       </a>
-      <aside className="border-b border-wj-border bg-wj-panel p-6 lg:border-r lg:border-b-0">
+      <aside className="border-b border-wj-border bg-wj-panel p-6 lg:sticky lg:top-0 lg:h-screen lg:self-start lg:overflow-y-auto lg:border-r lg:border-b-0">
         <a href="/#home" aria-label="WJ Logistics">
           <BrandMark variant="lockup" />
         </a>
-        <p className="mt-8 text-xs font-semibold tracking-[0.2em] text-wj-muted">CONTROL CENTER</p>
+        <p className="mt-8 text-xs font-semibold tracking-[0.2em] text-wj-muted">
+          {{ en: 'CONTROL CENTER', pt: 'CENTRAL DE CONTROLE', es: 'CENTRO DE CONTROL' }[language]}
+        </p>
         <nav
           className="mt-4 flex flex-wrap gap-2 lg:flex-col lg:flex-nowrap"
           aria-label={text.navigation}
@@ -314,7 +317,7 @@ export function ControlCenter({
             <a
               href="#fleet-overview"
               onClick={showFleet}
-              className="rounded-md bg-wj-elevated px-4 py-3 text-sm font-medium"
+              className="rounded-wj-control border border-transparent px-4 py-3 text-sm text-wj-muted hover:bg-wj-elevated hover:text-wj-text"
             >
               {text.overview}
             </a>
@@ -322,7 +325,8 @@ export function ControlCenter({
           <a
             href="#fleet-content"
             onClick={showFleet}
-            className="rounded-md px-4 py-3 text-sm text-wj-muted hover:bg-wj-elevated hover:text-wj-text"
+            aria-current={activeModule === 'fleet' ? 'page' : undefined}
+            className="rounded-wj-control border border-transparent px-4 py-3 text-sm font-medium text-wj-muted hover:bg-wj-elevated hover:text-wj-text aria-[current=page]:border-wj-border-strong aria-[current=page]:bg-wj-elevated aria-[current=page]:text-wj-text"
           >
             {text.fleet}
           </a>
@@ -332,7 +336,7 @@ export function ControlCenter({
               disabled={busy}
               aria-pressed={activeModule === 'drivers'}
               onClick={() => setActiveModule('drivers')}
-              className="rounded-md px-4 py-3 text-left text-sm text-wj-muted hover:bg-wj-elevated aria-pressed:bg-wj-elevated aria-pressed:text-wj-text"
+              className="rounded-wj-control border border-transparent px-4 py-3 text-left text-sm font-medium text-wj-muted hover:bg-wj-elevated aria-pressed:border-wj-border-strong aria-pressed:bg-wj-elevated aria-pressed:text-wj-text"
             >
               {driverNavigation[language]}
             </button>
@@ -343,7 +347,7 @@ export function ControlCenter({
               disabled={busy}
               aria-pressed={activeModule === 'commerce'}
               onClick={() => setActiveModule('commerce')}
-              className="rounded-md px-4 py-3 text-left text-sm text-wj-muted hover:bg-wj-elevated aria-pressed:bg-wj-elevated aria-pressed:text-wj-text"
+              className="rounded-wj-control border border-transparent px-4 py-3 text-left text-sm font-medium text-wj-muted hover:bg-wj-elevated aria-pressed:border-wj-border-strong aria-pressed:bg-wj-elevated aria-pressed:text-wj-text"
             >
               {commerceNavigation[language]}
             </button>
@@ -354,7 +358,7 @@ export function ControlCenter({
               disabled={busy}
               aria-pressed={activeModule === 'dispatch'}
               onClick={() => setActiveModule('dispatch')}
-              className="rounded-md px-4 py-3 text-left text-sm text-wj-muted hover:bg-wj-elevated aria-pressed:bg-wj-elevated aria-pressed:text-wj-text"
+              className="rounded-wj-control border border-transparent px-4 py-3 text-left text-sm font-medium text-wj-muted hover:bg-wj-elevated aria-pressed:border-wj-border-strong aria-pressed:bg-wj-elevated aria-pressed:text-wj-text"
             >
               {dispatchNavigation[language]}
             </button>
@@ -365,7 +369,7 @@ export function ControlCenter({
               disabled={busy}
               aria-pressed={activeModule === 'analytics'}
               onClick={() => setActiveModule('analytics')}
-              className="rounded-md px-4 py-3 text-left text-sm text-wj-muted hover:bg-wj-elevated aria-pressed:bg-wj-elevated aria-pressed:text-wj-text"
+              className="rounded-wj-control border border-transparent px-4 py-3 text-left text-sm font-medium text-wj-muted hover:bg-wj-elevated aria-pressed:border-wj-border-strong aria-pressed:bg-wj-elevated aria-pressed:text-wj-text"
             >
               {analyticsNavigation[language]}
             </button>
@@ -459,7 +463,7 @@ export function ControlCenter({
                 <article
                   key={label}
                   aria-label={label}
-                  className="rounded-lg border border-wj-border bg-wj-panel p-5"
+                  className="rounded-wj-panel border border-wj-border bg-wj-panel p-5 shadow-wj-panel"
                 >
                   <p className="text-sm text-wj-muted">{label}</p>
                   <p className="mt-3 text-3xl font-semibold tabular-nums">
@@ -553,13 +557,15 @@ export function ControlCenter({
                             {vehicle.mileage.toLocaleString(language)} km
                           </td>
                           <td className="px-5 py-5">
-                            <span className="inline-flex rounded-md border border-wj-border bg-wj-surface px-3 py-1 text-xs">
+                            <OperationalStatus
+                              status={reservations?.get(vehicle.id)?.status ?? vehicle.status}
+                            >
                               {reservationLabel(
                                 language,
                                 reservations?.get(vehicle.id),
                                 text.states[vehicle.status],
                               )}
-                            </span>
+                            </OperationalStatus>
                           </td>
                           {canManage && (
                             <td className="px-5 py-4">

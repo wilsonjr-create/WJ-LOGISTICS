@@ -65,10 +65,10 @@ export const dispatchCopy = {
     conflict: 'Recurso indisponível ou conflito. Atualize antes de tentar novamente.',
     failed: 'Operação não confirmada. Atualize antes de tentar novamente.',
     states: {
-      PLANNED: 'Planejada',
+      PLANNED: 'Planejado',
       IN_TRANSIT: 'Em viagem',
-      COMPLETED: 'Concluída',
-      CANCELLED: 'Cancelada',
+      COMPLETED: 'Concluído',
+      CANCELLED: 'Cancelado',
     },
   },
   es: {
