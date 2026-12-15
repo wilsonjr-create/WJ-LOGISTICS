@@ -9,6 +9,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.sql.SQLException;
 import java.time.Clock;
+import java.util.concurrent.ThreadFactory;
 
 /**
  * Dedicated, explicitly constructed demonstration runtime.
@@ -41,6 +42,27 @@ public final class DemoRuntime implements AutoCloseable {
         );
     }
 
+    // Pool workers belong to the runtime, not to an HTTP request.
+    static ThreadFactory poolThreadFactory() {
+
+        var delegate = Thread.ofPlatform()
+                .name("WjDemoRuntimePool:worker-", 0)
+                .daemon(true)
+                .inheritInheritableThreadLocals(false)
+                .factory();
+
+        return task -> {
+
+            var thread = delegate.newThread(task);
+
+            thread.setContextClassLoader(
+                    DemoRuntime.class.getClassLoader()
+            );
+
+            return thread;
+        };
+    }
+
     public static DemoRuntime open(String password) {
 
         return openForDatabase(DATABASE_URL, password);
@@ -62,6 +84,7 @@ public final class DemoRuntime implements AutoCloseable {
         var config = new HikariConfig();
 
         config.setPoolName("WjDemoRuntimePool");
+        config.setThreadFactory(poolThreadFactory());
         config.setJdbcUrl(jdbcUrl);
         config.setUsername(DATABASE_USER);
         config.setPassword(password);

@@ -29,6 +29,7 @@ import java.security.MessageDigest;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -640,6 +641,59 @@ class DemoHttpServerIntegrationTest {
         }
     }
 
+    private static List<Thread> poolWorkers() {
+
+        return Thread.getAllStackTraces()
+                .keySet()
+                .stream()
+                .filter(thread -> thread.getName()
+                        .startsWith("WjDemoRuntimePool:"))
+                .toList();
+    }
+
+    @Test
+    void createsPoolWorkersWithRuntimeClassLoader() {
+
+        var caller = Thread.currentThread();
+        var original = caller.getContextClassLoader();
+        var requestLoader = new ClassLoader(original) {};
+
+        try {
+
+            caller.setContextClassLoader(requestLoader);
+
+            var factory = DemoRuntime.poolThreadFactory();
+
+            var first = factory.newThread(() -> {});
+            var second = factory.newThread(() -> {});
+
+            assertSame(
+                    DemoRuntime.class.getClassLoader(),
+                    first.getContextClassLoader()
+            );
+
+            assertNotSame(
+                    requestLoader,
+                    first.getContextClassLoader()
+            );
+
+            assertTrue(first.isDaemon());
+            assertTrue(second.isDaemon());
+
+            assertTrue(first.getName()
+                    .startsWith("WjDemoRuntimePool:worker-"));
+
+            assertNotEquals(first.getName(), second.getName());
+
+            assertFalse(first.isAlive());
+            assertFalse(second.isAlive());
+
+        } finally {
+
+            caller.setContextClassLoader(original);
+        }
+    }
+
     @Test
     void reportsUnavailableAndRecoversDatabaseConnectivity()
             throws Exception {
@@ -724,7 +778,36 @@ class DemoHttpServerIntegrationTest {
                             Integer.class
                     )
             );
+
+            var workers = poolWorkers();
+
+            assertFalse(workers.isEmpty());
+
+            for (var worker : workers) {
+
+                assertSame(
+                        DemoRuntime.class.getClassLoader(),
+                        worker.getContextClassLoader()
+                );
+
+                assertTrue(worker.isDaemon());
+            }
         }
+
+        long shutdownDeadline = System.nanoTime()
+                + Duration.ofSeconds(5).toNanos();
+
+        while (!poolWorkers().isEmpty()
+                && System.nanoTime() < shutdownDeadline) {
+
+            Thread.sleep(25);
+        }
+
+        assertTrue(
+                poolWorkers().isEmpty(),
+                () -> "Pool workers still running: "
+                        + poolWorkers()
+        );
     }
 
     @Test
