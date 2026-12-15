@@ -1,5 +1,7 @@
 import { VehicleRegistration } from './VehicleRegistration';
 import { VehicleActions } from './VehicleActions';
+import { fetchReservations, reservationCopy, reservationLabel } from './reservations';
+import type { ReservationIndex } from './reservations';
 import { DriverManagement } from './DriverManagement';
 import { driverNavigation } from './driverCopy';
 import { commerceNavigation } from './commerceCopy';
@@ -35,7 +37,7 @@ interface Vehicle {
 }
 
 type FleetResponse =
-  | { key: string; status: 'ready'; vehicles: Vehicle[] }
+  | { key: string; status: 'ready'; vehicles: Vehicle[]; reservations: ReservationIndex }
   | { key: string; status: 'error'; reason: 'fleet' | 'session' };
 
 const copy = {
@@ -214,7 +216,7 @@ export function ControlCenter({
   const loading = current === null;
 
   useEffect(() => {
-    if (!canRead) return;
+    if (!canRead || activeModule !== 'fleet') return;
     let active = true;
 
     async function load() {
@@ -224,10 +226,19 @@ export function ControlCenter({
           if (active) setResponse({ key: requestKey, status: 'error', reason: 'session' });
           return;
         }
-        const result = await client.request('/api/v1/vehicles', { accessToken });
+        const [result, reservations] = await Promise.all([
+          client.request('/api/v1/vehicles', { accessToken }),
+          fetchReservations(client, accessToken),
+        ]);
         if (!Array.isArray(result) || !result.every(isVehicle))
           throw new Error('Invalid fleet response');
-        if (active) setResponse({ key: requestKey, status: 'ready', vehicles: result });
+        if (active)
+          setResponse({
+            key: requestKey,
+            status: 'ready',
+            vehicles: result,
+            reservations,
+          });
       } catch {
         if (active) setResponse({ key: requestKey, status: 'error', reason: 'fleet' });
       }
@@ -237,11 +248,26 @@ export function ControlCenter({
     return () => {
       active = false;
     };
-  }, [canRead, client, requestKey, store]);
+  }, [activeModule, canRead, client, requestKey, store]);
 
   const vehicles = current?.status === 'ready' ? current.vehicles : [];
-  const available = vehicles.filter((vehicle) => vehicle.status === 'AVAILABLE').length;
-  const transit = vehicles.filter((vehicle) => vehicle.status === 'IN_TRANSIT').length;
+  const reservations = current?.status === 'ready' ? current.reservations.vehicles : undefined;
+
+  const available = vehicles.filter(
+    (vehicle) => vehicle.status === 'AVAILABLE' && !reservations?.has(vehicle.id),
+  ).length;
+
+  const transit = vehicles.filter(
+    (vehicle) =>
+      vehicle.status === 'IN_TRANSIT' || reservations?.get(vehicle.id)?.status === 'IN_TRANSIT',
+  ).length;
+
+  function showFleet() {
+    if (activeModule !== 'fleet') {
+      setRevision((value) => value + 1);
+      setActiveModule('fleet');
+    }
+  }
   const metrics = [
     { label: text.total, value: vehicles.length },
     { label: text.available, value: available },
@@ -287,7 +313,7 @@ export function ControlCenter({
           {canRead && (
             <a
               href="#fleet-overview"
-              onClick={() => setActiveModule('fleet')}
+              onClick={showFleet}
               className="rounded-md bg-wj-elevated px-4 py-3 text-sm font-medium"
             >
               {text.overview}
@@ -295,7 +321,7 @@ export function ControlCenter({
           )}
           <a
             href="#fleet-content"
-            onClick={() => setActiveModule('fleet')}
+            onClick={showFleet}
             className="rounded-md px-4 py-3 text-sm text-wj-muted hover:bg-wj-elevated hover:text-wj-text"
           >
             {text.fleet}
@@ -528,20 +554,30 @@ export function ControlCenter({
                           </td>
                           <td className="px-5 py-5">
                             <span className="inline-flex rounded-md border border-wj-border bg-wj-surface px-3 py-1 text-xs">
-                              {text.states[vehicle.status]}
+                              {reservationLabel(
+                                language,
+                                reservations?.get(vehicle.id),
+                                text.states[vehicle.status],
+                              )}
                             </span>
                           </td>
                           {canManage && (
                             <td className="px-5 py-4">
-                              <VehicleActions
-                                key={`${vehicle.id}:${vehicle.status}:${vehicle.mileage}`}
-                                vehicle={vehicle}
-                                client={client}
-                                store={store}
-                                language={language}
-                                busy={busy}
-                                onUpdated={() => setRevision((value) => value + 1)}
-                              />
+                              {reservations?.has(vehicle.id) ? (
+                                <span className="text-xs text-wj-muted">
+                                  {reservationCopy[language].managed}
+                                </span>
+                              ) : (
+                                <VehicleActions
+                                  key={`${vehicle.id}:${vehicle.status}:${vehicle.mileage}`}
+                                  vehicle={vehicle}
+                                  client={client}
+                                  store={store}
+                                  language={language}
+                                  busy={busy}
+                                  onUpdated={() => setRevision((value) => value + 1)}
+                                />
+                              )}
                             </td>
                           )}
                         </tr>

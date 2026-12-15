@@ -60,6 +60,8 @@ async function fixture({ baseUrl = 'https://gateway.example.test', loginFails = 
               email: 'operator@example.test',
               role: 'ADMIN',
             });
+      case '/api/v1/dispatches':
+        return jsonResponse([]);
       case '/api/v1/vehicles':
         return jsonResponse([
           {
@@ -112,6 +114,12 @@ describe('browser workspace integration', () => {
     });
     const fleet = requests.find(({ url }) => url.pathname === '/api/v1/vehicles');
     expect(new Headers(fleet?.init.headers).get('Authorization')).toBe(
+      'Bearer browser-access-token',
+    );
+
+    const reservations = requests.find(({ url }) => url.pathname === '/api/v1/dispatches');
+    expect(reservations?.init.method).toBe('GET');
+    expect(new Headers(reservations?.init.headers).get('Authorization')).toBe(
       'Bearer browser-access-token',
     );
 

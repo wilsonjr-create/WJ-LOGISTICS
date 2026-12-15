@@ -6,6 +6,7 @@ import type { Language } from '../institutional/content';
 import { ApiError } from '../../shared/api/ApiError';
 import { Button } from '../../shared/components/Button';
 import { dispatchCopy, dispatchNavigation } from './dispatchCopy';
+import { businessDay } from './reservations';
 
 const statuses = ['PLANNED', 'IN_TRANSIT', 'COMPLETED', 'CANCELLED'] as const;
 type DispatchStatus = (typeof statuses)[number];
@@ -155,18 +156,6 @@ function readList<T>(value: unknown, guard: (item: unknown) => item is T): T[] {
   }
 
   return value;
-}
-
-function businessDay() {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Europe/Madrid',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(new Date());
-
-  const part = (type: string) => parts.find((value) => value.type === type)?.value ?? '';
-  return `${part('year')}-${part('month')}-${part('day')}`;
 }
 
 export function DispatchCenter({ client, store, language, busy, canManage }: Props) {

@@ -5,6 +5,7 @@ import type { ReactiveSession } from '../auth/reactiveSession';
 import type { SessionUser } from '../auth/sessionManager';
 import type { Language } from '../institutional/content';
 import { ControlCenter } from './ControlCenter';
+import { ApiError, classifyStatus } from '../../shared/api/ApiError';
 
 const vehicles = [
   {
@@ -48,7 +49,9 @@ function fixture({
   role = 'ADMIN',
   token = 'synthetic-access-token',
   implementation,
+  dispatches = [],
 }: {
+  dispatches?: unknown;
   result?: unknown;
   role?: SessionUser['role'];
   token?: string | null;
@@ -63,7 +66,17 @@ function fixture({
   const request = vi.fn<HttpClient['request']>();
   if (implementation) request.mockImplementation(implementation);
   else request.mockResolvedValue(result);
-  const client = { request };
+  const dispatchRequest = vi.fn<HttpClient['request']>().mockResolvedValue(dispatches);
+
+  const client: HttpClient = {
+    request(path, options) {
+      if (path === '/api/v1/dispatches' && (options?.method ?? 'GET') === 'GET') {
+        return dispatchRequest(path, options);
+      }
+
+      return request(path, options);
+    },
+  };
   const store = {
     getSnapshot: vi
       .fn<ReactiveSession['getSnapshot']>()
@@ -84,7 +97,7 @@ function fixture({
     onLogout: vi.fn<() => void>(),
   };
   const view = render(<ControlCenter {...props} />);
-  return { ...view, props, request, store };
+  return { ...view, props, request, dispatchRequest, store };
 }
 
 describe('operational control center', () => {
@@ -899,8 +912,9 @@ describe('dispatch center', () => {
       cargo?: unknown[];
     } = {},
   ) {
+    view.dispatchRequest.mockResolvedValueOnce(records.dispatches ?? []);
+
     view.request
-      .mockResolvedValueOnce(records.dispatches ?? [])
       .mockResolvedValueOnce([customer])
       .mockResolvedValueOnce(records.cargo ?? [cargo])
       .mockResolvedValueOnce(records.vehicles ?? [vehicle])
@@ -1050,7 +1064,8 @@ describe('dispatch center', () => {
     fireEvent.submit(screen.getByRole('form', { name: 'Complete trip: DSP-001' }));
 
     expect(screen.getByRole('alert')).toHaveTextContent('Check the dispatch');
-    expect(view.request).toHaveBeenCalledTimes(6);
+    expect(view.request).toHaveBeenCalledTimes(5);
+    expect(view.dispatchRequest).toHaveBeenCalledTimes(2);
   });
 
   it('cancels a planned dispatch and restores resource selection', async () => {
@@ -1358,5 +1373,292 @@ describe('operational intelligence', () => {
 
     expect(within(table).getAllByRole('rowheader')).toHaveLength(30);
     expect(within(table).getAllByRole('columnheader')).toHaveLength(3);
+  });
+});
+
+describe('cross-module operational consistency', () => {
+  const assignment = {
+    id: 'dispatch-1',
+    reference: 'DSP-001',
+    vehicleId: 'vehicle-1',
+    driverId: 'driver-1',
+    cargoId: 'cargo-1',
+    status: 'PLANNED',
+    createdAt: '2026-12-14T20:00:00Z',
+  };
+
+  const driver = {
+    id: 'driver-1',
+    employeeCode: 'DRV-001',
+    fullName: 'Test Driver',
+    licenseCategory: 'CE',
+    licenseExpiresOn: '2099-12-31',
+    status: 'AVAILABLE',
+  };
+
+  const customer = {
+    id: 'customer-1',
+    customerCode: 'CUS-001',
+    companyName: 'Test Customer',
+    city: 'Zaragoza',
+    countryCode: 'ES',
+    status: 'ACTIVE',
+  };
+
+  const cargo = {
+    id: 'cargo-1',
+    reference: 'CRG-001',
+    customerId: 'customer-1',
+    description: 'Equipment',
+    weightKg: 1500,
+    originCity: 'Zaragoza',
+    originCountry: 'ES',
+    destinationCity: 'Lyon',
+    destinationCountry: 'FR',
+    status: 'READY',
+  };
+
+  it('excludes reserved vehicles from availability and blocks manual operations', async () => {
+    const view = fixture({
+      role: 'MANAGER',
+      result: [vehicles[0]],
+      dispatches: [assignment],
+    });
+
+    const row = (await screen.findByRole('rowheader', { name: '1234 ABC' })).closest('tr')!;
+
+    expect(within(row).getByText('Reserved / DSP-001')).toBeInTheDocument();
+    expect(within(row).getByText('Managed in Dispatch Center')).toBeInTheDocument();
+    expect(within(row).queryByRole('form', { name: 'Operation' })).not.toBeInTheDocument();
+
+    expect(
+      within(screen.getByRole('article', { name: 'Available' })).getByText('0'),
+    ).toBeInTheDocument();
+
+    expect(
+      within(screen.getByRole('article', { name: 'Unavailable' })).getByText('1'),
+    ).toBeInTheDocument();
+
+    expect(view.dispatchRequest).toHaveBeenCalledWith('/api/v1/dispatches', {
+      accessToken: 'synthetic-access-token',
+    });
+  });
+
+  it('shows active reservations consistently across the three resource directories', async () => {
+    const view = fixture({
+      role: 'MANAGER',
+      result: [vehicles[0]],
+      dispatches: [assignment],
+    });
+
+    await screen.findByText('Reserved / DSP-001');
+
+    view.request.mockResolvedValueOnce([driver]);
+    fireEvent.click(screen.getByRole('button', { name: 'Driver management' }));
+
+    const driverRow = (await screen.findByRole('rowheader', { name: 'DRV-001' })).closest('tr')!;
+
+    expect(within(driverRow).getByText('Reserved / DSP-001')).toBeInTheDocument();
+
+    expect(
+      within(driverRow).queryByRole('form', { name: 'Update status: DRV-001' }),
+    ).not.toBeInTheDocument();
+
+    view.request.mockResolvedValueOnce([customer]).mockResolvedValueOnce([cargo]);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Customers and cargo' }));
+
+    const cargoRow = (await screen.findByRole('rowheader', { name: 'CRG-001' })).closest('tr')!;
+
+    expect(within(cargoRow).getByText('Reserved / DSP-001')).toBeInTheDocument();
+
+    expect(
+      within(cargoRow).queryByRole('form', { name: 'Update status: CRG-001' }),
+    ).not.toBeInTheDocument();
+
+    expect(view.dispatchRequest).toHaveBeenCalledTimes(3);
+  });
+
+  it('reloads the fleet when returning from another module', async () => {
+    const view = fixture({
+      role: 'MANAGER',
+      result: [vehicles[0]],
+    });
+
+    await screen.findByRole('rowheader', { name: '1234 ABC' });
+
+    view.request.mockResolvedValueOnce([driver]);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Driver management' }));
+
+    await screen.findByRole('rowheader', { name: 'DRV-001' });
+
+    view.dispatchRequest.mockResolvedValue([assignment]);
+
+    fireEvent.click(screen.getByRole('link', { name: 'Fleet management' }));
+
+    expect(await screen.findByText('Reserved / DSP-001')).toBeInTheDocument();
+
+    expect(view.dispatchRequest).toHaveBeenCalledTimes(3);
+
+    expect(
+      within(screen.getByRole('article', { name: 'Available' })).getByText('0'),
+    ).toBeInTheDocument();
+  });
+
+  it.each(['COMPLETED', 'CANCELLED'])(
+    'restores availability after a dispatch becomes %s',
+    async (status) => {
+      const view = fixture({
+        role: 'MANAGER',
+        result: [vehicles[0]],
+        dispatches: [assignment],
+      });
+
+      await screen.findByText('Reserved / DSP-001');
+
+      view.dispatchRequest.mockResolvedValue([{ ...assignment, status }]);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Refresh fleet' }));
+
+      const row = (await screen.findByRole('rowheader', { name: '1234 ABC' })).closest('tr')!;
+
+      expect(within(row).getByRole('form', { name: 'Operation' })).toBeInTheDocument();
+
+      expect(
+        within(screen.getByRole('article', { name: 'Available' })).getByText('1'),
+      ).toBeInTheDocument();
+    },
+  );
+
+  it('identifies an in-transit assignment and prevents manual trip completion', async () => {
+    fixture({
+      role: 'MANAGER',
+      result: [{ ...vehicles[0], status: 'IN_TRANSIT' }],
+      dispatches: [{ ...assignment, status: 'IN_TRANSIT' }],
+    });
+
+    const row = (await screen.findByRole('rowheader', { name: '1234 ABC' })).closest('tr')!;
+
+    expect(within(row).getByText('In transit / DSP-001')).toBeInTheDocument();
+
+    expect(within(row).queryByRole('form', { name: 'Operation' })).not.toBeInTheDocument();
+
+    expect(
+      within(screen.getByRole('article', { name: 'In transit' })).getByText('1'),
+    ).toBeInTheDocument();
+  });
+
+  it('keeps reserved resources read-only for VIEWER', async () => {
+    fixture({
+      role: 'VIEWER',
+      result: [vehicles[0]],
+      dispatches: [assignment],
+    });
+
+    expect(await screen.findByText('Reserved / DSP-001')).toBeInTheDocument();
+
+    expect(screen.queryByRole('columnheader', { name: 'Actions' })).not.toBeInTheDocument();
+  });
+
+  it('does not query reservations for a DRIVER account', () => {
+    const view = fixture({ role: 'DRIVER' });
+
+    expect(view.request).not.toHaveBeenCalled();
+    expect(view.dispatchRequest).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    null,
+    [null],
+    [{ ...assignment, status: 'UNKNOWN' }],
+    [{ ...assignment, createdAt: 'invalid' }],
+    [assignment, { ...assignment, id: 'dispatch-2', reference: 'DSP-002' }],
+  ])('fails closed for malformed or conflicting reservation data %#', async (dispatches) => {
+    fixture({ dispatches });
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Unable to load fleet');
+
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+
+    expect(
+      within(screen.getByRole('article', { name: 'Available' })).getByText('—'),
+    ).toBeInTheDocument();
+  });
+
+  it('keeps fleet availability unknown until reservation data arrives', async () => {
+    const pending = deferred();
+
+    fixture({ dispatches: pending.promise });
+
+    expect(screen.getByRole('status')).toHaveTextContent('Loading fleet');
+
+    expect(
+      within(screen.getByRole('article', { name: 'Available' })).getByText('—'),
+    ).toBeInTheDocument();
+
+    await act(async () => {
+      pending.resolve([assignment]);
+    });
+
+    expect(await screen.findByText('Reserved / DSP-001')).toBeInTheDocument();
+  });
+
+  it('distinguishes expired licenses from available drivers', async () => {
+    const view = fixture();
+
+    await screen.findByRole('rowheader', { name: '1234 ABC' });
+
+    view.request.mockResolvedValueOnce([{ ...driver, licenseExpiresOn: '2000-01-01' }]);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Driver management' }));
+
+    expect(await screen.findByRole('cell', { name: 'License expired' })).toBeInTheDocument();
+  });
+
+  it('reports driver status conflicts without treating them as duplicate employee codes', async () => {
+    const view = fixture();
+
+    await screen.findByRole('rowheader', { name: '1234 ABC' });
+
+    view.request.mockResolvedValueOnce([driver]);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Driver management' }));
+
+    await screen.findByRole('rowheader', { name: 'DRV-001' });
+
+    view.request.mockRejectedValueOnce(new ApiError(classifyStatus(409), 409));
+
+    fireEvent.change(screen.getByLabelText('Driver status: DRV-001'), {
+      target: { value: 'INACTIVE' },
+    });
+
+    fireEvent.submit(screen.getByRole('form', { name: 'Update status: DRV-001' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Resource conflict. Refresh before retrying.',
+    );
+
+    expect(
+      within(screen.getByRole('form', { name: 'Update status: DRV-001' })).getByRole('button', {
+        name: 'Update status',
+      }),
+    ).toBeDisabled();
+  });
+
+  it('translates reservations without reloading the fleet', async () => {
+    const view = fixture({ dispatches: [assignment] });
+
+    await screen.findByText('Reserved / DSP-001');
+
+    view.rerender(<ControlCenter {...view.props} language="pt" />);
+
+    expect(screen.getByText('Reservado / DSP-001')).toBeInTheDocument();
+
+    view.rerender(<ControlCenter {...view.props} language="es" />);
+
+    expect(screen.getByText('Reservado / DSP-001')).toBeInTheDocument();
+
+    expect(view.dispatchRequest).toHaveBeenCalledTimes(1);
   });
 });

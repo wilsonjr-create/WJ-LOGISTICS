@@ -6,6 +6,8 @@ import type { Language } from '../institutional/content';
 import { ApiError } from '../../shared/api/ApiError';
 import { Button } from '../../shared/components/Button';
 import { commerceCopy, commerceNavigation } from './commerceCopy';
+import { fetchReservations, reservationCopy, reservationLabel } from './reservations';
+import type { ReservationIndex } from './reservations';
 
 const customerStates = ['ACTIVE', 'INACTIVE'] as const;
 const cargoEditableStates = ['PENDING', 'READY', 'CANCELLED'] as const;
@@ -47,7 +49,7 @@ interface Props {
 }
 
 type Result =
-  | { revision: number; customers: Customer[]; cargo: Cargo[] }
+  | { revision: number; customers: Customer[]; cargo: Cargo[]; reservations: ReservationIndex }
   | { revision: number; error: 'loadError' | 'session' };
 
 const fieldClass = 'w-full rounded-md border border-wj-border bg-wj-background p-3 text-wj-text';
@@ -178,9 +180,10 @@ export function CustomerCargoManagement({ client, store, language, busy, canMana
           return;
         }
 
-        const [customers, cargo] = await Promise.all([
+        const [customers, cargo, reservations] = await Promise.all([
           client.request('/api/v1/customers', { accessToken }),
           client.request('/api/v1/cargo', { accessToken }),
+          fetchReservations(client, accessToken),
         ]);
 
         if (
@@ -192,7 +195,7 @@ export function CustomerCargoManagement({ client, store, language, busy, canMana
           throw new Error('Invalid operational response');
         }
 
-        if (active) setResult({ revision, customers, cargo });
+        if (active) setResult({ revision, customers, cargo, reservations });
       } catch {
         if (active) setResult({ revision, error: 'loadError' });
       }
@@ -535,25 +538,38 @@ export function CustomerCargoManagement({ client, store, language, busy, canMana
                         <td className="p-4">
                           {cargo.destinationCity}, {cargo.destinationCountry}
                         </td>
-                        <td className="p-4">{text.states[cargo.status]}</td>
+                        <td className="p-4">
+                          {reservationLabel(
+                            language,
+                            data.reservations.cargo.get(cargo.id),
+                            text.states[cargo.status],
+                          )}
+                        </td>
 
                         {canManage && (
                           <td className="p-4">
-                            {cargo.status !== 'CANCELLED' && cargo.status !== 'DELIVERED' && (
-                              <StatusEditor
-                                code={cargo.reference}
-                                status={cargo.status}
-                                options={cargoEditableStates}
-                                text={text}
-                                disabled={blocked}
-                                onUpdate={(status) =>
-                                  void mutate(
-                                    `/api/v1/cargo/${encodeURIComponent(cargo.id)}/status`,
-                                    'PATCH',
-                                    { status },
-                                  )
-                                }
-                              />
+                            {data.reservations.cargo.has(cargo.id) ? (
+                              <span className="text-xs text-wj-muted">
+                                {reservationCopy[language].managed}
+                              </span>
+                            ) : (
+                              cargo.status !== 'CANCELLED' &&
+                              cargo.status !== 'DELIVERED' && (
+                                <StatusEditor
+                                  code={cargo.reference}
+                                  status={cargo.status}
+                                  options={cargoEditableStates}
+                                  text={text}
+                                  disabled={blocked}
+                                  onUpdate={(status) =>
+                                    void mutate(
+                                      `/api/v1/cargo/${encodeURIComponent(cargo.id)}/status`,
+                                      'PATCH',
+                                      { status },
+                                    )
+                                  }
+                                />
+                              )
                             )}
                           </td>
                         )}

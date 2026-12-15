@@ -1,4 +1,6 @@
 import { driverNavigation } from './driverCopy';
+import { businessDay, fetchReservations, reservationCopy, reservationLabel } from './reservations';
+import type { ReservationIndex } from './reservations';
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { HttpClient } from '../../shared/api/httpClient';
@@ -110,7 +112,8 @@ function isDriver(value: unknown): value is Driver {
 }
 
 type Result =
-  { revision: number; drivers: Driver[] } | { revision: number; error: 'error' | 'session' };
+  | { revision: number; drivers: Driver[]; reservations: ReservationIndex }
+  | { revision: number; error: 'error' | 'session' };
 
 interface Props {
   client: HttpClient;
@@ -125,12 +128,17 @@ export function DriverManagement({ client, store, language, busy, canManage }: P
   const [revision, setRevision] = useState(0);
   const [result, setResult] = useState<Result | null>(null);
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<'invalid' | 'session' | 'duplicate' | 'failed' | null>(null);
+  const [error, setError] = useState<
+    'invalid' | 'session' | 'duplicate' | 'conflict' | 'failed' | null
+  >(null);
   const lock = useRef(false);
 
   const current = result?.revision === revision ? result : null;
-  const drivers = current && 'drivers' in current ? current.drivers : null;
-  const blocked = busy || pending || error === 'failed';
+  const data = current && 'drivers' in current ? current : null;
+  const drivers = data?.drivers ?? null;
+  const reservations = data?.reservations.drivers;
+  const today = businessDay();
+  const blocked = busy || pending || error === 'failed' || error === 'conflict';
 
   useEffect(() => {
     let active = true;
@@ -143,13 +151,16 @@ export function DriverManagement({ client, store, language, busy, canManage }: P
           return;
         }
 
-        const response = await client.request('/api/v1/drivers', { accessToken });
+        const [response, reservations] = await Promise.all([
+          client.request('/api/v1/drivers', { accessToken }),
+          fetchReservations(client, accessToken),
+        ]);
 
         if (!Array.isArray(response) || !response.every(isDriver)) {
           throw new Error('Invalid driver response');
         }
 
-        if (active) setResult({ revision, drivers: response });
+        if (active) setResult({ revision, drivers: response, reservations });
       } catch {
         if (active) setResult({ revision, error: 'error' });
       }
@@ -167,7 +178,7 @@ export function DriverManagement({ client, store, language, busy, canManage }: P
   }
 
   async function mutate(path: string, method: 'POST' | 'PATCH', body: object) {
-    if (!canManage || blocked || lock.current) return;
+    if (!data || !canManage || blocked || lock.current) return;
 
     const accessToken = store.getAccessToken();
 
@@ -184,7 +195,11 @@ export function DriverManagement({ client, store, language, busy, canManage }: P
       await client.request(path, { method, accessToken, body });
       refresh();
     } catch (failure) {
-      setError(failure instanceof ApiError && failure.status === 409 ? 'duplicate' : 'failed');
+      if (failure instanceof ApiError && failure.status === 409) {
+        setError(method === 'POST' ? 'duplicate' : 'conflict');
+      } else {
+        setError('failed');
+      }
     } finally {
       lock.current = false;
       setPending(false);
@@ -298,7 +313,7 @@ export function DriverManagement({ client, store, language, busy, canManage }: P
 
           {error && (
             <p role="alert" className="p-5 text-wj-critical">
-              {text[error]}
+              {error === 'conflict' ? reservationCopy[language].conflict : text[error]}
             </p>
           )}
 
@@ -335,42 +350,56 @@ export function DriverManagement({ client, store, language, busy, canManage }: P
                       <td className="p-5">{driver.fullName}</td>
                       <td className="p-5">{driver.licenseCategory}</td>
                       <td className="p-5 whitespace-nowrap">{driver.licenseExpiresOn}</td>
-                      <td className="p-5">{text.states[driver.status]}</td>
+                      <td className="p-5">
+                        {reservationLabel(
+                          language,
+                          reservations?.get(driver.id),
+                          driver.status === 'AVAILABLE' && driver.licenseExpiresOn < today
+                            ? reservationCopy[language].expired
+                            : text.states[driver.status],
+                        )}
+                      </td>
 
                       {canManage && (
                         <td className="p-5">
-                          <form
-                            aria-label={`${text.apply}: ${driver.employeeCode}`}
-                            onSubmit={(event) => {
-                              event.preventDefault();
-                              const status = new FormData(event.currentTarget).get('status');
-                              if (statuses.some((value) => value === status)) {
-                                void mutate(
-                                  `/api/v1/drivers/${encodeURIComponent(driver.id)}/status`,
-                                  'PATCH',
-                                  { status },
-                                );
-                              }
-                            }}
-                          >
-                            <fieldset disabled={blocked} className="grid gap-2">
-                              <select
-                                name="status"
-                                aria-label={`${text.status}: ${driver.employeeCode}`}
-                                defaultValue={driver.status}
-                                className={fieldClass}
-                              >
-                                {statuses.map((status) => (
-                                  <option key={status} value={status}>
-                                    {text.states[status]}
-                                  </option>
-                                ))}
-                              </select>
-                              <Button variant="secondary" type="submit">
-                                {text.apply}
-                              </Button>
-                            </fieldset>
-                          </form>
+                          {reservations?.has(driver.id) ? (
+                            <span className="text-xs text-wj-muted">
+                              {reservationCopy[language].managed}
+                            </span>
+                          ) : (
+                            <form
+                              aria-label={`${text.apply}: ${driver.employeeCode}`}
+                              onSubmit={(event) => {
+                                event.preventDefault();
+                                const status = new FormData(event.currentTarget).get('status');
+                                if (statuses.some((value) => value === status)) {
+                                  void mutate(
+                                    `/api/v1/drivers/${encodeURIComponent(driver.id)}/status`,
+                                    'PATCH',
+                                    { status },
+                                  );
+                                }
+                              }}
+                            >
+                              <fieldset disabled={blocked} className="grid gap-2">
+                                <select
+                                  name="status"
+                                  aria-label={`${text.status}: ${driver.employeeCode}`}
+                                  defaultValue={driver.status}
+                                  className={fieldClass}
+                                >
+                                  {statuses.map((status) => (
+                                    <option key={status} value={status}>
+                                      {text.states[status]}
+                                    </option>
+                                  ))}
+                                </select>
+                                <Button variant="secondary" type="submit">
+                                  {text.apply}
+                                </Button>
+                              </fieldset>
+                            </form>
+                          )}
                         </td>
                       )}
                     </tr>
