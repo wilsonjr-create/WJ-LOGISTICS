@@ -8,7 +8,8 @@ import { Button } from '../../shared/components/Button';
 import { commerceCopy, commerceNavigation } from './commerceCopy';
 
 const customerStates = ['ACTIVE', 'INACTIVE'] as const;
-const cargoStates = ['PENDING', 'READY', 'CANCELLED'] as const;
+const cargoEditableStates = ['PENDING', 'READY', 'CANCELLED'] as const;
+const cargoStates = [...cargoEditableStates, 'DELIVERED'] as const;
 
 type CustomerStatus = (typeof customerStates)[number];
 type CargoStatus = (typeof cargoStates)[number];
@@ -538,11 +539,11 @@ export function CustomerCargoManagement({ client, store, language, busy, canMana
 
                         {canManage && (
                           <td className="p-4">
-                            {cargo.status !== 'CANCELLED' && (
+                            {cargo.status !== 'CANCELLED' && cargo.status !== 'DELIVERED' && (
                               <StatusEditor
                                 code={cargo.reference}
                                 status={cargo.status}
-                                options={cargoStates}
+                                options={cargoEditableStates}
                                 text={text}
                                 disabled={blocked}
                                 onUpdate={(status) =>

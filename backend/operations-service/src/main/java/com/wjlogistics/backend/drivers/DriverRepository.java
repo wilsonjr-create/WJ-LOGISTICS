@@ -68,7 +68,22 @@ public class DriverRepository {
         ).stream().findFirst();
     }
 
+    @org.springframework.transaction.annotation.Transactional
     public Optional<Driver> updateStatus(UUID id, Driver.Status status) {
+
+        jdbc.queryForList(
+                "SELECT id FROM drivers WHERE id = ? FOR UPDATE",
+                UUID.class, id);
+
+        if (Boolean.TRUE.equals(jdbc.queryForObject("""
+                SELECT EXISTS (
+                    SELECT 1 FROM dispatches
+                    WHERE driver_id = ?
+                    AND status IN ('PLANNED', 'IN_TRANSIT')
+                )
+                """, Boolean.class, id))) {
+            throw new com.wjlogistics.backend.shared.exception.ResourceReservedException();
+        }
         return jdbc.query("""
                 UPDATE drivers
                 SET status = ?, updated_at = CURRENT_TIMESTAMP

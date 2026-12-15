@@ -57,6 +57,10 @@ public class CargoController {
             @PathVariable UUID id,
             @Valid @RequestBody StatusUpdate request
     ) {
+        if (request.status() == Cargo.Status.DELIVERED) {
+            return ResponseEntity.badRequest().build();
+        }
+
         var updated = repository.updateStatus(id, request.status());
 
         if (updated.isPresent()) {

@@ -19,6 +19,6 @@ public record Cargo(
         Instant updatedAt
 ) {
     public enum Status {
-        PENDING, READY, CANCELLED
+        PENDING, READY, CANCELLED, DELIVERED
     }
 }

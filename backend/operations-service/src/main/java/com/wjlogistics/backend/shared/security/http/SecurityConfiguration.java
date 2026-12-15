@@ -44,7 +44,9 @@ public class SecurityConfiguration {
                                 "/api/v1/customers",
                                 "/api/v1/customers/**",
                                 "/api/v1/cargo",
-                                "/api/v1/cargo/**")
+                                "/api/v1/cargo/**",
+                                "/api/v1/dispatches",
+                                "/api/v1/dispatches/**")
                         .hasAnyRole(
                                 "ADMIN", "MANAGER",
                                 "DISPATCHER", "VIEWER")
@@ -53,14 +55,16 @@ public class SecurityConfiguration {
                                 "/api/v1/vehicles",
                                 "/api/v1/drivers",
                                 "/api/v1/customers",
-                                "/api/v1/cargo")
+                                "/api/v1/cargo",
+                                "/api/v1/dispatches")
                         .hasAnyRole("ADMIN", "MANAGER")
                         .requestMatchers(
                                 HttpMethod.PATCH,
                                 "/api/v1/vehicles/**",
                                 "/api/v1/drivers/**",
                                 "/api/v1/customers/**",
-                                "/api/v1/cargo/**")
+                                "/api/v1/cargo/**",
+                                "/api/v1/dispatches/**")
                         .hasAnyRole("ADMIN", "MANAGER")
                         .requestMatchers(
                                 HttpMethod.GET,

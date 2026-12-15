@@ -22,6 +22,15 @@ public interface VehicleJpaRepository
             @Param("id") UUID id
     );
 
+    @Query(value = """
+            SELECT EXISTS (
+                SELECT 1 FROM dispatches
+                WHERE vehicle_id = :id
+                AND status IN ('PLANNED', 'IN_TRANSIT')
+            )
+            """, nativeQuery = true)
+    boolean hasActiveDispatch(@Param("id") UUID id);
+
     Optional<VehicleJpaEntity> findByLicensePlate(
             String licensePlate
     );

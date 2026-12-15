@@ -46,6 +46,7 @@ class OperationsServiceApplicationTests extends OperationsJwtTestSupport {
         assertTrue(tableExists("drivers"));
         assertTrue(tableExists("customers"));
         assertTrue(tableExists("cargo_orders"));
+        assertTrue(tableExists("dispatches"));
     }
 
     @ParameterizedTest
@@ -74,7 +75,7 @@ class OperationsServiceApplicationTests extends OperationsJwtTestSupport {
         );
 
         assertEquals(
-                java.util.List.of("1", "2", "3"),
+                java.util.List.of("1", "2", "3", "4"),
                 versions
         );
     }

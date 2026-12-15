@@ -68,8 +68,13 @@ public class VehiclePersistenceAdapter implements VehicleRepository {
 
     @Override
     public Optional<Vehicle> findByIdForUpdate(UUID id) {
-        return repository.findByIdForUpdate(id)
-                .map(VehicleMapper::toDomain);
+        var vehicle = repository.findByIdForUpdate(id);
+
+        if (vehicle.isPresent() && repository.hasActiveDispatch(id)) {
+            throw new com.wjlogistics.backend.shared.exception.ResourceReservedException();
+        }
+
+        return vehicle.map(VehicleMapper::toDomain);
     }
 
     @Override

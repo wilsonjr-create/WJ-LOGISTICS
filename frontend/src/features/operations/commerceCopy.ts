@@ -43,6 +43,7 @@ export const commerceCopy = {
       PENDING: 'Pending',
       READY: 'Ready',
       CANCELLED: 'Cancelled',
+      DELIVERED: 'Delivered',
     },
   },
   pt: {
@@ -83,6 +84,7 @@ export const commerceCopy = {
       PENDING: 'Pendente',
       READY: 'Pronta',
       CANCELLED: 'Cancelada',
+      DELIVERED: 'Entregue',
     },
   },
   es: {
@@ -123,6 +125,7 @@ export const commerceCopy = {
       PENDING: 'Pendiente',
       READY: 'Lista',
       CANCELLED: 'Cancelada',
+      DELIVERED: 'Entregada',
     },
   },
 };

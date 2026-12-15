@@ -840,3 +840,262 @@ describe('customer and cargo management', () => {
     expect(request).toHaveBeenCalledTimes(3);
   });
 });
+
+describe('dispatch center', () => {
+  const customer = {
+    id: 'customer-1',
+    companyName: 'Iberia Test Industries',
+    status: 'ACTIVE',
+  };
+
+  const cargo = {
+    id: 'cargo-1',
+    reference: 'TEST',
+    customerId: 'customer-1',
+    weightKg: 1500,
+    originCity: 'Zaragoza',
+    originCountry: 'ES',
+    destinationCity: 'Lyon',
+    destinationCountry: 'FR',
+    status: 'READY',
+  };
+
+  const vehicle = {
+    id: 'vehicle-1',
+    licensePlate: '4821 MKT',
+    manufacturer: 'Volvo',
+    model: 'FH16 750',
+    type: 'TRUCK',
+    loadCapacityKg: 24000,
+    mileage: 15100,
+    status: 'AVAILABLE',
+  };
+
+  const driver = {
+    id: 'driver-1',
+    employeeCode: 'DRV-001',
+    fullName: 'Carlos Mendoza',
+    licenseCategory: 'CE',
+    licenseExpiresOn: '2099-12-31',
+    status: 'AVAILABLE',
+  };
+
+  const dispatch = {
+    id: 'dispatch-1',
+    reference: 'DSP-001',
+    cargoId: 'cargo-1',
+    vehicleId: 'vehicle-1',
+    driverId: 'driver-1',
+    status: 'PLANNED',
+    createdAt: '2026-12-14T20:00:00Z',
+  };
+
+  function queue(
+    view: ReturnType<typeof fixture>,
+    records: {
+      dispatches?: unknown[];
+      vehicles?: unknown[];
+      drivers?: unknown[];
+      cargo?: unknown[];
+    } = {},
+  ) {
+    view.request
+      .mockResolvedValueOnce(records.dispatches ?? [])
+      .mockResolvedValueOnce([customer])
+      .mockResolvedValueOnce(records.cargo ?? [cargo])
+      .mockResolvedValueOnce(records.vehicles ?? [vehicle])
+      .mockResolvedValueOnce(records.drivers ?? [driver]);
+  }
+
+  async function open(
+    role: SessionUser['role'] = 'MANAGER',
+    records: Parameters<typeof queue>[1] = {},
+  ) {
+    const view = fixture({ role });
+    await screen.findByRole('rowheader', { name: '1234 ABC' });
+
+    queue(view, records);
+    fireEvent.click(screen.getByRole('button', { name: 'Dispatch center' }));
+
+    return view;
+  }
+
+  function fill() {
+    for (const [label, value] of [
+      ['Dispatch reference', 'dsp-001'],
+      ['Cargo', 'cargo-1'],
+      ['Vehicle', 'vehicle-1'],
+      ['Driver', 'driver-1'],
+    ]) {
+      fireEvent.change(screen.getByLabelText(label!), {
+        target: { value },
+      });
+    }
+  }
+
+  it('plans an authenticated dispatch and reloads reservations', async () => {
+    const view = await open();
+    await screen.findByText('No dispatches registered.');
+
+    view.request.mockResolvedValueOnce(dispatch);
+    queue(view, { dispatches: [dispatch] });
+
+    fill();
+    fireEvent.submit(screen.getByRole('form', { name: 'Plan dispatch' }));
+
+    expect(await screen.findByRole('rowheader', { name: 'DSP-001' })).toBeInTheDocument();
+
+    expect(view.request).toHaveBeenCalledWith('/api/v1/dispatches', {
+      method: 'POST',
+      accessToken: 'synthetic-access-token',
+      body: {
+        reference: 'DSP-001',
+        cargoId: 'cargo-1',
+        vehicleId: 'vehicle-1',
+        driverId: 'driver-1',
+      },
+    });
+
+    expect(within(screen.getByLabelText('Cargo')).getAllByRole('option')).toHaveLength(1);
+    expect(within(screen.getByLabelText('Driver')).getAllByRole('option')).toHaveLength(1);
+  });
+
+  it('excludes insufficient vehicles and ineligible drivers', async () => {
+    await open('MANAGER', {
+      vehicles: [{ ...vehicle, loadCapacityKg: 100 }],
+      drivers: [
+        { ...driver, licenseCategory: 'B' },
+        { ...driver, id: 'driver-2', licenseExpiresOn: '2000-01-01' },
+      ],
+    });
+
+    await screen.findByText('No dispatches registered.');
+
+    fireEvent.change(screen.getByLabelText('Cargo'), {
+      target: { value: 'cargo-1' },
+    });
+
+    expect(within(screen.getByLabelText('Vehicle')).getAllByRole('option')).toHaveLength(1);
+    expect(within(screen.getByLabelText('Driver')).getAllByRole('option')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Plan dispatch' })).toBeDisabled();
+  });
+
+  it('starts a planned dispatch', async () => {
+    const view = await open('MANAGER', { dispatches: [dispatch] });
+    await screen.findByRole('rowheader', { name: 'DSP-001' });
+
+    const updated = { ...dispatch, status: 'IN_TRANSIT' };
+    view.request.mockResolvedValueOnce(updated);
+
+    queue(view, {
+      dispatches: [updated],
+      vehicles: [{ ...vehicle, status: 'IN_TRANSIT' }],
+      drivers: [{ ...driver, status: 'UNAVAILABLE' }],
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Start trip' }));
+
+    expect(await screen.findByRole('form', { name: 'Complete trip: DSP-001' })).toBeInTheDocument();
+
+    expect(view.request).toHaveBeenCalledWith('/api/v1/dispatches/dispatch-1/start', {
+      method: 'PATCH',
+      accessToken: 'synthetic-access-token',
+    });
+  });
+
+  it('completes a dispatch and records final mileage', async () => {
+    const view = await open('MANAGER', {
+      dispatches: [{ ...dispatch, status: 'IN_TRANSIT' }],
+      vehicles: [{ ...vehicle, status: 'IN_TRANSIT' }],
+      drivers: [{ ...driver, status: 'UNAVAILABLE' }],
+    });
+
+    await screen.findByRole('rowheader', { name: 'DSP-001' });
+
+    const updated = { ...dispatch, status: 'COMPLETED' };
+    view.request.mockResolvedValueOnce(updated);
+
+    queue(view, {
+      dispatches: [updated],
+      vehicles: [{ ...vehicle, mileage: 16400 }],
+      cargo: [{ ...cargo, status: 'DELIVERED' }],
+    });
+
+    fireEvent.change(screen.getByLabelText('Final mileage (km)'), {
+      target: { value: '16400' },
+    });
+
+    fireEvent.submit(screen.getByRole('form', { name: 'Complete trip: DSP-001' }));
+
+    expect(await screen.findByRole('cell', { name: 'Completed' })).toBeInTheDocument();
+
+    expect(view.request).toHaveBeenCalledWith('/api/v1/dispatches/dispatch-1/complete', {
+      method: 'PATCH',
+      accessToken: 'synthetic-access-token',
+      body: { mileage: 16400 },
+    });
+  });
+
+  it('rejects decreasing final mileage', async () => {
+    const view = await open('MANAGER', {
+      dispatches: [{ ...dispatch, status: 'IN_TRANSIT' }],
+    });
+
+    await screen.findByRole('rowheader', { name: 'DSP-001' });
+
+    fireEvent.change(screen.getByLabelText('Final mileage (km)'), {
+      target: { value: '1' },
+    });
+
+    fireEvent.submit(screen.getByRole('form', { name: 'Complete trip: DSP-001' }));
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Check the dispatch');
+    expect(view.request).toHaveBeenCalledTimes(6);
+  });
+
+  it('cancels a planned dispatch and restores resource selection', async () => {
+    const view = await open('MANAGER', { dispatches: [dispatch] });
+    await screen.findByRole('rowheader', { name: 'DSP-001' });
+
+    const updated = { ...dispatch, status: 'CANCELLED' };
+    view.request.mockResolvedValueOnce(updated);
+    queue(view, { dispatches: [updated] });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel dispatch' }));
+
+    expect(await screen.findByRole('cell', { name: 'Cancelled' })).toBeInTheDocument();
+    expect(within(screen.getByLabelText('Cargo')).getAllByRole('option')).toHaveLength(2);
+  });
+
+  it.each(['VIEWER', 'DISPATCHER'] as const)('keeps %s access read-only', async (role) => {
+    await open(role, { dispatches: [dispatch] });
+    await screen.findByRole('rowheader', { name: 'DSP-001' });
+
+    expect(screen.queryByRole('form', { name: 'Plan dispatch' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Start trip' })).not.toBeInTheDocument();
+  });
+
+  it('blocks uncertain mutations until refresh', async () => {
+    const view = await open('MANAGER', { dispatches: [dispatch] });
+    await screen.findByRole('rowheader', { name: 'DSP-001' });
+
+    view.request.mockRejectedValueOnce(new Error('Offline'));
+    fireEvent.click(screen.getByRole('button', { name: 'Start trip' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Operation not confirmed');
+    expect(screen.getByRole('button', { name: 'Start trip' })).toBeDisabled();
+
+    queue(view, { dispatches: [dispatch] });
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh dispatches' }));
+
+    expect(await screen.findByRole('button', { name: 'Start trip' })).toBeEnabled();
+  });
+
+  it('rejects malformed dispatch records', async () => {
+    await open('MANAGER', {
+      dispatches: [{ ...dispatch, status: 'INVALID' }],
+    });
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Unable to load');
+  });
+});

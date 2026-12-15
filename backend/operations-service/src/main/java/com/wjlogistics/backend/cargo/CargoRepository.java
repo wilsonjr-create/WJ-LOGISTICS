@@ -71,12 +71,28 @@ public class CargoRepository {
         ).stream().findFirst();
     }
 
+    @org.springframework.transaction.annotation.Transactional
     public Optional<Cargo> updateStatus(UUID id, Cargo.Status status) {
+
+        jdbc.queryForList(
+                "SELECT id FROM cargo_orders WHERE id = ? FOR UPDATE",
+                UUID.class, id);
+
+        if (Boolean.TRUE.equals(jdbc.queryForObject("""
+                SELECT EXISTS (
+                    SELECT 1 FROM dispatches
+                    WHERE cargo_id = ?
+                    AND status IN ('PLANNED', 'IN_TRANSIT')
+                )
+                """, Boolean.class, id))) {
+            throw new com.wjlogistics.backend.shared.exception.ResourceReservedException();
+        }
         return jdbc.query("""
                 UPDATE cargo_orders
                 SET status = ?,
                     updated_at = GREATEST(updated_at, clock_timestamp())
                 WHERE id = ?
+                  AND status <> 'DELIVERED'
                   AND (status <> 'CANCELLED' OR status = ?)
                 RETURNING *
                 """,
