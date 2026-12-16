@@ -4,3 +4,17 @@
 !target/
 target/*
 !target/identity-service-0.0.1-SNAPSHOT.jar
+
+# WJ native health probe build artifacts
+!target/
+target/*
+!target/identity-service-0.0.1-SNAPSHOT.jar
+!target/classes/
+target/classes/*
+!target/classes/com/
+target/classes/com/*
+!target/classes/com/wjlogistics/
+target/classes/com/wjlogistics/*
+!target/classes/com/wjlogistics/health/
+target/classes/com/wjlogistics/health/*
+!target/classes/com/wjlogistics/health/ContainerHealthProbe.class

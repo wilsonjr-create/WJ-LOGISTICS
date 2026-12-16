@@ -7,6 +7,7 @@ RUN groupadd --gid 10001 wjapp \
        --no-create-home --shell /usr/sbin/nologin wjapp
 
 COPY --chown=10001:10001 target/identity-service-0.0.1-SNAPSHOT.jar /app/application.jar
+COPY --chown=10001:10001 target/classes/com/wjlogistics/health/ContainerHealthProbe.class /app/healthcheck/com/wjlogistics/health/ContainerHealthProbe.class
 
 USER 10001:10001
 

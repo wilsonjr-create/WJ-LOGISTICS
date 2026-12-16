@@ -1,0 +1,57 @@
+groups:
+  - name: wj-logistics-reliability
+    interval: 15s
+    rules:
+      - alert: WJServiceUnavailable
+        expr: up{job=~"api-gateway|identity-service|operations-service"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Service unavailable: {{ $labels.job }}"
+
+      - alert: WJHighHttpErrorRate
+        expr: |
+          (
+            sum by(job) (rate(http_server_requests_seconds_count{status=~"5.."}[5m]))
+            /
+            sum by(job) (rate(http_server_requests_seconds_count[5m]))
+          ) > 0.05
+          and on(job)
+          sum by(job) (increase(http_server_requests_seconds_count[5m])) >= 20
+        for: 3m
+        labels:
+          severity: critical
+        annotations:
+          summary: "HTTP error rate above 5%: {{ $labels.job }}"
+
+      - alert: WJHighHttpLatency
+        expr: |
+          (
+            sum by(job) (rate(http_server_requests_seconds_sum[5m]))
+            /
+            sum by(job) (rate(http_server_requests_seconds_count[5m]))
+          ) > 0.5
+          and on(job)
+          sum by(job) (increase(http_server_requests_seconds_count[5m])) >= 20
+        for: 3m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Mean HTTP latency above 500ms: {{ $labels.job }}"
+
+      - alert: WJHighJvmHeapUsage
+        expr: |
+          sum by(job) (
+            jvm_memory_used_bytes{area="heap"}
+            and
+            jvm_memory_max_bytes{area="heap"} > 0
+          )
+          /
+          sum by(job) (jvm_memory_max_bytes{area="heap"} > 0)
+          > 0.85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "JVM heap usage above 85%: {{ $labels.job }}"

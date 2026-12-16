@@ -1,0 +1,112 @@
+rule_files:
+  - alerts.yml
+
+evaluation_interval: 15s
+
+tests:
+  - interval: 15s
+
+    input_series:
+      - series: 'up{job="identity-service"}'
+        values: '0+0x40'
+
+      - series: 'up{job="api-gateway"}'
+        values: '1+0x40'
+
+      - series: 'up{job="operations-service"}'
+        values: '1+0x40'
+
+      - series: 'http_server_requests_seconds_count{job="api-gateway",status="200"}'
+        values: '0+90x40'
+
+      - series: 'http_server_requests_seconds_count{job="api-gateway",status="500"}'
+        values: '0+10x40'
+
+      - series: 'http_server_requests_seconds_sum{job="api-gateway",status="200"}'
+        values: '0+54x40'
+
+      - series: 'http_server_requests_seconds_sum{job="api-gateway",status="500"}'
+        values: '0+6x40'
+
+      - series: 'http_server_requests_seconds_count{job="operations-service",status="200"}'
+        values: '0+99x40'
+
+      - series: 'http_server_requests_seconds_count{job="operations-service",status="500"}'
+        values: '0+1x40'
+
+      - series: 'http_server_requests_seconds_sum{job="operations-service",status="200"}'
+        values: '0+9.9x40'
+
+      - series: 'http_server_requests_seconds_sum{job="operations-service",status="500"}'
+        values: '0+0.1x40'
+
+      - series: 'jvm_memory_used_bytes{job="api-gateway",area="heap",id="old"}'
+        values: '90+0x40'
+
+      - series: 'jvm_memory_max_bytes{job="api-gateway",area="heap",id="old"}'
+        values: '100+0x40'
+
+      - series: 'jvm_memory_used_bytes{job="operations-service",area="heap",id="old"}'
+        values: '40+0x40'
+
+      - series: 'jvm_memory_max_bytes{job="operations-service",area="heap",id="old"}'
+        values: '100+0x40'
+
+      - series: 'jvm_memory_used_bytes{job="operations-service",area="heap",id="young"}'
+        values: '1000+0x40'
+
+      - series: 'jvm_memory_max_bytes{job="operations-service",area="heap",id="young"}'
+        values: '-1+0x40'
+
+    alert_rule_test:
+      - eval_time: 30s
+        alertname: WJServiceUnavailable
+        exp_alerts: []
+
+      - eval_time: 2m
+        alertname: WJHighHttpErrorRate
+        exp_alerts: []
+
+      - eval_time: 2m
+        alertname: WJHighHttpLatency
+        exp_alerts: []
+
+      - eval_time: 4m
+        alertname: WJHighJvmHeapUsage
+        exp_alerts: []
+
+      - eval_time: 10m
+        alertname: WJServiceUnavailable
+        exp_alerts:
+          - exp_labels:
+              job: identity-service
+              severity: critical
+            exp_annotations:
+              summary: "Service unavailable: identity-service"
+
+      - eval_time: 10m
+        alertname: WJHighHttpErrorRate
+        exp_alerts:
+          - exp_labels:
+              job: api-gateway
+              severity: critical
+            exp_annotations:
+              summary: "HTTP error rate above 5%: api-gateway"
+
+      - eval_time: 10m
+        alertname: WJHighHttpLatency
+        exp_alerts:
+          - exp_labels:
+              job: api-gateway
+              severity: warning
+            exp_annotations:
+              summary: "Mean HTTP latency above 500ms: api-gateway"
+
+      - eval_time: 10m
+        alertname: WJHighJvmHeapUsage
+        exp_alerts:
+          - exp_labels:
+              job: api-gateway
+              severity: warning
+            exp_annotations:
+              summary: "JVM heap usage above 85%: api-gateway"
