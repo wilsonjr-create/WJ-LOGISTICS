@@ -81,7 +81,7 @@ public final class DemoEdgeServer implements AutoCloseable {
                 .host("127.0.0.1")
                 .port(port)
                 .protocol(HttpProtocol.HTTP11)
-                .forwarded(false)
+                .noForwarded()
                 .accessLog(false)
                 .wiretap(false)
                 .maxConnections(MAX_CONNECTIONS)

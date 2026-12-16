@@ -38,13 +38,13 @@ public final class DemoSessionMetadataDecoder {
                 return invalid();
 
             for (String field : List.of("workspaceId","createdAt","expiresAt")) {
-                if (root.get(field) == null || !root.get(field).isTextual())
+                if (root.get(field) == null || !root.get(field).isString())
                     return invalid();
             }
 
-            String id = root.get("workspaceId").asText();
-            Instant created = Instant.parse(root.get("createdAt").asText());
-            Instant expires = Instant.parse(root.get("expiresAt").asText());
+            String id = root.get("workspaceId").asString();
+            Instant created = Instant.parse(root.get("createdAt").asString());
+            Instant expires = Instant.parse(root.get("expiresAt").asString());
             Instant now = clock.instant();
 
             if (!UUID.fromString(id).toString().equals(id)

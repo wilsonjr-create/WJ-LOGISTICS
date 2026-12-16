@@ -26,8 +26,8 @@ public final class DemoAdmissionBodyReader {
     public Mono<ResponseEntity<?>> read(Flux<DataBuffer> body) {
         return DataBufferUtils.join(body, MAX_BYTES)
                 .timeout(timeout)
-                .map(this::decodeAndRelease)
-                .switchIfEmpty(Mono.fromSupplier(this::invalid))
+                .<ResponseEntity<?>>map(this::decodeAndRelease)
+                .switchIfEmpty(Mono.<ResponseEntity<?>>fromSupplier(this::invalid))
                 .onErrorResume(error -> Mono.just(invalid()));
     }
 

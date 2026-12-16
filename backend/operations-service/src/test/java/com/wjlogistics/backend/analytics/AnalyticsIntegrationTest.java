@@ -8,6 +8,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
@@ -139,10 +140,10 @@ class AnalyticsIntegrationTest extends OperationsJwtTestSupport {
 
         if (status.equals("IN_TRANSIT") || status.equals("COMPLETED")) {
             started = created.plusSeconds(3600);
-        }
 
-        if (status.equals("COMPLETED")) {
-            ended = started.plusSeconds(hours * 3600);
+            if (status.equals("COMPLETED")) {
+                ended = started.plusSeconds(hours * 3600);
+            }
         }
 
         if (status.equals("CANCELLED")) {
@@ -251,7 +252,7 @@ class AnalyticsIntegrationTest extends OperationsJwtTestSupport {
         assertEquals(1L, result.daily().get(28).completed());
 
         assertEquals(2L, result.daily().stream()
-                .mapToLong(OperationalAnalytics.DailyDelivery::completed)
+                .mapToLong(delivery -> Objects.requireNonNull(delivery).completed())
                 .sum());
     }
 

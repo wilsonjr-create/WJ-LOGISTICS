@@ -263,7 +263,7 @@ class OperationsAnalyticsBenchmark extends OperationsJwtTestSupport {
                     (System.nanoTime() - started) / 1_000_000_000.0;
 
                 assertEquals(requests, samples.size());
-                samples.sort(Double::compareTo);
+                samples.sort(Comparator.naturalOrder());
 
                 System.out.printf(Locale.ROOT,
                     "BENCHMARK concurrency=%d requests=%d "

@@ -177,7 +177,7 @@ class DemoRuntimeIntegrationTest {
             var error = assertThrows(
                     IllegalStateException.class,
                     () -> {
-                        try (var runtime = openRuntime()) {
+                        try (var _ = openRuntime()) {
                             // Startup must fail.
                         }
                     }
@@ -210,7 +210,7 @@ class DemoRuntimeIntegrationTest {
             var error = assertThrows(
                     IllegalStateException.class,
                     () -> {
-                        try (var runtime = openRuntime()) {
+                        try (var _ = openRuntime()) {
                             // Startup must fail.
                         }
                     }
@@ -261,7 +261,7 @@ class DemoRuntimeIntegrationTest {
             var error = assertThrows(
                     IllegalStateException.class,
                     () -> {
-                        try (var runtime = openRuntime()) {
+                        try (var _ = openRuntime()) {
                             // Startup must fail.
                         }
                     }
@@ -303,7 +303,7 @@ class DemoRuntimeIntegrationTest {
         assertThrows(
                 RuntimeException.class,
                 () -> {
-                    try (var runtime =
+                    try (var _ =
                             DemoRuntime.openForDatabase(
                                     postgres.getJdbcUrl(),
                                     "b".repeat(64)

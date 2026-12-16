@@ -1,0 +1,10 @@
+{
+  "properties": [
+    {
+      "name": "wjlogistics.security.jwt.public-key-path",
+      "type": "java.lang.String",
+      "description": "RSA public key file location.",
+      "sourceType": "com.wjlogistics.backend.shared.security.jwt.PublicKeyConfiguration"
+    }
+  ]
+}

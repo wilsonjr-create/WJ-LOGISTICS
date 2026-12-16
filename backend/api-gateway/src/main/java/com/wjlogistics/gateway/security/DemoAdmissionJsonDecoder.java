@@ -51,17 +51,17 @@ public final class DemoAdmissionJsonDecoder {
 
             for (String field : FIELDS) {
                 JsonNode value = root.get(field);
-                if (value == null || !value.isTextual()) {
+                if (value == null || !value.isString()) {
                     return invalid();
                 }
             }
 
             return responses.create(
-                    root.get("workspaceId").asText(),
-                    root.get("createdAt").asText(),
-                    root.get("expiresAt").asText(),
-                    root.get("credential").asText(),
-                    root.get("tokenType").asText());
+                    root.get("workspaceId").asString(),
+                    root.get("createdAt").asString(),
+                    root.get("expiresAt").asString(),
+                    root.get("credential").asString(),
+                    root.get("tokenType").asString());
 
         } catch (CharacterCodingException | RuntimeException e) {
             return invalid();

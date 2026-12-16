@@ -1,0 +1,29 @@
+{
+    "properties":  [
+                       {
+                           "name":  "wjlogistics.gateway.identity-uri",
+                           "type":  "java.lang.String",
+                           "description":  "Identity service base URI."
+                       },
+                       {
+                           "name":  "wjlogistics.gateway.operations-uri",
+                           "type":  "java.lang.String",
+                           "description":  "Operations service base URI."
+                       },
+                       {
+                           "name":  "wjlogistics.gateway.cors.allowed-origins",
+                           "type":  "java.lang.String",
+                           "description":  "Comma-separated allowed HTTPS origins."
+                       },
+                       {
+                           "name":  "wjlogistics.gateway.rate-limit.auth",
+                           "type":  "java.lang.Integer",
+                           "description":  "Authentication requests allowed per minute."
+                       },
+                       {
+                           "name":  "wjlogistics.gateway.rate-limit.operations",
+                           "type":  "java.lang.Integer",
+                           "description":  "Operations requests allowed per minute."
+                       }
+                   ]
+}
