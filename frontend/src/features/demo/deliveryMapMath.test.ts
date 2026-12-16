@@ -34,8 +34,16 @@ describe('delivery map geometry', () => {
 
   it('keeps remaining distance and simulated time positive until arrival', () => {
     expect(routeTelemetry(160, 0)).toEqual({ percent: 0, remainingKm: 160, remainingMinutes: 120 });
-    expect(routeTelemetry(160, 0.5)).toEqual({ percent: 50, remainingKm: 80, remainingMinutes: 60 });
-    expect(routeTelemetry(160, 0.999)).toEqual({ percent: 99, remainingKm: 1, remainingMinutes: 1 });
+    expect(routeTelemetry(160, 0.5)).toEqual({
+      percent: 50,
+      remainingKm: 80,
+      remainingMinutes: 60,
+    });
+    expect(routeTelemetry(160, 0.999)).toEqual({
+      percent: 99,
+      remainingKm: 1,
+      remainingMinutes: 1,
+    });
     expect(routeTelemetry(160, 1)).toEqual({ percent: 100, remainingKm: 0, remainingMinutes: 0 });
   });
 
