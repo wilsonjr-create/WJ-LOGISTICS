@@ -53,13 +53,17 @@ describe('Live Demo session', () => {
     );
 
     render(<DemoSessionPanel language="pt" />);
+    expect(screen.getByRole('img', { name: 'Mapa da Espanha' })).toBeVisible();
     fireEvent.click(await screen.findByRole('button', { name: 'Iniciar demonstração' }));
     expect(await screen.findByText('Sessão da demo ativa')).toBeVisible();
     expect(screen.getByText('Expira às')).toBeVisible();
     expect(await screen.findByText('Madrid → Valencia')).toBeVisible();
+    const deliveries = screen.getByRole('region', { name: 'Entregas' });
+    expect(within(deliveries).getByRole('img', { name: 'Mapa da Espanha' })).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Encerrar sessão da demo' }));
     expect(await screen.findByText('Sessão da demo encerrada')).toBeVisible();
     expect(screen.queryByText('Madrid → Valencia')).not.toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Mapa da Espanha' })).toBeVisible();
 
     expect(fetch.mock.calls.map(([path]) => path)).toEqual(Array(3).fill('/api/demo/v1/session'));
     expect(fetch.mock.calls.map(([, init]) => init.method)).toEqual(['GET', 'POST', 'DELETE']);

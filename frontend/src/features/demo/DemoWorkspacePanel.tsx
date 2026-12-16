@@ -1,8 +1,19 @@
+import { EnterpriseWorkspace } from './EnterpriseWorkspace';
+import { FleetDeliveryTelemetry } from './FleetDeliveryTelemetry';
+import {
+  clearDemoFleetState,
+  readDemoFleetDispatches,
+  rememberDemoFleetDispatch,
+  simulatedDeliveryStatus,
+} from './demoFleetState';
+import { DemoFleetMap } from './DemoFleetMap';
+import { FleetSimulationProvider } from './FleetSimulationProvider';
+import { DemoHubMap } from './DemoHubMap';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { Button } from '../../shared/components/Button';
 import type { Language } from '../institutional/content';
-import { DemoDeliveryMap } from './DemoDeliveryMap';
+import { DemoDeliveryMap, DemoSpainMap } from './DemoDeliveryMap';
 import { DemoHistoryExportMenu } from './DemoHistoryExportMenu';
 import type { HistoryExportFormat } from './DemoHistoryExportMenu';
 import { serializeDemoHistoryCsv } from './demoHistoryCsv';
@@ -13,6 +24,7 @@ import {
 } from './demoHistoryFilters';
 import type { DemoHistoryCriteria, DemoHistoryFilters } from './demoHistoryFilters';
 import {
+  clearDemoCompletions,
   readDemoCompletions,
   rememberDemoCompletion,
   requestDemoDeliveries,
@@ -22,8 +34,9 @@ import type { DeliveryStatus, DemoDelivery, DemoDeliveryDetail } from './demoWor
 
 const copy = {
   en: {
-    area: 'Simulation · Spain',
     heading: 'Operations overview',
+    map: 'Operations map',
+    mapHint: 'Select a delivery to view its route.',
     deliveries: 'Deliveries',
     loading: 'Loading the delivery scenario…',
     error: 'The delivery scenario could not be loaded.',
@@ -80,8 +93,9 @@ const copy = {
     arrivalUnrecorded: 'Arrival time not recorded',
   },
   pt: {
-    area: 'Simulação · Espanha',
     heading: 'Visão operacional',
+    map: 'Mapa da operação',
+    mapHint: 'Selecione uma entrega para ver a rota.',
     deliveries: 'Entregas',
     loading: 'Carregando o cenário de entregas…',
     error: 'Não foi possível carregar o cenário de entregas.',
@@ -138,8 +152,9 @@ const copy = {
     arrivalUnrecorded: 'Horário de chegada não registrado',
   },
   es: {
-    area: 'Simulación · España',
     heading: 'Vista operativa',
+    map: 'Mapa de operaciones',
+    mapHint: 'Selecciona una entrega para ver su ruta.',
     deliveries: 'Entregas',
     loading: 'Cargando el escenario de entregas…',
     error: 'No se pudo cargar el escenario de entregas.',
@@ -275,6 +290,11 @@ export function DemoWorkspacePanel({
   const [completed, setCompleted] = useState<ReadonlyMap<string, string | null>>(() =>
     readDemoCompletions(workspaceId),
   );
+  const [dispatched, setDispatched] = useState<ReadonlySet<string>>(() =>
+    readDemoFleetDispatches(workspaceId),
+  );
+  const [simulationRevision, setSimulationRevision] = useState(0);
+
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [expanded, setExpanded] = useState<{ id: string; list: DeliveryList }>();
@@ -295,11 +315,16 @@ export function DemoWorkspacePanel({
   const historyArrivalStartInput = useRef<HTMLInputElement>(null);
   const historySortInput = useRef<HTMLSelectElement>(null);
   const focusHistoryResetAction = useRef(false);
-  const deliveries = scenario?.map((delivery): DemoDelivery =>
-    delivery.status === 'IN_TRANSIT' && completed.has(delivery.id)
-      ? { ...delivery, status: 'DELIVERED' }
-      : delivery,
-  );
+  const deliveries = scenario?.map((delivery): DemoDelivery => ({
+    ...delivery,
+    status: simulatedDeliveryStatus(
+      delivery.status,
+      dispatched.has(delivery.id),
+      completed.has(delivery.id),
+    ),
+  }));
+  const selectedDelivery =
+    expanded?.list === 'deliveries' ? deliveries?.find(({ id }) => id === expanded.id) : undefined;
   const history = deliveries
     ?.filter((delivery) => delivery.status === 'DELIVERED')
     .sort((first, second) => {
@@ -472,6 +497,13 @@ export function DemoWorkspacePanel({
     focusTarget?.focus();
   }
   function toggleRoute(id: string, list: DeliveryList) {
+    if (
+      list === 'deliveries' &&
+      selectedDelivery?.id !== id &&
+      window.matchMedia?.('(width < 64rem)').matches
+    ) {
+      document.getElementById('demo-operation-map')?.scrollIntoView?.({ block: 'start' });
+    }
     setExpanded((previous) =>
       previous?.id === id && previous.list === list ? undefined : { id, list },
     );
@@ -502,348 +534,415 @@ export function DemoWorkspacePanel({
     return () => controller.abort();
   }, [attempt, onSessionLost, workspaceId]);
 
-  return (
-    <section aria-labelledby="demo-overview-heading" className="mt-12 max-w-5xl">
-      <p className="text-xs font-semibold tracking-wider text-wj-steel uppercase">{text.area}</p>
-      <h2 id="demo-overview-heading" className="mt-2 text-3xl font-semibold tracking-tight">
-        {text.heading}
-      </h2>
+  function dispatchDelivery(id: string) {
+    if (!deliveries?.some((item) => item.id === id && item.status === 'PLANNED')) return;
+    rememberDemoFleetDispatch(workspaceId, id);
+    setDispatched((previous) => new Set(previous).add(id));
+  }
 
-      {failed && (
-        <div className="mt-5">
-          <p role="alert">{text.error}</p>
+  function restartSimulation() {
+    clearDemoCompletions();
+    clearDemoFleetState(workspaceId);
+    setCompleted(new Map());
+    setDispatched(new Set());
+    setExpanded(undefined);
+    setSimulationRevision((previous) => previous + 1);
+  }
+
+  const renderedHistory = history && (
+    <section
+      aria-labelledby="demo-delivery-history-heading"
+      className="mt-6 rounded-lg border border-wj-border bg-wj-panel px-4 sm:px-5"
+      onKeyDown={handleHistoryKeyDown}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-4">
+        <h3 id="demo-delivery-history-heading" className="text-lg font-semibold">
+          {text.history}
+        </h3>
+        <div className="ml-auto flex flex-wrap items-center gap-2">
           <Button
-            className="mt-3"
-            variant="secondary"
-            onClick={() => {
-              setFailed(false);
-              setAttempt((previous) => previous + 1);
-            }}
+            id="demo-delivery-history-filters-toggle"
+            variant="ghost"
+            aria-expanded={panelExpanded}
+            aria-controls="demo-delivery-history-filters"
+            onClick={() => saveHistoryFilters({ panelExpanded: !panelExpanded })}
           >
-            {text.retry}
+            {panelExpanded ? text.hideHistoryFilters : text.showHistoryFilters}
           </Button>
+          <DemoHistoryExportMenu
+            label={text.exportMenu}
+            busyLabel={text.exportingHistory}
+            disabled={!hasHistoryResults}
+            busy={Boolean(pendingExport)}
+            onExport={(format) => {
+              if (format === 'csv') exportHistory();
+              else void exportHistoryDocument(format);
+            }}
+          />
         </div>
+      </div>
+      {failedExport && (
+        <p role="alert" className="mt-3 text-sm text-wj-silver">
+          {failedExport === 'pdf' ? text.pdfExportFailed : text.excelExportFailed}
+        </p>
       )}
-      {!deliveries && !failed && <p className="mt-5 text-wj-muted">{text.loading}</p>}
-      {deliveries && (
-        <>
-          <dl className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
-            {[
-              [text.deliveries, deliveries.length],
-              ...Object.entries(summaryStatus).map(([status, name]) => [
-                name,
-                deliveries.filter((delivery) => delivery.status === status).length,
-              ]),
-            ].map(([label, value]) => (
-              <div key={label} className="rounded-lg border border-wj-border bg-wj-panel p-4">
-                <dt className="text-sm text-wj-muted">{label}</dt>
-                <dd className="mt-1 text-3xl font-semibold tabular-nums">{value}</dd>
-              </div>
-            ))}
-          </dl>
-          <section
-            aria-labelledby="demo-deliveries-heading"
-            className="mt-6 rounded-lg border border-wj-border bg-wj-panel px-4 sm:px-5"
-          >
-            <h3 id="demo-deliveries-heading" className="pt-4 text-lg font-semibold">
-              {text.deliveries}
-            </h3>
-            <ul className="mt-1 divide-y divide-wj-border">
-              {deliveries.map((delivery) => {
-                const open = expanded?.id === delivery.id && expanded.list === 'deliveries';
-                return (
-                  <li key={delivery.id}>
-                    <button
-                      type="button"
-                      aria-expanded={open}
-                      aria-controls={open ? `delivery-route-${delivery.id}` : undefined}
-                      className="flex w-full cursor-pointer flex-wrap items-center justify-between gap-3 rounded-md px-2 py-4 text-left hover:bg-wj-surface"
-                      onClick={() => toggleRoute(delivery.id, 'deliveries')}
-                    >
-                      <span>
-                        <span className="block text-xs text-wj-muted">{delivery.reference}</span>
-                        <span className="mt-1 block text-sm font-medium">
-                          {delivery.origin} → {delivery.destination}
-                        </span>
-                      </span>
-                      <span className="flex flex-wrap items-center gap-3">
-                        <span
-                          className={`rounded-full border px-3 py-1 text-xs ${statusTheme[delivery.status]}`}
-                        >
-                          {text.status[delivery.status]}
-                        </span>
-                        <span className="text-sm font-medium text-wj-silver">
-                          {open ? text.closeRoute : text.openRoute}
-                        </span>
-                      </span>
-                    </button>
-                    {open && (
-                      <DemoDeliveryRoute
-                        deliveryId={delivery.id}
-                        deliveryStatus={delivery.status}
-                        workspaceId={workspaceId}
-                        language={language}
-                        arrivedAt={completed.get(delivery.id) ?? null}
-                        onSessionLost={onSessionLost}
-                        onArrival={completeDelivery}
-                      />
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        </>
-      )}
-      {history && (
-        <section
-          aria-labelledby="demo-delivery-history-heading"
-          className="mt-6 rounded-lg border border-wj-border bg-wj-panel px-4 sm:px-5"
-          onKeyDown={handleHistoryKeyDown}
-        >
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-4">
-            <h3 id="demo-delivery-history-heading" className="text-lg font-semibold">
-              {text.history}
-            </h3>
-            <div className="ml-auto flex flex-wrap items-center gap-2">
-              <Button
-                id="demo-delivery-history-filters-toggle"
-                variant="ghost"
-                aria-expanded={panelExpanded}
-                aria-controls="demo-delivery-history-filters"
-                onClick={() => saveHistoryFilters({ panelExpanded: !panelExpanded })}
-              >
-                {panelExpanded ? text.hideHistoryFilters : text.showHistoryFilters}
-              </Button>
-              <DemoHistoryExportMenu
-                label={text.exportMenu}
-                busyLabel={text.exportingHistory}
-                disabled={!hasHistoryResults}
-                busy={Boolean(pendingExport)}
-                onExport={(format) => {
-                  if (format === 'csv') exportHistory();
-                  else void exportHistoryDocument(format);
-                }}
-              />
-            </div>
-          </div>
-          {failedExport && (
-            <p role="alert" className="mt-3 text-sm text-wj-silver">
-              {failedExport === 'pdf' ? text.pdfExportFailed : text.excelExportFailed}
-            </p>
-          )}
-          <div id="demo-delivery-history-filters" hidden={!panelExpanded}>
-            <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
-              <label className="block w-full max-w-md text-sm text-wj-silver">
-                {text.historySearch}
-                <input
-                  ref={historySearchInput}
-                  type="search"
-                  value={historySearch}
-                  onChange={(event) => {
-                    updateHistoryFilters({ search: event.currentTarget.value });
+      <div id="demo-delivery-history-filters" hidden={!panelExpanded}>
+        <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
+          <label className="block w-full max-w-md text-sm text-wj-silver">
+            {text.historySearch}
+            <input
+              ref={historySearchInput}
+              type="search"
+              value={historySearch}
+              onChange={(event) => {
+                updateHistoryFilters({ search: event.currentTarget.value });
+                closeHistoryRoute();
+              }}
+              className={historyInputClass}
+            />
+          </label>
+          <label className="block w-full text-sm text-wj-silver sm:w-56 sm:shrink-0">
+            {text.historySort}
+            <select
+              ref={historySortInput}
+              value={newestFirst ? 'newest' : 'oldest'}
+              onChange={(event) =>
+                updateHistoryFilters({
+                  newestFirst: event.currentTarget.value === 'newest',
+                })
+              }
+              className={historyInputClass}
+            >
+              <option value="newest">{text.newestFirst}</option>
+              <option value="oldest">{text.oldestFirst}</option>
+            </select>
+          </label>
+        </div>
+        <fieldset className="mt-4">
+          <legend className="text-sm font-medium">{text.arrivalPeriod}</legend>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {arrivalShortcuts.map((days) => {
+              const active = days === activeShortcut;
+              return (
+                <Button
+                  key={days}
+                  variant={active ? 'primary' : 'secondary'}
+                  aria-pressed={active}
+                  onClick={() => {
+                    updateHistoryFilters(getDemoArrivalPeriod(days));
                     closeHistoryRoute();
                   }}
-                  className={historyInputClass}
-                />
-              </label>
-              <label className="block w-full text-sm text-wj-silver sm:w-56 sm:shrink-0">
-                {text.historySort}
-                <select
-                  ref={historySortInput}
-                  value={newestFirst ? 'newest' : 'oldest'}
-                  onChange={(event) =>
-                    updateHistoryFilters({ newestFirst: event.currentTarget.value === 'newest' })
-                  }
-                  className={historyInputClass}
                 >
-                  <option value="newest">{text.newestFirst}</option>
-                  <option value="oldest">{text.oldestFirst}</option>
-                </select>
-              </label>
-            </div>
-            <fieldset className="mt-4">
-              <legend className="text-sm font-medium">{text.arrivalPeriod}</legend>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {arrivalShortcuts.map((days) => {
-                  const active = days === activeShortcut;
-                  return (
-                    <Button
-                      key={days}
-                      variant={active ? 'primary' : 'secondary'}
-                      aria-pressed={active}
-                      onClick={() => {
-                        updateHistoryFilters(getDemoArrivalPeriod(days));
-                        closeHistoryRoute();
-                      }}
-                    >
-                      {text.arrivalShortcuts[days]}
-                    </Button>
-                  );
-                })}
-              </div>
-              <div className="mt-2 flex flex-wrap items-end gap-3">
-                <label className="block w-full max-w-44 text-sm text-wj-silver">
-                  {text.arrivalStart}
-                  <input
-                    ref={historyArrivalStartInput}
-                    type="date"
-                    value={arrivalStart}
-                    onChange={(event) => {
-                      updateHistoryFilters({ arrivalStart: event.currentTarget.value });
-                      closeHistoryRoute();
-                    }}
-                    aria-invalid={invalidPeriod}
-                    aria-describedby={invalidPeriod ? 'demo-history-period-error' : undefined}
-                    className={historyInputClass}
-                  />
-                </label>
-                <label className="block w-full max-w-44 text-sm text-wj-silver">
-                  {text.arrivalEnd}
-                  <input
-                    type="date"
-                    value={arrivalEnd}
-                    onChange={(event) => {
-                      updateHistoryFilters({ arrivalEnd: event.currentTarget.value });
-                      closeHistoryRoute();
-                    }}
-                    aria-invalid={invalidPeriod}
-                    aria-describedby={invalidPeriod ? 'demo-history-period-error' : undefined}
-                    className={historyInputClass}
-                  />
-                </label>
-              </div>
-            </fieldset>
+                  {text.arrivalShortcuts[days]}
+                </Button>
+              );
+            })}
           </div>
-          <dl className="my-3 grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-3 gap-y-1 text-sm">
-            <dt className="font-medium text-wj-text">{text.appliedSearch}</dt>
-            <dd className="text-wj-silver [overflow-wrap:anywhere]">
-              {query ? historySearch.trim() : text.noSearch}
-            </dd>
-            {!invalidPeriod && (
-              <>
-                <dt className="font-medium text-wj-text">{text.appliedPeriod}</dt>
-                <dd className="text-wj-silver">
-                  {hasPeriod && `${periodLabel} · `}
-                  {describeArrivalPeriod(arrivalStart, arrivalEnd, language)}
-                </dd>
-              </>
-            )}
-            <dt className="font-medium text-wj-text">{text.appliedSort}</dt>
-            <dd className="text-wj-silver">{newestFirst ? text.newestFirst : text.oldestFirst}</dd>
-            <dt className="font-medium text-wj-text">{text.historyResults}</dt>
+          <div className="mt-2 flex flex-wrap items-end gap-3">
+            <label className="block w-full max-w-44 text-sm text-wj-silver">
+              {text.arrivalStart}
+              <input
+                ref={historyArrivalStartInput}
+                type="date"
+                value={arrivalStart}
+                onChange={(event) => {
+                  updateHistoryFilters({ arrivalStart: event.currentTarget.value });
+                  closeHistoryRoute();
+                }}
+                aria-invalid={invalidPeriod}
+                aria-describedby={invalidPeriod ? 'demo-history-period-error' : undefined}
+                className={historyInputClass}
+              />
+            </label>
+            <label className="block w-full max-w-44 text-sm text-wj-silver">
+              {text.arrivalEnd}
+              <input
+                type="date"
+                value={arrivalEnd}
+                onChange={(event) => {
+                  updateHistoryFilters({ arrivalEnd: event.currentTarget.value });
+                  closeHistoryRoute();
+                }}
+                aria-invalid={invalidPeriod}
+                aria-describedby={invalidPeriod ? 'demo-history-period-error' : undefined}
+                className={historyInputClass}
+              />
+            </label>
+          </div>
+        </fieldset>
+      </div>
+      <dl className="my-3 grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-3 gap-y-1 text-sm">
+        <dt className="font-medium text-wj-text">{text.appliedSearch}</dt>
+        <dd className="text-wj-silver [overflow-wrap:anywhere]">
+          {query ? historySearch.trim() : text.noSearch}
+        </dd>
+        {!invalidPeriod && (
+          <>
+            <dt className="font-medium text-wj-text">{text.appliedPeriod}</dt>
             <dd className="text-wj-silver">
-              <span id={invalidPeriod ? 'demo-history-period-error' : undefined} role="status">
-                {invalidPeriod ? text.invalidPeriod : text.historyCount(matchingHistory.length)}
-              </span>
+              {hasPeriod && `${periodLabel} · `}
+              {describeArrivalPeriod(arrivalStart, arrivalEnd, language)}
             </dd>
-          </dl>
-          <div className="flex flex-wrap justify-end gap-2 pb-2">
-            <Button
-              variant="ghost"
-              disabled={!historySearch}
-              onClick={() => clearHistoryFilters({ search: '' })}
-            >
-              {text.clearSearch}
-            </Button>
-            <Button
-              variant="ghost"
-              disabled={!hasPeriod}
-              onClick={() =>
-                clearHistoryFilters(emptyArrivalPeriod, historyArrivalStartInput.current)
-              }
-            >
-              {text.clearPeriod}
-            </Button>
-            <Button
-              variant="ghost"
-              disabled={!historySearch && !hasPeriod}
-              onClick={() => clearHistoryFilters({ search: '', ...emptyArrivalPeriod })}
-            >
-              {text.clearFilters}
-            </Button>
-            <Button
-              variant="ghost"
-              disabled={newestFirst}
-              onClick={() => {
-                updateHistoryFilters({ newestFirst: true });
-                focusHistoryFilter(historySortInput.current);
-              }}
-            >
-              {text.restoreSort}
-            </Button>
-            <Button
-              variant="ghost"
-              disabled={!historySearch && !hasPeriod && newestFirst}
-              onClick={restoreDefaultHistoryFilters}
-            >
-              {text.restoreDefaults}
-            </Button>
-            {(filtersBeforeReset || canRedoReset) && (
-              <Button
-                id="demo-delivery-history-reset-action"
-                variant="ghost"
-                aria-keyshortcuts={filtersBeforeReset ? 'Control+Z' : 'Control+Y'}
-                onClick={
-                  filtersBeforeReset
-                    ? () => undoHistoryReset(filtersBeforeReset)
-                    : restoreDefaultHistoryFilters
-                }
-              >
-                {filtersBeforeReset ? text.undoRestoreDefaults : text.redoRestoreDefaults}
-                <kbd aria-hidden="true" className="text-xs text-wj-muted">
-                  {filtersBeforeReset ? 'Ctrl+Z' : 'Ctrl+Y'}
-                </kbd>
-              </Button>
-            )}
-          </div>
-          {hasHistoryResults && (
-            <ul className="mt-1 divide-y divide-wj-border">
-              {matchingHistory.map((delivery) => {
-                const arrivedAt = completed.get(delivery.id) ?? null;
-                const open = expanded?.id === delivery.id && expanded.list === 'history';
-                const action = open ? text.closeRoute : text.openRoute;
-                return (
-                  <li key={delivery.id}>
-                    <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3 py-4">
-                      <div>
-                        <p className="text-xs text-wj-muted">{delivery.reference}</p>
-                        <p className="mt-1 text-sm font-medium">
-                          {delivery.origin} → {delivery.destination}
-                        </p>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-3">
-                        <DemoArrivalTime arrivedAt={arrivedAt} language={language} />
-                        <Button
-                          variant="secondary"
-                          aria-label={`${action} · ${delivery.reference}`}
-                          aria-expanded={open}
-                          aria-controls={open ? `delivery-route-${delivery.id}` : undefined}
-                          onClick={() => toggleRoute(delivery.id, 'history')}
-                        >
-                          {action}
-                        </Button>
-                      </div>
-                    </div>
-                    {open && (
-                      <DemoDeliveryRoute
-                        deliveryId={delivery.id}
-                        deliveryStatus={delivery.status}
-                        workspaceId={workspaceId}
-                        language={language}
-                        arrivedAt={arrivedAt}
-                        onSessionLost={onSessionLost}
-                        onArrival={completeDelivery}
-                      />
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
+          </>
+        )}
+        <dt className="font-medium text-wj-text">{text.appliedSort}</dt>
+        <dd className="text-wj-silver">{newestFirst ? text.newestFirst : text.oldestFirst}</dd>
+        <dt className="font-medium text-wj-text">{text.historyResults}</dt>
+        <dd className="text-wj-silver">
+          <span id={invalidPeriod ? 'demo-history-period-error' : undefined} role="status">
+            {invalidPeriod ? text.invalidPeriod : text.historyCount(matchingHistory.length)}
+          </span>
+        </dd>
+      </dl>
+      <div className="flex flex-wrap justify-end gap-2 pb-2">
+        <Button
+          variant="ghost"
+          disabled={!historySearch}
+          onClick={() => clearHistoryFilters({ search: '' })}
+        >
+          {text.clearSearch}
+        </Button>
+        <Button
+          variant="ghost"
+          disabled={!hasPeriod}
+          onClick={() => clearHistoryFilters(emptyArrivalPeriod, historyArrivalStartInput.current)}
+        >
+          {text.clearPeriod}
+        </Button>
+        <Button
+          variant="ghost"
+          disabled={!historySearch && !hasPeriod}
+          onClick={() => clearHistoryFilters({ search: '', ...emptyArrivalPeriod })}
+        >
+          {text.clearFilters}
+        </Button>
+        <Button
+          variant="ghost"
+          disabled={newestFirst}
+          onClick={() => {
+            updateHistoryFilters({ newestFirst: true });
+            focusHistoryFilter(historySortInput.current);
+          }}
+        >
+          {text.restoreSort}
+        </Button>
+        <Button
+          variant="ghost"
+          disabled={!historySearch && !hasPeriod && newestFirst}
+          onClick={restoreDefaultHistoryFilters}
+        >
+          {text.restoreDefaults}
+        </Button>
+        {(filtersBeforeReset || canRedoReset) && (
+          <Button
+            id="demo-delivery-history-reset-action"
+            variant="ghost"
+            aria-keyshortcuts={filtersBeforeReset ? 'Control+Z' : 'Control+Y'}
+            onClick={
+              filtersBeforeReset
+                ? () => undoHistoryReset(filtersBeforeReset)
+                : restoreDefaultHistoryFilters
+            }
+          >
+            {filtersBeforeReset ? text.undoRestoreDefaults : text.redoRestoreDefaults}
+            <kbd aria-hidden="true" className="text-xs text-wj-muted">
+              {filtersBeforeReset ? 'Ctrl+Z' : 'Ctrl+Y'}
+            </kbd>
+          </Button>
+        )}
+      </div>
+      {hasHistoryResults && (
+        <ul className="mt-1 divide-y divide-wj-border">
+          {matchingHistory.map((delivery) => {
+            const arrivedAt = completed.get(delivery.id) ?? null;
+            const open = expanded?.id === delivery.id && expanded.list === 'history';
+            const action = open ? text.closeRoute : text.openRoute;
+            return (
+              <li key={delivery.id}>
+                <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3 py-4">
+                  <div>
+                    <p className="text-xs text-wj-muted">{delivery.reference}</p>
+                    <p className="mt-1 text-sm font-medium">
+                      {delivery.origin} → {delivery.destination}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <DemoArrivalTime arrivedAt={arrivedAt} language={language} />
+                    <Button
+                      variant="secondary"
+                      aria-label={`${action} · ${delivery.reference}`}
+                      aria-expanded={open}
+                      aria-controls={open ? `delivery-route-${delivery.id}` : undefined}
+                      onClick={() => toggleRoute(delivery.id, 'history')}
+                    >
+                      {action}
+                    </Button>
+                  </div>
+                </div>
+                {open && (
+                  <DemoDeliveryRoute
+                    deliveryId={delivery.id}
+                    deliveryStatus={delivery.status}
+                    workspaceId={workspaceId}
+                    language={language}
+                    arrivedAt={arrivedAt}
+                    onSessionLost={onSessionLost}
+                    onArrival={completeDelivery}
+                  />
+                )}
+              </li>
+            );
+          })}
+        </ul>
       )}
     </section>
+  );
+  return (
+    <FleetSimulationProvider
+      key={workspaceId + ':' + simulationRevision}
+      workspaceId={workspaceId}
+      deliveries={deliveries ?? []}
+      onArrival={completeDelivery}
+      onSessionLost={onSessionLost}
+      onDispatch={dispatchDelivery}
+      onRestart={restartSimulation}
+      onSelect={(id) => setExpanded({ id, list: 'deliveries' })}
+      onOverview={() => setExpanded(undefined)}
+    >
+      <EnterpriseWorkspace
+        language={language}
+        completed={completed}
+        failed={failed}
+        onRetry={() => {
+          setFailed(false);
+          setAttempt((previous) => previous + 1);
+        }}
+        historyContent={renderedHistory}
+      >
+        {
+          <section aria-labelledby="demo-overview-heading" className="mt-5">
+            <h2 id="demo-overview-heading" className="text-xl font-semibold">
+              {text.heading}
+            </h2>
+
+            {failed && (
+              <div className="mt-5">
+                <p role="alert">{text.error}</p>
+                <Button
+                  className="mt-3"
+                  variant="secondary"
+                  onClick={() => {
+                    setFailed(false);
+                    setAttempt((previous) => previous + 1);
+                  }}
+                >
+                  {text.retry}
+                </Button>
+              </div>
+            )}
+            {!deliveries && (
+              <div className="mt-3">
+                {!failed && <p className="mb-2 text-sm text-wj-muted">{text.loading}</p>}
+                <DemoSpainMap language={language} />
+              </div>
+            )}
+            {deliveries && (
+              <>
+                <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+                  {[
+                    [text.deliveries, deliveries.length],
+                    ...Object.entries(summaryStatus).map(([status, name]) => [
+                      name,
+                      deliveries.filter((delivery) => delivery.status === status).length,
+                    ]),
+                  ].map(([label, value]) => (
+                    <div key={label} className="flex items-baseline gap-2">
+                      <dt className="text-wj-muted">{label}</dt>
+                      <dd className="font-semibold tabular-nums">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <section
+                  aria-labelledby="demo-deliveries-heading"
+                  className="mt-4 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_19rem]"
+                >
+                  <div id="demo-operation-map" className="min-w-0 scroll-mt-20">
+                    <h3 className="mb-2 text-base font-semibold">{text.map}</h3>
+                    {selectedDelivery ? (
+                      <DemoDeliveryRoute
+                        key={selectedDelivery.id}
+                        deliveryId={selectedDelivery.id}
+                        deliveryStatus={selectedDelivery.status}
+                        workspaceId={workspaceId}
+                        language={language}
+                        arrivedAt={completed.get(selectedDelivery.id) ?? null}
+                        onSessionLost={onSessionLost}
+                        onArrival={completeDelivery}
+                        prominent
+                      />
+                    ) : (
+                      <DemoFleetMap
+                        language={language}
+                        fallback={
+                          <DemoHubMap
+                            deliveries={deliveries ?? []}
+                            language={language}
+                            fallback={<DemoSpainMap language={language} />}
+                          />
+                        }
+                      />
+                    )}
+                  </div>
+                  <div className="min-w-0 rounded-lg border border-wj-border bg-wj-panel px-3">
+                    <h3 id="demo-deliveries-heading" className="pt-3 text-base font-semibold">
+                      {text.deliveries}
+                    </h3>
+                    <p className="mt-1 text-sm text-wj-muted">{text.mapHint}</p>
+                    <ul className="mt-2 divide-y divide-wj-border">
+                      {deliveries.map((delivery) => {
+                        const open = expanded?.id === delivery.id && expanded.list === 'deliveries';
+                        return (
+                          <li key={delivery.id}>
+                            <button
+                              type="button"
+                              aria-expanded={open}
+                              aria-controls={open ? `delivery-route-${delivery.id}` : undefined}
+                              className={`flex w-full cursor-pointer flex-wrap items-center justify-between gap-2 rounded-md px-2 py-3 text-left hover:bg-wj-surface ${open ? 'bg-wj-surface ring-1 ring-wj-border-strong ring-inset' : ''}`}
+                              onClick={() => toggleRoute(delivery.id, 'deliveries')}
+                            >
+                              <span>
+                                <span className="block text-xs text-wj-muted">
+                                  {delivery.reference}
+                                </span>
+                                <span className="mt-1 block text-sm font-medium">
+                                  {delivery.origin} → {delivery.destination}
+                                </span>
+                              </span>
+                              <span className="flex flex-wrap items-center gap-2">
+                                <span
+                                  className={`rounded-full border px-3 py-1 text-xs ${statusTheme[delivery.status]}`}
+                                >
+                                  {text.status[delivery.status]}
+                                </span>
+                                <span className="text-sm font-medium text-wj-silver">
+                                  {open ? text.closeRoute : text.openRoute}
+                                </span>
+                              </span>
+                            </button>
+                            <FleetDeliveryTelemetry deliveryId={delivery.id} language={language} />
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                </section>
+              </>
+            )}
+            {renderedHistory}
+          </section>
+        }
+      </EnterpriseWorkspace>
+    </FleetSimulationProvider>
   );
 }
 
@@ -879,6 +978,7 @@ function DemoDeliveryRoute({
   arrivedAt,
   onSessionLost,
   onArrival,
+  prominent = false,
 }: {
   deliveryId: string;
   deliveryStatus: DeliveryStatus;
@@ -887,6 +987,7 @@ function DemoDeliveryRoute({
   arrivedAt: string | null;
   onSessionLost: () => void;
   onArrival: (deliveryId: string) => void;
+  prominent?: boolean;
 }) {
   const text = copy[language];
   const delivered = deliveryStatus === 'DELIVERED';
@@ -914,9 +1015,9 @@ function DemoDeliveryRoute({
     <section
       id={`delivery-route-${deliveryId}`}
       aria-labelledby={heading}
-      className="mb-4 rounded-lg border border-wj-border bg-wj-background p-4"
+      className={prominent ? '' : 'mb-4 rounded-lg border border-wj-border bg-wj-background p-4'}
     >
-      <h4 id={heading} className="font-semibold">
+      <h4 id={heading} className={prominent ? 'sr-only' : 'font-semibold'}>
         {text.route}
       </h4>
       {!detail && !failed && <p className="mt-2 text-sm text-wj-muted">{text.routeLoading}</p>}
@@ -935,17 +1036,31 @@ function DemoDeliveryRoute({
           </Button>
         </div>
       )}
+      {!detail && prominent && <DemoSpainMap language={language} />}
       {detail && (
-        <div className="mt-3 grid gap-4 lg:grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)]">
-          <DemoDeliveryMap
-            detail={detail}
+        <div
+          className={
+            prominent
+              ? 'grid gap-3'
+              : 'mt-3 grid gap-4 lg:grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)]'
+          }
+        >
+          <DemoFleetMap
             language={language}
-            alreadyDelivered={delivered}
-            onArrival={onArrival}
+            selectedId={deliveryId}
+            fallback={
+              <DemoDeliveryMap
+                detail={detail}
+                language={language}
+                alreadyDelivered={delivered}
+                onArrival={onArrival}
+                prominent={prominent}
+              />
+            }
           />
           <div>
             <p role="status" className="text-sm text-wj-silver">
-              {text.statusLabel} · {text.status[delivered ? 'DELIVERED' : detail.delivery.status]}
+              {text.statusLabel} · {text.status[deliveryStatus]}
             </p>
             {delivered && (
               <div className="mt-3">

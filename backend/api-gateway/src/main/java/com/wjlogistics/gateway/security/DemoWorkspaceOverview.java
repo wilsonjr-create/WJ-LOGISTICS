@@ -12,15 +12,15 @@ record DemoWorkspaceOverview(String workspaceId, List<Delivery> deliveries) {
     private static final List<Route> ROUTES = List.of(
             new Route(city("Madrid", 40.41650, -3.70256), city("Tarancón", 40.00851, -3.00731),
                     city("Valencia", 39.47391, -0.37966)),
-            new Route(city("Barcelona", 41.38879, 2.15899), city("Lleida", 41.61674, 0.62218),
+            new Route(city("Madrid", 40.41650, -3.70256), city("Guadalajara", 40.63333, -3.16667),
                     city("Zaragoza", 41.65606, -0.87734)),
-            new Route(city("Sevilla", 37.38283, -5.97317), city("Écija", 37.54220, -5.08260),
+            new Route(city("Madrid", 40.41650, -3.70256), city("Bailén", 38.09639, -3.77786),
                     city("Córdoba", 37.89155, -4.77275)),
-            new Route(city("Bilbao", 43.26271, -2.92528), city("Vitoria-Gasteiz", 42.84998, -2.67268),
+            new Route(city("Madrid", 40.41650, -3.70256), city("Soria", 41.76401, -2.46883),
                     city("Pamplona", 42.81687, -1.64323)),
-            new Route(city("Valladolid", 41.65541, -4.72353), city("Palencia", 42.00955, -4.52406),
+            new Route(city("Madrid", 40.41650, -3.70256), city("Aranda de Duero", 41.67041, -3.68920),
                     city("Burgos", 42.34106, -3.70184)),
-            new Route(city("Málaga", 36.72016, -4.42034), city("Loja", 37.16887, -4.15129),
+            new Route(city("Madrid", 40.41650, -3.70256), city("Jaén", 37.76922, -3.79028),
                     city("Granada", 37.18817, -3.60667)));
 
     private static final List<Status> STATUSES = List.of(

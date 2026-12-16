@@ -20,6 +20,20 @@ const colors = {
   vehicle: '#ffca76',
 };
 
+const mapHeight = 'relative h-[clamp(17rem,42vw,28rem)]';
+const mapLanguages = {
+  en: 'Map of Spain',
+  pt: 'Mapa da Espanha',
+  es: 'Mapa de España',
+};
+const mapCities = [
+  { name: 'Bilbao', longitude: -2.93, latitude: 43.26 },
+  { name: 'Barcelona', longitude: 2.17, latitude: 41.39 },
+  { name: 'Madrid', longitude: -3.7, latitude: 40.42 },
+  { name: 'Valencia', longitude: -0.38, latitude: 39.47 },
+  { name: 'Sevilla', longitude: -5.98, latitude: 37.39 },
+];
+
 const labels = {
   en: {
     title: 'Map of mainland Spain',
@@ -68,16 +82,13 @@ const labels = {
   },
 };
 
-function drawMap(
+function drawBasemap(
   context: CanvasRenderingContext2D,
   width: number,
   height: number,
-  path: DemoDeliveryDetail['path'],
-  progress: number,
-  distances: ReturnType<typeof routeDistances>,
+  project: ReturnType<typeof spainProjection>,
   copy: (typeof labels)[Language],
 ) {
-  const project = spainProjection(width, height, path);
   context.fillStyle = colors.water;
   context.fillRect(0, 0, width, height);
   context.lineJoin = 'round';
@@ -112,7 +123,19 @@ function drawMap(
     const { x, y } = project(longitude, latitude);
     context.fillText(name, x, y);
   }
+}
 
+function drawMap(
+  context: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  path: DemoDeliveryDetail['path'],
+  progress: number,
+  distances: ReturnType<typeof routeDistances>,
+  copy: (typeof labels)[Language],
+) {
+  const project = spainProjection(width, height, path);
+  drawBasemap(context, width, height, project, copy);
   const points = path.map(({ longitude, latitude }) => project(longitude, latitude));
   context.beginPath();
   points.forEach(({ x, y }, index) => {
@@ -147,6 +170,64 @@ function drawMap(
   }
 }
 
+function canvasViewport(canvas: HTMLCanvasElement, context: CanvasRenderingContext2D) {
+  const { clientWidth: width, clientHeight: height } = canvas;
+  if (!width || !height) return undefined;
+  const ratio = window.devicePixelRatio || 1;
+  const pixelWidth = Math.round(width * ratio);
+  const pixelHeight = Math.round(height * ratio);
+  if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
+  if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
+  context.setTransform(ratio, 0, 0, ratio, 0, 0);
+  return { width, height };
+}
+
+export function DemoSpainMap({ language }: { language: Language }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const canvas = ref.current;
+    if (!canvas?.clientWidth) return;
+    const context = canvas.getContext('2d');
+    if (!context) return;
+    function paint() {
+      if (!canvas || !context) return;
+      const size = canvasViewport(canvas, context);
+      if (!size) return;
+      const { width, height } = size;
+      const project = spainProjection(width, height);
+      drawBasemap(context, width, height, project, labels[language]);
+      context.font = '500 12px sans-serif';
+      context.textAlign = 'left';
+      context.fillStyle = '#dbe9f4';
+      for (const { name, longitude, latitude } of mapCities) {
+        const { x, y } = project(longitude, latitude);
+        context.beginPath();
+        context.arc(x, y, 2.5, 0, Math.PI * 2);
+        context.fill();
+        context.fillText(name, x + 7, y + 4);
+      }
+    }
+    paint();
+    const observer = new ResizeObserver(paint);
+    observer.observe(canvas);
+    return () => observer.disconnect();
+  }, [language]);
+
+  return (
+    <div className={`${mapHeight} overflow-hidden rounded-lg border border-wj-border bg-[#0a1b29]`}>
+      <canvas
+        ref={ref}
+        className="absolute inset-0 size-full"
+        role="img"
+        aria-label={mapLanguages[language]}
+      />
+      <span className="absolute right-2 bottom-2 rounded bg-[#0a1b29] px-2 py-1 text-xs text-wj-muted">
+        Natural Earth
+      </span>
+    </div>
+  );
+}
+
 function formatRemainingTime(locale: string, totalMinutes: number) {
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
@@ -163,11 +244,13 @@ export function DemoDeliveryMap({
   language,
   alreadyDelivered,
   onArrival,
+  prominent = false,
 }: {
   detail: DemoDeliveryDetail;
   language: Language;
   alreadyDelivered: boolean;
   onArrival: (deliveryId: string) => void;
+  prominent?: boolean;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const elapsed = useRef(0);
@@ -202,15 +285,8 @@ export function DemoDeliveryMap({
 
     const currentProgress = () => advanceRouteProgress(startingProgress, elapsed.current);
     const paint = (position: number) => {
-      const { clientWidth: width, clientHeight: height } = canvas;
-      if (!width || !height) return;
-      const ratio = window.devicePixelRatio || 1;
-      const pixelWidth = Math.round(width * ratio);
-      const pixelHeight = Math.round(height * ratio);
-      if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
-      if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
-      context.setTransform(ratio, 0, 0, ratio, 0, 0);
-      drawMap(context, width, height, detail.path, position, distances, copy);
+      const size = canvasViewport(canvas, context);
+      if (size) drawMap(context, size.width, size.height, detail.path, position, distances, copy);
     };
 
     paint(currentProgress());
@@ -245,7 +321,7 @@ export function DemoDeliveryMap({
 
   return (
     <figure className="min-w-0 overflow-hidden rounded-lg border border-wj-border bg-[#0a1b29]">
-      <div className="relative aspect-[4/3]">
+      <div className={prominent ? mapHeight : 'relative aspect-[4/3]'}>
         <canvas
           ref={ref}
           className="absolute inset-0 size-full"

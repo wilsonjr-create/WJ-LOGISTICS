@@ -1,0 +1,472 @@
+.wj-road-panel {
+  overflow: hidden;
+  background: #142235;
+  border: 1px solid #34495e;
+  border-radius: 12px;
+  color: #eef5fb;
+}
+
+.wj-road-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+}
+
+.wj-road-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  color: #c5d4e4;
+  font-size: 12px;
+}
+
+.wj-road-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.wj-road-legend i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.wj-road-legend-planned {
+  background: #94a3b8;
+}
+.wj-road-legend-in_transit {
+  background: #178eff;
+}
+.wj-road-legend-delivered {
+  background: #10b981;
+}
+
+.wj-road-toolbar button,
+.wj-road-loading button {
+  border: 1px solid #3c5976;
+  border-radius: 7px;
+  padding: 8px 12px;
+  background: #1d3954;
+  color: #f3f7fc;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.wj-road-toolbar button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.wj-road-map-wrap {
+  position: relative;
+  isolation: isolate;
+}
+
+.wj-road-map {
+  width: 100%;
+  height: clamp(365px, 51vh, 600px);
+  background: #d6e0e5;
+  color: #152232;
+  font-family: Inter, system-ui, sans-serif;
+  color-scheme: light;
+  z-index: 0;
+}
+
+.wj-road-map .leaflet-control-attribution {
+  color: #152232;
+  background: rgb(255 255 255 / 94%);
+  font-size: 10px;
+}
+
+.wj-road-map .leaflet-control-attribution a {
+  color: #154c86;
+}
+
+.wj-road-marker {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 2px solid white;
+  box-shadow: 0 3px 8px rgb(0 0 0 / 40%);
+  color: white;
+  background: #137ee9;
+}
+
+.wj-road-marker-planned {
+  background: #64748b;
+}
+.wj-road-marker-in_transit {
+  background: #137ee9;
+}
+.wj-road-marker-delivered {
+  background: #059669;
+}
+
+.wj-road-fit {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 500;
+  min-height: 36px;
+  padding: 8px 12px;
+  color: #20344a;
+  background: #fff;
+  border: 1px solid #b8c6d4;
+  border-radius: 7px;
+  box-shadow: 0 2px 9px rgb(0 0 0 / 15%);
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.wj-road-tile-error {
+  position: absolute;
+  bottom: 28px;
+  left: 12px;
+  right: 12px;
+  z-index: 500;
+  padding: 10px 12px;
+  border-radius: 7px;
+  background: #20344a;
+  color: #fff;
+  font-size: 12px;
+}
+
+.wj-road-loading {
+  display: grid;
+  place-content: center;
+  gap: 12px;
+  min-height: 360px;
+  padding: 24px;
+  border: 1px solid #34495e;
+  border-radius: 12px;
+  background: #142235;
+  text-align: center;
+  color: #c5d4e4;
+}
+
+.wj-road-telemetry {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  padding: 12px;
+}
+
+.wj-road-telemetry > div {
+  padding: 12px;
+  border: 1px solid #304960;
+  border-radius: 8px;
+}
+
+.wj-road-telemetry dt {
+  color: #adbed0;
+  font-size: 12px;
+}
+
+.wj-road-telemetry dd {
+  margin-top: 5px;
+  font-size: 20px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.wj-road-telemetry progress {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  accent-color: #4f9fff;
+}
+
+.wj-road-note {
+  padding: 9px 12px;
+  border-top: 1px solid #304960;
+  color: #b0c4d6;
+  font-size: 11px;
+}
+
+.wj-road-note a {
+  color: #97c9fa;
+  text-decoration: underline;
+}
+
+@media (max-width: 640px) {
+  .wj-road-map {
+    height: 420px;
+  }
+  .wj-road-telemetry {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Operations workspace */
+.wj-ct {
+  --ct-background: #0a1321;
+  --ct-panel: #111f30;
+  --ct-border: #27384e;
+  font-variant-numeric: tabular-nums;
+}
+.wj-ct-sidebar {
+  background: #101b2a;
+}
+.wj-ct-nav a {
+  border: 1px solid transparent;
+}
+.wj-ct-nav a[aria-current='location'] {
+  border-color: #335c85;
+  background: #1b3654;
+  box-shadow: inset 3px 0 #64b5fe;
+}
+.wj-ct [aria-labelledby='demo-overview-heading'] > dl > div {
+  position: relative;
+  overflow: hidden;
+  border-radius: 12px;
+  background: linear-gradient(130deg, #182b41, #111e2e 65%);
+  min-height: 104px;
+  padding: 20px;
+}
+.wj-ct [aria-labelledby='demo-overview-heading'] > dl > div::after {
+  content: '';
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  width: 7px;
+  height: 7px;
+  background: #6b809b;
+  border-radius: 50%;
+}
+.wj-ct [aria-labelledby='demo-overview-heading'] > dl > div:nth-child(3)::after {
+  background: #52b7ff;
+  box-shadow: 0 0 12px #52b7ff;
+}
+.wj-ct [aria-labelledby='demo-overview-heading'] > dl > div:nth-child(4)::after {
+  background: #48d9a0;
+}
+.wj-ct div:has(> #demo-deliveries-heading) {
+  background: #101d2d;
+  border-color: #2b3c50;
+  padding-inline: 14px;
+}
+.wj-ct div:has(> #demo-deliveries-heading) li {
+  padding-block: 4px 12px;
+}
+.wj-ct div:has(> #demo-deliveries-heading) li > button {
+  transition: background 140ms;
+}
+.wj-ct div:has(> #demo-deliveries-heading) li > button[aria-expanded='true'] {
+  background: #1c3450;
+}
+.wj-road-panel {
+  background: #101d2d;
+  border-color: #2c4056;
+}
+.wj-fleet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 16px 18px 10px;
+}
+.wj-fleet-head h4 {
+  font-size: 18px;
+  font-weight: 680;
+  letter-spacing: -0.025em;
+  margin: 0 0 4px;
+}
+.wj-fleet-head small {
+  display: block;
+  color: #a3b6ca;
+  font-size: 12px;
+}
+.wj-fleet-distance {
+  text-align: right;
+}
+.wj-fleet-distance strong {
+  display: block;
+  font-size: 21px;
+  font-weight: 680;
+  color: #f1f7ff;
+}
+.wj-road-toolbar {
+  padding: 10px 18px 14px;
+}
+.wj-fleet-controls {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.wj-fleet-speed {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #aebfd1;
+  font-size: 11px;
+}
+.wj-fleet-speed select {
+  height: 34px;
+  color: #f1f7ff;
+  background: #1b2c40;
+  border: 1px solid #405570;
+  border-radius: 7px;
+  padding: 0 8px;
+  font-weight: 650;
+}
+.wj-road-toolbar button {
+  min-height: 34px;
+  background: #1c344d;
+}
+.wj-road-toolbar button:hover:not(:disabled),
+.wj-fleet-back:hover {
+  background: #254b71;
+}
+.wj-road-toolbar .wj-fleet-reset {
+  background: transparent;
+  border-color: #394b62;
+}
+.wj-fleet-dispatch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  background: #2679d0;
+  border: 1px solid #4799ec;
+  color: white;
+  padding: 7px 13px;
+  font-size: 12px;
+  font-weight: 650;
+  border-radius: 7px;
+  cursor: pointer;
+}
+.wj-fleet-dispatch:hover {
+  background: #318eea;
+}
+.wj-fleet-confirm {
+  padding: 12px 18px;
+  background: #293144;
+  border-block: 1px solid #495267;
+  font-size: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.wj-fleet-confirm > div {
+  display: flex;
+  gap: 8px;
+}
+.wj-fleet-confirm button,
+.wj-fleet-back {
+  border: 1px solid #4c6179;
+  border-radius: 6px;
+  background: #1b2e42;
+  color: #f2f7fe;
+  padding: 8px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.wj-fleet-confirm button:last-child {
+  background: #b45332;
+  border-color: #d6865f;
+}
+.wj-fleet-back {
+  margin-bottom: 8px;
+}
+.wj-road-map {
+  height: clamp(420px, 53vh, 620px);
+}
+.wj-road-marker {
+  cursor: pointer;
+}
+.wj-road-marker:hover {
+  box-shadow:
+    0 0 0 5px rgb(26 125 233 / 22%),
+    0 3px 10px #162431;
+}
+.wj-road-marker-in_transit {
+  box-shadow:
+    0 0 0 4px rgb(19 126 233 / 20%),
+    0 3px 8px rgb(0 0 0 / 40%);
+}
+.wj-road-telemetry {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.wj-road-telemetry > div {
+  background: #14263a;
+}
+.wj-road-telemetry small {
+  font-size: 11px;
+  color: #a7bbd1;
+  font-weight: 400;
+}
+.wj-fleet-row-telemetry {
+  display: grid;
+  gap: 7px;
+  padding: 0 7px;
+  color: #a8bdd3;
+}
+.wj-fleet-row-metrics {
+  font-size: 11px;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.wj-fleet-row-metrics strong {
+  font-size: 12px;
+  color: #e2f0ff;
+}
+.wj-fleet-row-telemetry progress,
+.wj-road-telemetry progress {
+  appearance: none;
+  width: 100%;
+  height: 5px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: #263b54;
+}
+.wj-fleet-row-telemetry progress::-webkit-progress-bar,
+.wj-road-telemetry progress::-webkit-progress-bar {
+  background: #263b54;
+}
+.wj-fleet-row-telemetry progress::-webkit-progress-value,
+.wj-road-telemetry progress::-webkit-progress-value {
+  background: #55b5ff;
+  border-radius: 5px;
+}
+.wj-fleet-row-telemetry[data-status='DELIVERED'] progress::-webkit-progress-value {
+  background: #48d9a0;
+}
+.wj-fleet-row-telemetry .wj-fleet-dispatch {
+  width: 100%;
+  margin-top: 2px;
+}
+@media (max-width: 1100px) {
+  .wj-ct [aria-labelledby='demo-overview-heading'] div:has(> div > #demo-deliveries-heading) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wj-road-telemetry {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .wj-road-map {
+    height: 400px;
+  }
+  .wj-fleet-head,
+  .wj-road-toolbar {
+    padding-inline: 12px;
+  }
+  .wj-fleet-controls {
+    width: 100%;
+  }
+  .wj-road-telemetry {
+    grid-template-columns: 1fr 1fr;
+  }
+}

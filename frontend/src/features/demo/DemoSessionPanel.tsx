@@ -1,6 +1,10 @@
+import { enterpriseLocale, madridTimeZone } from './enterpriseLocale';
+import { clearDemoFleetState } from './demoFleetState';
+import './demo-experience.css';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '../../shared/components/Button';
 import type { Language } from '../institutional/content';
+import { DemoSpainMap } from './DemoDeliveryMap';
 import { DemoWorkspacePanel } from './DemoWorkspacePanel';
 import { clearDemoHistoryFilters } from './demoHistoryFilters';
 import { requestDemoSession } from './demoSession';
@@ -10,7 +14,7 @@ import { clearDemoCompletions } from './demoWorkspace';
 const text = {
   en: {
     title: 'Visitor session',
-    intro: 'Open a temporary, isolated workspace without an account.',
+    intro: 'Choose a delivery and follow its route across Spain. No account needed.',
     start: 'Start demo',
     end: 'End demo session',
     check: 'Check session',
@@ -22,7 +26,7 @@ const text = {
   },
   pt: {
     title: 'Sessão de visitante',
-    intro: 'Abra um espaço de trabalho temporário e isolado, sem cadastro.',
+    intro: 'Escolha uma entrega e acompanhe a rota pela Espanha. Sem cadastro.',
     start: 'Iniciar demonstração',
     end: 'Encerrar sessão da demo',
     check: 'Verificar sessão',
@@ -34,7 +38,7 @@ const text = {
   },
   es: {
     title: 'Sesión de visitante',
-    intro: 'Abre un espacio de trabajo temporal y aislado sin crear una cuenta.',
+    intro: 'Elige una entrega y sigue su ruta por España. Sin registro.',
     start: 'Iniciar demostración',
     end: 'Cerrar sesión de la demo',
     check: 'Comprobar sesión',
@@ -55,6 +59,7 @@ export function DemoSessionPanel({ language }: { language: Language }) {
   const operation = useRef(false);
   const clearSession = useCallback(() => {
     clearDemoCompletions();
+    clearDemoFleetState();
     clearDemoHistoryFilters();
     setSession(null);
   }, []);
@@ -100,31 +105,46 @@ export function DemoSessionPanel({ language }: { language: Language }) {
 
   return (
     <>
-      <section className="wj-editorial-topic max-w-xl" aria-labelledby="demo-session-heading">
-        <h2 id="demo-session-heading">{copy.title}</h2>
-        <p>{copy.intro}</p>
-        <p role="status" className="min-h-6">
-          {pending ? copy.working : session ? copy.active : ended ? copy.ended : ''}
-        </p>
-        {session && (
-          <p>
-            {copy.expires}{' '}
-            <time dateTime={session.expiresAt}>
-              {new Date(session.expiresAt).toLocaleTimeString(
-                language === 'pt' ? 'pt-BR' : language,
-                {
+      <div className={session ? '' : 'grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_19rem]'}>
+        {!session && <DemoSpainMap language={language} />}
+        <section
+          className={
+            session
+              ? 'flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-wj-border pb-3 text-sm'
+              : 'rounded-lg border border-wj-border bg-wj-panel p-5'
+          }
+          aria-labelledby="demo-session-heading"
+        >
+          <h2 id="demo-session-heading" className={session ? 'sr-only' : 'text-lg font-semibold'}>
+            {copy.title}
+          </h2>
+          {!session && <p className="mt-2 text-sm text-wj-silver">{copy.intro}</p>}
+          <p role="status" className={session ? 'text-wj-text' : 'mt-2 text-sm text-wj-muted'}>
+            {pending ? copy.working : session ? copy.active : ended ? copy.ended : ''}
+          </p>
+          {session && (
+            <p className="text-wj-muted">
+              {copy.expires}{' '}
+              <time dateTime={session.expiresAt}>
+                {new Date(session.expiresAt).toLocaleTimeString(enterpriseLocale(language), {
+                  timeZone: madridTimeZone,
                   hour: '2-digit',
                   minute: '2-digit',
-                },
-              )}
-            </time>
-          </p>
-        )}
-        {failed && <p role="alert">{copy.error}</p>}
-        <Button className="mt-5" loading={pending} onClick={() => void updateSession()}>
-          {action}
-        </Button>
-      </section>
+                })}
+              </time>
+            </p>
+          )}
+          {failed && <p role="alert">{copy.error}</p>}
+          <Button
+            className={session ? 'sm:ml-auto' : 'mt-3'}
+            variant={session ? 'secondary' : 'primary'}
+            loading={pending}
+            onClick={() => void updateSession()}
+          >
+            {action}
+          </Button>
+        </section>
+      </div>
       {session && (
         <DemoWorkspacePanel
           key={session.workspaceId}

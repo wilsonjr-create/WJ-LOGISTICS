@@ -268,12 +268,14 @@ export function InstitutionalSite({ path, demoEnabled = false }: InstitutionalSi
                   {copy.secure}
                 </a>
               )}
-              <a
-                className="wj-site-button wj-site-primary select-none motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 motion-safe:active:scale-[0.99]"
-                href="/demo"
-              >
-                {copy.demo}
-              </a>
+              {!showSession && (
+                <a
+                  className="wj-site-button wj-site-primary select-none motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 motion-safe:active:scale-[0.99]"
+                  href="/demo"
+                >
+                  {copy.demo}
+                </a>
+              )}
             </div>
           </div>
         </div>
@@ -342,6 +344,11 @@ export function InstitutionalSite({ path, demoEnabled = false }: InstitutionalSi
               <EditorialSection key={section} section={section} language={language} />
             ))}
           </>
+        ) : showSession ? (
+          <section className="wj-site-container pt-5 pb-12 sm:pt-7">
+            <h1 className="mb-4 text-2xl font-semibold sm:text-3xl">{heading}</h1>
+            <DemoSessionPanel language={language} />
+          </section>
         ) : isSection(pageKey) ? (
           <EditorialSection section={pageKey} language={language} standalone />
         ) : (
@@ -349,12 +356,10 @@ export function InstitutionalSite({ path, demoEnabled = false }: InstitutionalSi
             <div className="wj-inner-heading">
               <p className="wj-site-eyebrow">{page?.eyebrow ?? 'WJ LOGISTICS'}</p>
               <h1>{heading}</h1>
-              {page && !showSession && <p>{page.description}</p>}
+              {page && <p>{page.description}</p>}
             </div>
 
-            {showSession ? (
-              <DemoSessionPanel language={language} />
-            ) : page ? (
+            {page ? (
               <div className="wj-editorial-topics">
                 {page.topics.map((topic) => (
                   <article
