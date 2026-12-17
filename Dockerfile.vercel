@@ -1,0 +1,45 @@
+# Dedicated Vercel demo build; the regular Compose manifests are not used.
+FROM node:26.13.1-bookworm-slim AS frontend
+WORKDIR /src/frontend
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY frontend/ ./
+RUN npm run check && npm run build -- --mode demo
+
+FROM eclipse-temurin:25-jdk@sha256:a3004be8af9de358fb952d3535a3c3475d16d32430b9dff29f91a6fb8f9c8677 AS backend
+WORKDIR /src/backend
+COPY backend/ ./
+RUN chmod +x mvnw && ./mvnw -B -ntp -pl identity-service,api-gateway -am -Dmaven.test.skip=true package
+WORKDIR /assembled
+RUN set -eu; mkdir -p /assembled/identity /assembled/gateway /app/lib /app/classes; \
+    cd /assembled/identity; jar xf /src/backend/identity-service/target/identity-service-0.0.1-SNAPSHOT.jar; \
+    cd /assembled/gateway; jar xf /src/backend/api-gateway/target/api-gateway-0.0.1-SNAPSHOT.jar; \
+    cp /assembled/identity/BOOT-INF/lib/*.jar /app/lib/; \
+    cp /assembled/gateway/BOOT-INF/lib/*.jar /app/lib/; \
+    cp -R /assembled/identity/BOOT-INF/classes/com/wjlogistics/backend/identity/demo /tmp/demo-identity; \
+    mkdir -p /app/classes/com/wjlogistics/backend/identity /app/classes/com/wjlogistics/gateway/security; \
+    cp -R /tmp/demo-identity /app/classes/com/wjlogistics/backend/identity/demo; \
+    cp /assembled/gateway/BOOT-INF/classes/com/wjlogistics/gateway/security/Demo*.class /app/classes/com/wjlogistics/gateway/security/
+COPY infra/vercel/DemoCloudMain.java /assembled/DemoCloudMain.java
+RUN javac --release 25 -cp '/app/classes:/app/lib/*' -d /app/classes /assembled/DemoCloudMain.java
+
+FROM eclipse-temurin:25-jre-noble@sha256:4d4dcd22a86e89648ddee73ca484ae307df38d26c33a7475fe0b0458d2da2c0e
+USER root
+RUN set -eux; \
+    packages="$(dpkg-query -W -f='${binary:Package} ${source:Package} ${Status}\n' | awk '$2 == "shadow" && $5 == "installed" {print $1}')"; \
+    test -n "$packages"; \
+    apt-get update; \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends --only-upgrade $packages; \
+    dpkg-query -W -f='${binary:Package} ${source:Version}\n' $packages > /tmp/shadow-versions; \
+    while read -r package version; do dpkg --compare-versions "$version" ge '1:4.13+dfsg1-4ubuntu3.4'; done < /tmp/shadow-versions; \
+    rm /tmp/shadow-versions; apt-get clean; rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY --from=backend /app/classes /app/classes
+COPY --from=backend /app/lib /app/lib
+COPY --from=frontend /src/frontend/dist /app/frontend
+# Public CA distributed by Supabase for direct and shared-pooler verification.
+ADD --chmod=0444 https://supabase-downloads.s3-ap-southeast-1.amazonaws.com/prod/ssl/prod-ca-2021.crt /app/supabase-ca.crt
+USER 10001:10001
+ENV PORT=8080
+EXPOSE 8080
+CMD ["java", "-XX:ActiveProcessorCount=2", "-Xmx512m", "-cp", "/app/classes:/app/lib/*", "com.wjlogistics.gateway.security.DemoCloudMain"]

@@ -1,0 +1,10 @@
+.git
+**/node_modules
+**/target
+**/dist
+**/.env
+**/.env.*
+**/*.pem
+**/*.p12
+**/*.key
+**/coverage
