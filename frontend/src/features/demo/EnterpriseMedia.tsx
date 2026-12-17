@@ -1,7 +1,7 @@
 import type { Language } from '../institutional/content';
 import type { RegistryRecord } from './demoRegistry';
 import { v8Copy } from './enterpriseV8Copy';
-import assets from './fictional-fleet.png';
+import assets from './fictional-fleet.webp';
 
 const names = ['Miguel Ortega', 'Carlos Ruiz', 'Laura Martín', 'Diego Navarro'];
 const models = ['Volvo FH', 'Scania R 450', 'MAN TGX', 'Mercedes-Benz Actros'];

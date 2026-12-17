@@ -1,7 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { DemoControlTower } from './features/demo/DemoControlTower';
-import { InstitutionalSite } from './features/institutional/InstitutionalSite';
+import { DemoEntry } from './app/DemoEntry';
 import './styles/index.css';
 
 const root = document.getElementById('root');
@@ -15,10 +14,6 @@ const demoEnabled = window.location.protocol === 'https:';
 
 createRoot(root).render(
   <StrictMode>
-    {demoEnabled && path === '/demo' ? (
-      <DemoControlTower />
-    ) : (
-      <InstitutionalSite path={path} demoEnabled={demoEnabled} />
-    )}
+    <DemoEntry path={path} demoEnabled={demoEnabled} />
   </StrictMode>,
 );
