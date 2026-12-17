@@ -1,0 +1,309 @@
+{
+    "schemaVersion":  1,
+    "date":  "2026-12-17",
+    "status":  "PASS_LOCAL_RELEASE_VALIDATION",
+    "sourceHeadAtBuild":  "63d2da736ffb7e52f971470542f2a6fe8d08b72c",
+    "sourceFingerprintSha256":  "23aea20d6b845e414caa1620433d1d471b84deaa4cb870d8c361632695adc6bd",
+    "candidateManifestSha256":  "bdaac92a0f7fa390a96e71d8271eca395454dc7d3f30fa0acfc2a7984b06d679",
+    "validationEvidenceSha256":  "470683aaab5585c9fa0e6706bcb2efcb21ec02db0d3fa0027fce5dcd203d6aab",
+    "demoBrowserAuditSha256":  "96ca282afb861ff6d76645c25a3de07fcada46d2c1f22645bfe3a64fcfcbba11",
+    "tests":  {
+                  "backend":  1648,
+                  "frontend":  471,
+                  "failures":  0,
+                  "demoLayoutCases":  80,
+                  "demoInteractions":  5
+              },
+    "observability":  {
+                          "prometheusTargets":  4,
+                          "prometheusAlertRules":  4,
+                          "grafanaDefaultEnabled":  false
+                      },
+    "releaseDeployed":  false,
+    "images":  [
+                   {
+                       "component":  "api-gateway",
+                       "image":  "wjlogistics/api-gateway:s13a-20261217-171751",
+                       "imageId":  "sha256:98434d11478199b54f8d37cf855d663b2cfeef9c3b2db85041812c5a316408fb",
+                       "platform":  "linux/amd64",
+                       "criticalHighScan":  "PASS",
+                       "build":  "source"
+                   },
+                   {
+                       "component":  "identity-service",
+                       "image":  "wjlogistics/identity-service:s13a-20261217-171751",
+                       "imageId":  "sha256:75c8dbf795add6232a671f877824e99c44f0f8e8c3dcb82084fab6fee806bb70",
+                       "platform":  "linux/amd64",
+                       "criticalHighScan":  "PASS",
+                       "build":  "source"
+                   },
+                   {
+                       "component":  "operations-service",
+                       "image":  "wjlogistics/operations-service:s13a-20261217-171751",
+                       "imageId":  "sha256:52759410d134afc6ff984310b665ca5d03cc90bbdcfead30172912ece6dc98de",
+                       "platform":  "linux/amd64",
+                       "criticalHighScan":  "PASS",
+                       "build":  "source"
+                   },
+                   {
+                       "component":  "demo-server",
+                       "image":  "wjlogistics/demo-server:s13a-20261217-171751",
+                       "imageId":  "sha256:0c7fba75cda01925bf1f454e53d710898f9aabba5ac03ede9a7ba0066af12c02",
+                       "platform":  "linux/amd64",
+                       "criticalHighScan":  "PASS",
+                       "build":  "source"
+                   },
+                   {
+                       "component":  "demo-edge",
+                       "image":  "wjlogistics/demo-edge:s13a-20261217-171751",
+                       "imageId":  "sha256:a8ba18d2caa780d17c427e44f9254c85d83eef4dae767e6a92ff2540f6e86bda",
+                       "platform":  "linux/amd64",
+                       "criticalHighScan":  "PASS",
+                       "build":  "source"
+                   },
+                   {
+                       "component":  "postgres",
+                       "image":  "wjlogistics/postgres:s13a-20261217-171751",
+                       "imageId":  "sha256:7183d5e6a12487732f4d8c42d0c8bfc33d09e41f65e4b7332a1e2cb437879579",
+                       "platform":  "linux/amd64",
+                       "criticalHighScan":  "PASS",
+                       "build":  "source"
+                   },
+                   {
+                       "component":  "prometheus",
+                       "image":  "dhi.io/prometheus:3.17.0@sha256:187fe25def08739cb51d06fe48de208d757d2d70f8b12a49abe72be2a1a05e38",
+                       "imageId":  "sha256:187fe25def08739cb51d06fe48de208d757d2d70f8b12a49abe72be2a1a05e38",
+                       "platform":  "linux/amd64",
+                       "criticalHighScan":  "PASS",
+                       "build":  "pinned upstream artifact"
+                   }
+               ],
+    "jars":  [
+                 {
+                     "component":  "api-gateway",
+                     "sha256":  "a02c2491c94fda81a8a76ab407647ed883c8c5e1d02475509dcb39ede8c6ab3c",
+                     "healthcheckSha256":  "c0f4fad5c746668bbf3f2f93fceb2978094c8b5d2ffc888ce49300045acb776c"
+                 },
+                 {
+                     "component":  "identity-service",
+                     "sha256":  "8949c0265258f0126fbb4aa568e6950b20ba05e33162a59e734877665b0c9d64",
+                     "healthcheckSha256":  "c0f4fad5c746668bbf3f2f93fceb2978094c8b5d2ffc888ce49300045acb776c"
+                 },
+                 {
+                     "component":  "operations-service",
+                     "sha256":  "e0b828cc39176888cd05ba0d34c81dcb4e078bcfeb79bba41c69344fe0293f09",
+                     "healthcheckSha256":  "c0f4fad5c746668bbf3f2f93fceb2978094c8b5d2ffc888ce49300045acb776c"
+                 }
+             ],
+    "frontend":  {
+                     "demo":  [
+                                  {
+                                      "path":  "assets/DemoControlTower-Bfak6TrE.css",
+                                      "sha256":  "936b8833e8377ffa241246f1d830095850c81dcaa045b1c745b8489b526438be",
+                                      "bytes":  110813
+                                  },
+                                  {
+                                      "path":  "assets/DemoControlTower-bzONjJca.js",
+                                      "sha256":  "4e01363c400f9d8a1f06734771c87fe7006aab6fcc2da3f23d9b281362fb39a8",
+                                      "bytes":  5769
+                                  },
+                                  {
+                                      "path":  "assets/demoHistoryExcel-C3goHffY.js",
+                                      "sha256":  "c5962f66553761a096d3fd8a31c966afa87e7a67f238817d8c497e1d27db2953",
+                                      "bytes":  74477
+                                  },
+                                  {
+                                      "path":  "assets/demoHistoryPdf-C3Dha6Kj.js",
+                                      "sha256":  "d9dabb6fd71d5fefebb3ce5096603294d2f583e49258a7853625f192cd5c5477",
+                                      "bytes":  420391
+                                  },
+                                  {
+                                      "path":  "assets/DemoSessionPanel-BeBVqJDY.js",
+                                      "sha256":  "e90a59156f9ed27af4cfea10ff624db809db3a8bd1a721d28641b23f64290c8a",
+                                      "bytes":  285524
+                                  },
+                                  {
+                                      "path":  "assets/DemoSessionPanel-kwulFJz2.css",
+                                      "sha256":  "b7992aae0e30185da82b81b106a057d19e74fadf4399ec4a2bd92ea73fa84377",
+                                      "bytes":  15392
+                                  },
+                                  {
+                                      "path":  "assets/fictional-fleet-D_3EPxwE.webp",
+                                      "sha256":  "22a5340e2c6e418bc81a868361cc48cfeb6adcbaa25af9fdb81a1717d602f26f",
+                                      "bytes":  311450
+                                  },
+                                  {
+                                      "path":  "assets/index-7NjPx6gG.css",
+                                      "sha256":  "a26f066a9c8dad86fd67b483daca4bab4e0f3993092bdf4890b03d070b52219a",
+                                      "bytes":  28417
+                                  },
+                                  {
+                                      "path":  "assets/index-C5V748Wb.js",
+                                      "sha256":  "f30855cccf883af649166bb8adc4a617a9b461689637441777d1d6f74435d947",
+                                      "bytes":  222342
+                                  },
+                                  {
+                                      "path":  "assets/InstitutionalSite-B2DcuMVP.js",
+                                      "sha256":  "d45e8d3a17acfe711a71c87e14c6ba9dd67d89f9ac52f4db006f951e936356cc",
+                                      "bytes":  27397
+                                  },
+                                  {
+                                      "path":  "assets/InstitutionalSite-DWbx4dZJ.css",
+                                      "sha256":  "16001fbaab3f6d2f6ff5a4b40db2e1fa436072a30bee2255b55daf98aa64b217",
+                                      "bytes":  14548
+                                  },
+                                  {
+                                      "path":  "assets/RoadMapView-BFfHFSPl.js",
+                                      "sha256":  "c371cc76197b8592c4d7c88ab27185d3e17645eab8356f869f57e8f6bdeeeb0b",
+                                      "bytes":  152935
+                                  },
+                                  {
+                                      "path":  "assets/RoadMapView-vh-t_kPv.css",
+                                      "sha256":  "86d3d093fad979e1d185c8a93258f5f124d863fd13ca894c0b9f50bb68b66997",
+                                      "bytes":  15095
+                                  },
+                                  {
+                                      "path":  "brand/wj-about.webp",
+                                      "sha256":  "3946364f944afdc286d376d4d903ef592d173d8d02d1180d46b6d2b58c894125",
+                                      "bytes":  338696
+                                  },
+                                  {
+                                      "path":  "brand/wj-hero.webp",
+                                      "sha256":  "74c3a7e6be2280f9565c40af8f90ebc7b85093e4a34f02021c62941eb224253a",
+                                      "bytes":  209838
+                                  },
+                                  {
+                                      "path":  "brand/wj-institutional.png",
+                                      "sha256":  "d20ebfa0de0eea5e32b66874bcc82514b9758f13ecc12816ed1c22ebbe8310fc",
+                                      "bytes":  3155606
+                                  },
+                                  {
+                                      "path":  "brand/wj-lockup.svg",
+                                      "sha256":  "4de875810f29a1edda9218e6180fd9aa482aab0ebe16d5bd1203ea8c4cb43f5b",
+                                      "bytes":  2592
+                                  },
+                                  {
+                                      "path":  "brand/wj-mark.svg",
+                                      "sha256":  "f9b903a795cfbec439d524fe0f1fa2da07751867d202d543fd73f256f5a2a7f5",
+                                      "bytes":  2083
+                                  },
+                                  {
+                                      "path":  "brand/wj-platform.webp",
+                                      "sha256":  "43b1adbcd2babed120e6704a86b055c91a9cc9c81554dc89c79b5da5c9e5ccc0",
+                                      "bytes":  288932
+                                  },
+                                  {
+                                      "path":  "brand/wj-solutions.webp",
+                                      "sha256":  "6573dfc72f92610295a97871aa0a8e01cef2739a8d02726084d70bfc63249c12",
+                                      "bytes":  362996
+                                  },
+                                  {
+                                      "path":  "brand/wj-technology.webp",
+                                      "sha256":  "a79d2e149807add2aacd01b27f0dfae30bef51371da105c6774c8798609112d6",
+                                      "bytes":  260542
+                                  },
+                                  {
+                                      "path":  "favicon.svg",
+                                      "sha256":  "80ef9f9cd26f712dcb0fe92e526cc07701bd18c7f3ba1a6b05b128edf65930ff",
+                                      "bytes":  663
+                                  },
+                                  {
+                                      "path":  "index.html",
+                                      "sha256":  "ac6b3b4da52b8aa5fc117d0612af3aa3aef30befed76059d9c6ed59c905fc935",
+                                      "bytes":  600
+                                  }
+                              ],
+                     "production":  [
+                                        {
+                                            "path":  "assets/demoHistoryExcel-C3goHffY.js",
+                                            "sha256":  "c5962f66553761a096d3fd8a31c966afa87e7a67f238817d8c497e1d27db2953",
+                                            "bytes":  74477
+                                        },
+                                        {
+                                            "path":  "assets/demoHistoryPdf-BqJZJFaT.js",
+                                            "sha256":  "08e32cce6ff811015b9d5e22887515f0c0131975c1fd09b9eb2e137d6d438212",
+                                            "bytes":  420391
+                                        },
+                                        {
+                                            "path":  "assets/fictional-fleet-D_3EPxwE.webp",
+                                            "sha256":  "22a5340e2c6e418bc81a868361cc48cfeb6adcbaa25af9fdb81a1717d602f26f",
+                                            "bytes":  311450
+                                        },
+                                        {
+                                            "path":  "assets/index-BIIsNPVD.css",
+                                            "sha256":  "e805648630faa2edc420d2723ea802437e0652c3ee0094ed59756edd64f067a9",
+                                            "bytes":  64102
+                                        },
+                                        {
+                                            "path":  "assets/index-CuTyRXr3.js",
+                                            "sha256":  "04b6873b483981f87db93acf4ebeb3d74d408da120552c650d37e3373dccea4d",
+                                            "bytes":  624200
+                                        },
+                                        {
+                                            "path":  "assets/RoadMapView-BgPTGkrw.js",
+                                            "sha256":  "22297813e22a6741678fd033b9dde2a40d87fa0c2765083274ca8d055d3e24bc",
+                                            "bytes":  152886
+                                        },
+                                        {
+                                            "path":  "assets/RoadMapView-vh-t_kPv.css",
+                                            "sha256":  "86d3d093fad979e1d185c8a93258f5f124d863fd13ca894c0b9f50bb68b66997",
+                                            "bytes":  15095
+                                        },
+                                        {
+                                            "path":  "brand/wj-about.webp",
+                                            "sha256":  "3946364f944afdc286d376d4d903ef592d173d8d02d1180d46b6d2b58c894125",
+                                            "bytes":  338696
+                                        },
+                                        {
+                                            "path":  "brand/wj-hero.webp",
+                                            "sha256":  "74c3a7e6be2280f9565c40af8f90ebc7b85093e4a34f02021c62941eb224253a",
+                                            "bytes":  209838
+                                        },
+                                        {
+                                            "path":  "brand/wj-institutional.png",
+                                            "sha256":  "d20ebfa0de0eea5e32b66874bcc82514b9758f13ecc12816ed1c22ebbe8310fc",
+                                            "bytes":  3155606
+                                        },
+                                        {
+                                            "path":  "brand/wj-lockup.svg",
+                                            "sha256":  "4de875810f29a1edda9218e6180fd9aa482aab0ebe16d5bd1203ea8c4cb43f5b",
+                                            "bytes":  2592
+                                        },
+                                        {
+                                            "path":  "brand/wj-mark.svg",
+                                            "sha256":  "f9b903a795cfbec439d524fe0f1fa2da07751867d202d543fd73f256f5a2a7f5",
+                                            "bytes":  2083
+                                        },
+                                        {
+                                            "path":  "brand/wj-platform.webp",
+                                            "sha256":  "43b1adbcd2babed120e6704a86b055c91a9cc9c81554dc89c79b5da5c9e5ccc0",
+                                            "bytes":  288932
+                                        },
+                                        {
+                                            "path":  "brand/wj-solutions.webp",
+                                            "sha256":  "6573dfc72f92610295a97871aa0a8e01cef2739a8d02726084d70bfc63249c12",
+                                            "bytes":  362996
+                                        },
+                                        {
+                                            "path":  "brand/wj-technology.webp",
+                                            "sha256":  "a79d2e149807add2aacd01b27f0dfae30bef51371da105c6774c8798609112d6",
+                                            "bytes":  260542
+                                        },
+                                        {
+                                            "path":  "favicon.svg",
+                                            "sha256":  "80ef9f9cd26f712dcb0fe92e526cc07701bd18c7f3ba1a6b05b128edf65930ff",
+                                            "bytes":  663
+                                        },
+                                        {
+                                            "path":  "index.html",
+                                            "sha256":  "d5dbde66f41599af5fd62bd961e46c7d96ffa811f0b4c95cf33f07d990bbf5c7",
+                                            "bytes":  600
+                                        }
+                                    ]
+                 },
+    "limitations":  [
+                        "Local release validation only",
+                        "Grafana local-only security exception",
+                        "No registry publication or deployment"
+                    ]
+}

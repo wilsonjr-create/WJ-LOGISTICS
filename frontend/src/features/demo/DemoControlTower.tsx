@@ -10,13 +10,8 @@ import { EnterpriseLanguageSelector } from './EnterpriseLanguageSelector';
 import { enterpriseLocale, madridTimeZone } from './enterpriseLocale';
 import './enterprise-dashboard.css';
 import { readEnterpriseTheme, saveEnterpriseTheme } from './enterpriseTheme';
-import './enterprise-command-center.css';
-import './enterprise-appearance.css';
-import './enterprise-operations.css';
-import './enterprise-command-v6.css';
-import './enterprise-command-v7.css';
-import './enterprise-command-v8.css';
-import './enterprise-design-lab.css';
+import './enterprise-workspace.css';
+import './enterprise-card-system.css';
 
 function pageFromHash(): EnterprisePage {
   const hash = window.location.hash.slice(1);

@@ -1,6 +1,10 @@
 services:
   demo-db:
-    image: postgres:17-alpine
+    image: wjlogistics/postgres:s13a-20261217-171751
+    pull_policy: never
+    build:
+      context: ./infra/database
+      dockerfile: Dockerfile.postgres
     restart: unless-stopped
     environment:
       POSTGRES_DB: wj_demo

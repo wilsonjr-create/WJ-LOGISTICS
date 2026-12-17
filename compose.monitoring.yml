@@ -49,22 +49,25 @@ services:
       wj_monitoring:
         ipv4_address: 172.30.91.13
   prometheus:
-    image: prom/prometheus:v3.17.0@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c
+    image: dhi.io/prometheus:3.17.0@sha256:187fe25def08739cb51d06fe48de208d757d2d70f8b12a49abe72be2a1a05e38
+    pull_policy: never
+    user: "65532:65532"
     restart: unless-stopped
     command:
       - --config.file=/etc/prometheus/prometheus.yml
-      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.path=/var/prometheus
       - --storage.tsdb.retention.time=15d
       - --storage.tsdb.retention.size=2GB
     volumes:
       - ./infra/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ./infra/monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
-      - wj_prometheus_data:/prometheus
+      - wj_prometheus_dhi_data:/var/prometheus
     networks:
       - wj_monitoring
 
   grafana:
-    image: wjlogistics/grafana:13.4.0-security-1
+    profiles: [local-observability]
+    image: wjlogistics/grafana:13.4.0-s09-20261217-163910
     pull_policy: never
     build:
       context: ./infra/monitoring
@@ -78,6 +81,9 @@ services:
       GF_USERS_ALLOW_SIGN_UP: "false"
       GF_AUTH_ANONYMOUS_ENABLED: "false"
       GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_SECURITY_DATA_SOURCE_PROXY_WHITELIST: "prometheus:9090"
     secrets:
       - grafana_admin_password
     volumes:
@@ -99,7 +105,7 @@ networks:
     driver: bridge
 
 volumes:
-  wj_prometheus_data:
+  wj_prometheus_dhi_data:
   wj_grafana_data:
 
 secrets:

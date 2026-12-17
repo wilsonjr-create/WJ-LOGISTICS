@@ -1,0 +1,48 @@
+ARG GO_IMAGE=golang:1.27.5@sha256:69a66737734b5ce5a8fd0d5f4a6f2cfa052d4c5771d9617947b0603680551deb
+FROM ${GO_IMAGE} AS build
+
+ENV CGO_ENABLED=0
+ENV GOTOOLCHAIN=local
+
+RUN test "$(go env GOVERSION)" = "go1.27.5"
+
+RUN git clone --depth 1 --branch 1.20 \
+    https://github.com/tianon/gosu.git /src/gosu
+
+WORKDIR /src/gosu
+
+RUN set -eux; \
+    test "$(git rev-parse HEAD)" = "29b939aa5bd4dc588af765b8248f6e39150d2565"; \
+    go mod download; \
+    go mod verify; \
+    go build -mod=readonly -trimpath -buildvcs=true \
+        -ldflags="-d -w" -o /out/gosu .; \
+    go version -m /out/gosu; \
+    git diff --exit-code -- go.mod go.sum
+
+FROM postgres:17.12-alpine@sha256:f2febad71654f3a3a0585a140ec675e31956eb6503418d72f81e5b9a59350ef8 AS patched
+
+COPY --from=build --chown=0:0 --chmod=0755 \
+    /out/gosu /usr/local/bin/gosu
+
+RUN set -eux; \
+    test "$GOSU_VERSION" = "1.20"; \
+    gosu --version; \
+    gosu nobody true
+
+FROM scratch
+COPY --from=patched / /
+ENV PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+ENV GOSU_VERSION="1.20"
+ENV LANG="en_US.utf8"
+ENV PG_MAJOR="17"
+ENV PG_VERSION="17.12"
+ENV PG_SHA256="9cf136a703d8ee2f83465c43be4e9e8e7930c82b0bfba13be7e2537be769ac55"
+ENV DOCKER_PG_LLVM_DEPS="llvm22-dev 		clang22"
+ENV PGDATA="/var/lib/postgresql/data"
+EXPOSE 5432/tcp
+VOLUME ["/var/lib/postgresql/data"]
+WORKDIR /
+STOPSIGNAL SIGINT
+ENTRYPOINT ["docker-entrypoint.sh"]
+CMD ["postgres"]

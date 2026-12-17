@@ -2,7 +2,11 @@ name: wjlogistics
 
 services:
   postgres:
-    image: postgres:17-alpine
+    image: wjlogistics/postgres:s13a-20261217-171751
+    pull_policy: never
+    build:
+      context: ./infra/database
+      dockerfile: Dockerfile.postgres
     container_name: wjlogistics-postgres
     restart: unless-stopped
 

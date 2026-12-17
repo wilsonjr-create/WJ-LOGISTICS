@@ -1,20 +1,19 @@
-FROM eclipse-temurin:25-jre@sha256:daac5882d913911e9e6a8636545b89fa774963a97a2f18f57825d288246ff15a
+FROM eclipse-temurin:25-jre-noble@sha256:4d4dcd22a86e89648ddee73ca484ae307df38d26c33a7475fe0b0458d2da2c0e
 
-# Apply the audited Ubuntu glibc security updates.
-# Re-evaluate the package versions and base digest together.
+USER root
+
 RUN set -eux; \
+    packages="$(dpkg-query -W -f='${binary:Package} ${source:Package} ${Status}\n' | awk '$2 == "shadow" && $5 == "installed" {print $1}')"; \
+    test -n "$packages"; \
     apt-get update; \
     DEBIAN_FRONTEND=noninteractive apt-get install -y \
-        --no-install-recommends \
-        --only-upgrade \
-        libc6=2.43-2ubuntu2.8 \
-        libc-bin=2.43-2ubuntu2.8 \
-        libc-gconv-modules-extra=2.43-2ubuntu2.8 \
-        locales=2.43-2ubuntu2.8; \
-    test "$(dpkg-query -W -f='${Version}' libc6)" = "2.43-2ubuntu2.8"; \
-    test "$(dpkg-query -W -f='${Version}' libc-bin)" = "2.43-2ubuntu2.8"; \
-    test "$(dpkg-query -W -f='${Version}' libc-gconv-modules-extra)" = "2.43-2ubuntu2.8"; \
-    test "$(dpkg-query -W -f='${Version}' locales)" = "2.43-2ubuntu2.8"; \
+        --no-install-recommends --only-upgrade $packages; \
+    dpkg-query -W -f='${binary:Package} ${source:Version}\n' $packages > /tmp/shadow-versions; \
+    while read -r package version; do \
+        dpkg --compare-versions "$version" ge '1:4.13+dfsg1-4ubuntu3.4'; \
+    done < /tmp/shadow-versions; \
+    cat /tmp/shadow-versions; \
+    rm /tmp/shadow-versions; \
     apt-get clean; \
     rm -rf /var/lib/apt/lists/*
 

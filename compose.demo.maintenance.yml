@@ -1,6 +1,6 @@
 services:
   demo-maintenance:
-    image: postgres:17-alpine
+    image: wjlogistics/postgres:s13a-20261217-171751
     pull_policy: never
     user: "10001:10001"
     restart: unless-stopped
