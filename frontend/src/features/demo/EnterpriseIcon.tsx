@@ -17,13 +17,81 @@ type IconName =
   | 'check'
   | 'clock'
   | 'arrow'
-  | 'route';
+  | 'route'
+  | 'expand'
+  | 'shrink'
+  | 'sun'
+  | 'moon'
+  | 'collapseNav'
+  | 'expandNav'
+  | 'drivers'
+  | 'trucks'
+  | 'cargo'
+  | 'driverAnalysis'
+  | 'cloud'
+  | 'partlyCloudy'
+  | 'rain'
+  | 'snow'
+  | 'fog'
+  | 'storm';
 
 const paths: Record<IconName, ReactNode> = {
+  drivers: (
+    <>
+      <circle cx="12" cy="7" r="4" />
+      <path d="M4 21v-3a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v3" />
+    </>
+  ),
+  trucks: (
+    <>
+      <path d="M2 5h13v12H2zM15 9h4l3 4v4h-7" />
+      <circle cx="6" cy="18" r="2" />
+      <circle cx="18" cy="18" r="2" />
+    </>
+  ),
+  cargo: (
+    <>
+      <rect x="3" y="7" width="18" height="14" rx="1" />
+      <path d="M3 7l3-4h12l3 4M12 3v4M8 11h8" />
+    </>
+  ),
+  driverAnalysis: (
+    <>
+      <circle cx="8" cy="6" r="3" />
+      <path d="M2 18v-3a5 5 0 0 1 5-5h2M13 21v-6m4 6v-9m4 9V8" />
+    </>
+  ),
+  cloud: <path d="M5 18a4 4 0 1 1 .4-8 7 7 0 0 1 13 1 3.5 3.5 0 0 1 0 7z" />,
+  partlyCloudy: (
+    <>
+      <path d="M12 2v2M3 5l2 2M2 12h2M12 6a5 5 0 0 0-6 5" />
+      <path d="M6 20a4 4 0 0 1 0-8 5 5 0 0 1 9-2 5 5 0 0 1 3 10z" />
+    </>
+  ),
+  rain: (
+    <>
+      <path d="M5 15a4 4 0 1 1 1-8 6 6 0 0 1 11 1 4 4 0 0 1 1 7zM8 18l-2 3m7-3-2 3m7-3-2 3" />
+    </>
+  ),
+  snow: (
+    <>
+      <path d="M12 2v20M3 7l18 10M3 17 21 7M9 4l3 3 3-3M9 20l3-3 3 3M3 12l4-2-1-4M18 18l-1-4 4-2M3 12l4 2-1 4M18 6l-1 4 4 2" />
+    </>
+  ),
+  fog: (
+    <>
+      <path d="M5 13a4 4 0 1 1 1-8 6 6 0 0 1 11 1 4 4 0 0 1 1 7zM3 17h18M6 21h12" />
+    </>
+  ),
+  storm: (
+    <>
+      <path d="M5 15a4 4 0 1 1 1-8 6 6 0 0 1 11 1 4 4 0 0 1 1 7h-4M11 13l-3 5h5l-2 4" />
+    </>
+  ),
   overview: (
     <>
-      <path d="m3 10 9-7 9 7v10H3z" />
-      <path d="M9 20v-7h6v7" />
+      <rect x="3" y="3" width="18" height="18" rx="2" />
+      <path d="M3 9h18M10 9v12M14 14h3M14 17h3" />
     </>
   ),
   tracking: (
@@ -99,6 +167,27 @@ const paths: Record<IconName, ReactNode> = {
       <path d="M5 7v5a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3h-4" />
     </>
   ),
+  collapseNav: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M9 4v16m7-11-3 3 3 3" />
+    </>
+  ),
+  expandNav: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M9 4v16m5-11 3 3-3 3" />
+    </>
+  ),
+  expand: <path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6" />,
+  shrink: <path d="M3 9h6V3m6 0v6h6M9 21v-6H3m18 0h-6v6" />,
+  sun: (
+    <>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+    </>
+  ),
+  moon: <path d="M20.9 14.8A9.2 9.2 0 0 1 9.2 3.1 9 9 0 1 0 20.9 14.8Z" />,
   search: (
     <>
       <circle cx="10" cy="10" r="6" />

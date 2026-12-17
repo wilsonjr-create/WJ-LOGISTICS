@@ -4,6 +4,8 @@ import type { Language } from '../institutional/content';
 import { FleetSimulationContext } from './fleetSimulationContext';
 import { fleetCopy } from './fleetCopy';
 import { enterpriseLocale } from './enterpriseLocale';
+import { EnterpriseIcon } from './EnterpriseIcon';
+import type { FleetVehicle } from './fleetSimulationContext';
 import type { SimulationSpeed } from './demoFleetState';
 import './demo-road-map.css';
 
@@ -15,15 +17,22 @@ export function DemoFleetMap({
   fallback,
   onSelect,
   onOverview,
+  expanded = false,
+  onToggleFocus,
+  onInspect,
 }: {
   language: Language;
   selectedId?: string;
   fallback: ReactNode;
   onSelect?: (id: string) => void;
   onOverview?: () => void;
+  expanded?: boolean;
+  onToggleFocus?: () => void;
+  onInspect?: (id: string) => void;
 }) {
   const fleet = useContext(FleetSimulationContext);
   const [confirm, setConfirm] = useState(false);
+  const [routeFilter, setRouteFilter] = useState<FleetVehicle['status'] | 'ALL'>('ALL');
   const text = fleetCopy[language];
   if (!fleet) return <>{fallback}</>;
 
@@ -40,10 +49,15 @@ export function DemoFleetMap({
     );
   }
 
-  const visible = selectedId
+  const selectedVehicles = selectedId
     ? fleet.vehicles.filter(({ id }) => id === selectedId)
     : fleet.vehicles;
-  if (!visible.length) return <>{fallback}</>;
+  const matching = selectedVehicles.filter(
+    (item) => routeFilter === 'ALL' || item.status === routeFilter,
+  );
+  const activeFilter = selectedId ? 'ALL' : routeFilter;
+  const visible = activeFilter === 'ALL' ? selectedVehicles : matching;
+  if (!selectedVehicles.length) return <>{fallback}</>;
   const vehicle = selectedId ? visible[0] : undefined;
   const locale = enterpriseLocale(language);
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
@@ -86,9 +100,23 @@ export function DemoFleetMap({
           )}
         </div>
         {!vehicle && (
-          <div className="wj-fleet-distance">
-            <strong>{number.format(totalDistance)} km</strong>
-            <small>{text.travelled}</small>
+          <div className="wj-fleet-head-actions">
+            <div className="wj-fleet-distance">
+              <strong>{number.format(totalDistance)} km</strong>
+              <small>{text.travelled}</small>
+            </div>
+            {onToggleFocus && (
+              <button
+                type="button"
+                className="wj-e-map-focus"
+                aria-pressed={expanded}
+                aria-label={expanded ? text.restoreMap : text.expandMap}
+                title={expanded ? text.restoreMap : text.expandMap}
+                onClick={onToggleFocus}
+              >
+                <EnterpriseIcon name={expanded ? 'shrink' : 'expand'} />
+              </button>
+            )}
           </div>
         )}
         {vehicle?.status === 'PLANNED' && (
@@ -103,14 +131,45 @@ export function DemoFleetMap({
       </div>
 
       <div className="wj-road-toolbar">
-        <div className="wj-road-legend">
-          {(['PLANNED', 'IN_TRANSIT', 'DELIVERED'] as const).map((status) => (
-            <span key={status}>
-              <i className={'wj-road-legend-' + status.toLowerCase()} />
-              {text.status[status]}
+        {vehicle ? (
+          <div className="wj-road-legend">
+            <span>
+              <i className={'wj-road-legend-' + vehicle.status.toLowerCase()} />
+              {text.status[vehicle.status]}
             </span>
-          ))}
-        </div>
+          </div>
+        ) : (
+          <div
+            className="wj-road-legend wj-e-route-filters"
+            role="group"
+            aria-label={text.filterRoutes}
+          >
+            <button
+              type="button"
+              aria-pressed={activeFilter === 'ALL'}
+              onClick={() => setRouteFilter('ALL')}
+            >
+              {text.allRoutes}
+            </button>
+            {(['PLANNED', 'IN_TRANSIT', 'DELIVERED'] as const).map((status) => {
+              const count = fleet.vehicles.filter((item) => item.status === status).length;
+              return (
+                <button
+                  key={status}
+                  type="button"
+                  disabled={!count && activeFilter !== status}
+                  aria-pressed={activeFilter === status}
+                  onClick={() =>
+                    setRouteFilter((previous) => (previous === status ? 'ALL' : status))
+                  }
+                >
+                  <i className={'wj-road-legend-' + status.toLowerCase()} />
+                  {text.status[status]} <span>{count}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
         <div className="wj-fleet-controls">
           <label className="wj-fleet-speed">
             <span>{text.speed}</span>
@@ -176,9 +235,16 @@ export function DemoFleetMap({
           vehicles={visible}
           language={language}
           selected={Boolean(selectedId)}
+          {...(onInspect ? { onInspect } : {})}
           onSelect={onSelect ?? (selectedId ? () => undefined : fleet.select)}
         />
       </Suspense>
+
+      {!visible.length && (
+        <p className="wj-e-map-empty" role="status">
+          {text.noMatchingRoutes}
+        </p>
+      )}
 
       {vehicle && (
         <dl className="wj-road-telemetry">

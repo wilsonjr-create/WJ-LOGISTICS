@@ -1,5 +1,6 @@
 import { enterpriseLocale, madridTimeZone } from './enterpriseLocale';
 import { clearDemoFleetState } from './demoFleetState';
+import { clearDemoRegistry } from './demoRegistry';
 import './demo-experience.css';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '../../shared/components/Button';
@@ -60,6 +61,7 @@ export function DemoSessionPanel({ language }: { language: Language }) {
   const clearSession = useCallback(() => {
     clearDemoCompletions();
     clearDemoFleetState();
+    clearDemoRegistry();
     clearDemoHistoryFilters();
     setSession(null);
   }, []);

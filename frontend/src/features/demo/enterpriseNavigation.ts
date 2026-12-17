@@ -5,6 +5,10 @@ export const enterprisePages = [
   'tracking',
   'deliveries',
   'fleet',
+  'drivers',
+  'trucks',
+  'cargo',
+  'driverAnalysis',
   'history',
   'analytics',
 ] as const;

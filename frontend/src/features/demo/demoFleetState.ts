@@ -1,4 +1,5 @@
 import type { DemoDelivery } from './demoWorkspace';
+import { clearOperationalState, rememberDeparture } from './operationalLog';
 
 export type SimulationSpeed = 0.5 | 1 | 2 | 4;
 const prefix = 'wj-demo-fleet-v1:';
@@ -55,6 +56,7 @@ export function readDemoFleetDispatches(workspaceId: string): ReadonlySet<string
 }
 
 export function rememberDemoFleetDispatch(workspaceId: string, id: string) {
+  rememberDeparture(workspaceId, id);
   const state = read(workspaceId);
   state.dispatched = [...new Set([...state.dispatched, id])];
   write(workspaceId, state);
@@ -77,6 +79,7 @@ export function saveDemoFleetSpeed(workspaceId: string, speed: SimulationSpeed) 
 }
 
 export function clearDemoFleetState(workspaceId?: string) {
+  clearOperationalState(workspaceId);
   try {
     if (workspaceId) {
       sessionStorage.removeItem(prefix + workspaceId);

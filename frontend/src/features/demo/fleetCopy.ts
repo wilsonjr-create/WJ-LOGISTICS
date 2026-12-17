@@ -1,5 +1,10 @@
 export const fleetCopy = {
   en: {
+    allRoutes: 'All',
+    noMatchingRoutes: 'No routes match this status. Select All to see the entire fleet.',
+    expandMap: 'Expand map',
+    restoreMap: 'Restore layout',
+    filterRoutes: 'Filter routes by status',
     dispatch: 'Dispatch delivery',
     restart: 'Restart simulation',
     confirm:
@@ -30,6 +35,11 @@ export const fleetCopy = {
     status: { PLANNED: 'Planned', IN_TRANSIT: 'In transit', DELIVERED: 'Delivered' },
   },
   pt: {
+    allRoutes: 'Todas',
+    noMatchingRoutes: 'Nenhuma rota neste status. Selecione Todas para ver a frota completa.',
+    expandMap: 'Ampliar mapa',
+    restoreMap: 'Restaurar layout',
+    filterRoutes: 'Filtrar rotas por status',
     dispatch: 'Despachar entrega',
     restart: 'Reiniciar simulação',
     confirm:
@@ -60,6 +70,11 @@ export const fleetCopy = {
     status: { PLANNED: 'Planejada', IN_TRANSIT: 'Em trânsito', DELIVERED: 'Entregue' },
   },
   es: {
+    allRoutes: 'Todas',
+    noMatchingRoutes: 'No hay rutas con este estado. Selecciona Todas para ver toda la flota.',
+    expandMap: 'Ampliar mapa',
+    restoreMap: 'Restaurar vista',
+    filterRoutes: 'Filtrar rutas por estado',
     dispatch: 'Dar salida a la entrega',
     restart: 'Reiniciar simulación',
     confirm:

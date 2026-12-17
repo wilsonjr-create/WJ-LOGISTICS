@@ -13,6 +13,8 @@ import type { CircleMarker, Map as LeafletMap, Marker, Polyline } from 'leaflet'
 import type { Language } from '../institutional/content';
 import type { FleetVehicle } from './fleetSimulationContext';
 import { roadPosition } from './roadGeometry';
+import { routeLocation } from './enterpriseV8';
+import { v8Copy } from './enterpriseV8Copy';
 import 'leaflet/dist/leaflet.css';
 import { fleetCopy } from './fleetCopy';
 
@@ -63,11 +65,13 @@ export default function RoadMap({
   language,
   selected,
   onSelect,
+  onInspect,
 }: {
   vehicles: FleetVehicle[];
   language: Language;
   selected: boolean;
   onSelect: (id: string) => void;
+  onInspect?: (id: string) => void;
 }) {
   const text = fleetCopy[language];
   const container = useRef<HTMLDivElement>(null);
@@ -79,6 +83,10 @@ export default function RoadMap({
   useEffect(() => {
     selection.current = onSelect;
   }, [onSelect]);
+  const inspection = useRef(onInspect);
+  useEffect(() => {
+    inspection.current = onInspect;
+  }, [onInspect]);
 
   useEffect(() => {
     if (!container.current) return;
@@ -100,10 +108,10 @@ export default function RoadMap({
       weight: 2,
       fillColor: '#183c70',
       fillOpacity: 1,
-      interactive: false,
+      interactive: true,
     }).addTo(instance);
-    hub.bindTooltip('Madrid', {
-      permanent: true,
+    hub.bindTooltip('Madrid · Hub', {
+      permanent: false,
       direction: 'left',
       className: 'wj-road-hub-label',
       offset: [-7, 0],
@@ -187,6 +195,7 @@ export default function RoadMap({
         endpoint.bindTooltip(endpointLabel, { direction: 'top' });
         endpoint.on('click', () => selection.current(vehicle.id));
         truck.on('click', () => selection.current(vehicle.id));
+        truck.on('mouseover', () => inspection.current?.(vehicle.id));
         line.on('click', () => selection.current(vehicle.id));
         entry = { marker: truck, line, status: vehicle.status, tooltip, endpoint };
         entries.current.set(vehicle.id, entry);
@@ -204,7 +213,18 @@ export default function RoadMap({
       }
 
       entry.marker.setLatLng(position);
-      entry.tooltip.textContent = `${title} · ${text.status[vehicle.status]} · ${Math.floor(vehicle.progress * 100)}%`;
+      const { at, from, next } = routeLocation(vehicle);
+      const label = at ?? [v8Copy[language].between, from, v8Copy[language].and, next].join(' ');
+      entry.tooltip.textContent = [
+        vehicle.reference,
+        label,
+        Math.floor(vehicle.progress * 100) + '%',
+      ].join(' · ');
+      const element = entry.marker.getElement();
+      if (element) {
+        element.title = entry.tooltip.textContent;
+        element.setAttribute('aria-label', entry.tooltip.textContent);
+      }
     }
 
     const key = vehicles.map(({ id }) => id).join(',') + ':' + selected;
@@ -212,7 +232,7 @@ export default function RoadMap({
       fitRoads(instance, vehicles, selected);
       fitKey.current = key;
     }
-  }, [vehicles, text, selected]);
+  }, [vehicles, selected, language]);
 
   function fit() {
     if (mapRef.current) fitRoads(mapRef.current, vehicles, selected);

@@ -810,6 +810,7 @@ export function DemoWorkspacePanel({
       onOverview={() => setExpanded(undefined)}
     >
       <EnterpriseWorkspace
+        workspaceId={workspaceId}
         language={language}
         completed={completed}
         failed={failed}
