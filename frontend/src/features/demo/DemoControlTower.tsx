@@ -171,11 +171,7 @@ export function DemoControlTower() {
               </button>
             </header>
             <div className="wj-e-content">
-              <div className="wj-e-welcome">
-                <h2>{text.intro}</h2>
-                <p>{text.introDetail}</p>
-              </div>
-              <DemoSessionPanel language={language} />
+              <DemoSessionPanel language={language} autoStart />
             </div>
           </main>
         </div>
