@@ -5,7 +5,9 @@ import { readEnterpriseTheme, saveEnterpriseTheme } from './enterpriseTheme';
 import { saveLanguage } from '../institutional/language';
 
 vi.mock('./DemoSessionPanel', () => ({
-  DemoSessionPanel: () => <div data-enterprise-workspace>Demo workspace</div>,
+  DemoSessionPanel: ({ autoStart }: { autoStart?: boolean }) => (
+    <div data-enterprise-workspace>{autoStart ? 'Direct demo workspace' : 'Manual demo entry'}</div>
+  ),
 }));
 
 beforeEach(() => {
@@ -57,6 +59,13 @@ describe('enterprise appearance', () => {
 });
 
 describe('enterprise navigation', () => {
+  it('opens the direct-entry workspace instead of a second welcome screen', () => {
+    render(<DemoControlTower />);
+    expect(screen.getByText('Direct demo workspace')).toBeVisible();
+    expect(screen.queryByText('Manual demo entry')).not.toBeInTheDocument();
+    expect(screen.queryByText('Explore the WJ Logistics control tower.')).not.toBeInTheDocument();
+  });
+
   it('groups the ten destinations and supports manual collapse and expansion', () => {
     const { container } = render(<DemoControlTower />);
     const nav = screen.getByRole('navigation', { name: 'Operations navigation' });
