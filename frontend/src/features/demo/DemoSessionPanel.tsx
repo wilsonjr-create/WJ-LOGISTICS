@@ -20,6 +20,8 @@ const text = {
     end: 'End demo session',
     check: 'Check session',
     working: 'Checking your demo session…',
+    opening: 'Opening your operations dashboard…',
+    retry: 'Try again',
     active: 'Demo session active',
     expires: 'Expires at',
     ended: 'Demo session ended',
@@ -32,6 +34,8 @@ const text = {
     end: 'Encerrar sessão da demo',
     check: 'Verificar sessão',
     working: 'Verificando a sessão da demo…',
+    opening: 'Abrindo seu painel de operações…',
+    retry: 'Tentar novamente',
     active: 'Sessão da demo ativa',
     expires: 'Expira às',
     ended: 'Sessão da demo encerrada',
@@ -44,6 +48,8 @@ const text = {
     end: 'Cerrar sesión de la demo',
     check: 'Comprobar sesión',
     working: 'Comprobando la sesión de la demo…',
+    opening: 'Abriendo tu panel de operaciones…',
+    retry: 'Intentar de nuevo',
     active: 'Sesión de la demo activa',
     expires: 'Caduca a las',
     ended: 'Sesión de la demo cerrada',
@@ -51,7 +57,13 @@ const text = {
   },
 } satisfies Record<Language, Record<string, string>>;
 
-export function DemoSessionPanel({ language }: { language: Language }) {
+export function DemoSessionPanel({
+  language,
+  autoStart = false,
+}: {
+  language: Language;
+  autoStart?: boolean;
+}) {
   const copy = text[language];
   const [session, setSession] = useState<DemoSession | null>();
   const [pending, setPending] = useState(true);
@@ -68,12 +80,24 @@ export function DemoSessionPanel({ language }: { language: Language }) {
 
   useEffect(() => {
     const controller = new AbortController();
-    requestDemoSession('GET', AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]))
-      .then((current) => {
-        if (controller.signal.aborted) return;
-        if (current) setSession(current);
-        else clearSession();
-      })
+    const signal = () => AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]);
+
+    async function openSession() {
+      const current = await requestDemoSession('GET', signal());
+      if (controller.signal.aborted) return;
+      if (current) {
+        setSession(current);
+        return;
+      }
+      clearSession();
+      if (!autoStart) return;
+      const created = await requestDemoSession('POST', signal());
+      if (controller.signal.aborted) return;
+      if (!created) throw new Error('Demo session unavailable');
+      setSession(created);
+    }
+
+    void openSession()
       .catch(() => {
         if (!controller.signal.aborted) setFailed(true);
       })
@@ -81,7 +105,7 @@ export function DemoSessionPanel({ language }: { language: Language }) {
         if (!controller.signal.aborted) setPending(false);
       });
     return () => controller.abort();
-  }, [clearSession]);
+  }, [autoStart, clearSession]);
 
   async function updateSession() {
     if (operation.current) return;
@@ -91,7 +115,18 @@ export function DemoSessionPanel({ language }: { language: Language }) {
     const method = session === undefined ? 'GET' : session === null ? 'POST' : 'DELETE';
 
     try {
-      const current = await requestDemoSession(method);
+      let current: DemoSession | null;
+      if (autoStart && !session) {
+        // A retry must first reconcile a possibly successful but interrupted admission.
+        current = await requestDemoSession('GET');
+        if (!current) {
+          clearSession();
+          current = await requestDemoSession('POST');
+        }
+        if (!current) throw new Error('Demo session unavailable');
+      } else {
+        current = await requestDemoSession(method);
+      }
       if (current) setSession(current);
       else clearSession();
       setEnded(method === 'DELETE');
@@ -103,26 +138,47 @@ export function DemoSessionPanel({ language }: { language: Language }) {
     }
   }
 
-  const action = session === undefined ? copy.check : session === null ? copy.start : copy.end;
+  const action =
+    autoStart && !session && failed
+      ? copy.retry
+      : session === undefined
+        ? copy.check
+        : session === null
+          ? copy.start
+          : copy.end;
 
   return (
     <>
-      <div className={session ? '' : 'grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_19rem]'}>
-        {!session && <DemoSpainMap language={language} />}
+      <div
+        className={
+          session || autoStart ? '' : 'grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_19rem]'
+        }
+      >
+        {!session && !autoStart && <DemoSpainMap language={language} />}
         <section
           className={
             session
               ? 'flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-wj-border pb-3 text-sm'
-              : 'rounded-lg border border-wj-border bg-wj-panel p-5'
+              : autoStart
+                ? 'mx-auto mt-12 max-w-md rounded-lg border border-wj-border bg-wj-panel p-5 text-center'
+                : 'rounded-lg border border-wj-border bg-wj-panel p-5'
           }
           aria-labelledby="demo-session-heading"
         >
           <h2 id="demo-session-heading" className={session ? 'sr-only' : 'text-lg font-semibold'}>
             {copy.title}
           </h2>
-          {!session && <p className="mt-2 text-sm text-wj-silver">{copy.intro}</p>}
+          {!session && !autoStart && <p className="mt-2 text-sm text-wj-silver">{copy.intro}</p>}
           <p role="status" className={session ? 'text-wj-text' : 'mt-2 text-sm text-wj-muted'}>
-            {pending ? copy.working : session ? copy.active : ended ? copy.ended : ''}
+            {pending
+              ? autoStart && !session
+                ? copy.opening
+                : copy.working
+              : session
+                ? copy.active
+                : ended
+                  ? copy.ended
+                  : ''}
           </p>
           {session && (
             <p className="text-wj-muted">
@@ -137,14 +193,16 @@ export function DemoSessionPanel({ language }: { language: Language }) {
             </p>
           )}
           {failed && <p role="alert">{copy.error}</p>}
-          <Button
-            className={session ? 'sm:ml-auto' : 'mt-3'}
-            variant={session ? 'secondary' : 'primary'}
-            loading={pending}
-            onClick={() => void updateSession()}
-          >
-            {action}
-          </Button>
+          {(!autoStart || session || !pending) && (
+            <Button
+              className={session ? 'sm:ml-auto' : 'mt-3'}
+              variant={session ? 'secondary' : 'primary'}
+              loading={pending}
+              onClick={() => void updateSession()}
+            >
+              {action}
+            </Button>
+          )}
         </section>
       </div>
       {session && (
